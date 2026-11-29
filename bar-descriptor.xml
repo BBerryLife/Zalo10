@@ -117,6 +117,8 @@
     <asset path="splash1280x768.png">splash1280x768.png</asset>
     <asset path="splash600x1024.png">splash600x1024.png</asset>
     <asset path="assets">assets</asset>
+    <!-- Vietnamese translation, loaded by ApplicationUI::onSystemLanguageChanged() from app/native/qm. -->
+    <asset path="qm/Zalo10_vi.qm">qm/Zalo10_vi.qm</asset>
     <!-- Hub icons (account tab + inbox items, see HubIntegration.cpp) live in the top-level "res_hub/"
          folder. Don't give it a name starting with "assets": Momentics validates by name prefix
          ("assets-public" failed with "Asset folder is packaged by another asset folder") even for
