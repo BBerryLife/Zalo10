@@ -674,6 +674,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 <context>
     <name>ChatsTab</name>
     <message>
+        <source>Sync Messages</source>
+        <translation>Đồng bộ tin nhắn</translation>
+    </message>
+    <message>
         <source>Mark All as Read</source>
         <translation>Đánh dấu tất cả đã đọc</translation>
     </message>
@@ -1262,6 +1266,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 </context>
 <context>
     <name>GroupsTab</name>
+    <message>
+        <source>Sync Messages</source>
+        <translation>Đồng bộ tin nhắn</translation>
+    </message>
     <message>
         <source>Please wait...</source>
         <translation>Vui lòng chờ...</translation>
@@ -2248,6 +2256,157 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
     <message>
         <source>Could not capture the screen</source>
         <translation>Không thể chụp màn hình</translation>
+    </message>
+</context>
+<context>
+    <name>GroupInfoPage</name>
+    <message>
+        <source>Group info</source>
+        <translation>Thông tin nhóm</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Nhóm</translation>
+    </message>
+    <message>
+        <source>members</source>
+        <translation>thành viên</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Đang tải...</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Mô tả</translation>
+    </message>
+    <message>
+        <source>Created</source>
+        <translation>Ngày tạo</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <translation>Giới hạn thành viên</translation>
+    </message>
+    <message>
+        <source>Group link</source>
+        <translation>Liên kết nhóm</translation>
+    </message>
+    <message>
+        <source>Group settings</source>
+        <translation>Cài đặt nhóm</translation>
+    </message>
+    <message>
+        <source>Send messages</source>
+        <translation>Gửi tin nhắn</translation>
+    </message>
+    <message>
+        <source>Admins only</source>
+        <translation>Chỉ quản trị viên</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Mọi người</translation>
+    </message>
+    <message>
+        <source>Change name and picture</source>
+        <translation>Đổi tên và ảnh nhóm</translation>
+    </message>
+    <message>
+        <source>Create notes and reminders</source>
+        <translation>Tạo ghi chú và nhắc hẹn</translation>
+    </message>
+    <message>
+        <source>Create polls</source>
+        <translation>Tạo bình chọn</translation>
+    </message>
+    <message>
+        <source>Membership approval</source>
+        <translation>Phê duyệt thành viên</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Bật</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Tắt</translation>
+    </message>
+    <message>
+        <source>New members see recent messages</source>
+        <translation>Thành viên mới xem được tin nhắn gần đây</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Có</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Không</translation>
+    </message>
+    <message>
+        <source>Highlight admin messages</source>
+        <translation>Làm nổi bật tin nhắn của quản trị viên</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Thành viên</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Trưởng nhóm</translation>
+    </message>
+    <message>
+        <source>Admin</source>
+        <translation>Phó nhóm</translation>
+    </message>
+    <message>
+        <source>Zalo user</source>
+        <translation>Người dùng Zalo</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>Xem thêm</translation>
+    </message>
+    <message>
+        <source>Invite More</source>
+        <translation>Mời thêm</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Bật thông báo</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <translation>Tắt thông báo</translation>
+    </message>
+    <message>
+        <source>Copy group link</source>
+        <translation>Sao chép liên kết nhóm</translation>
+    </message>
+    <message>
+        <source>Leave group</source>
+        <translation>Rời nhóm</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Đóng</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Đã sao chép</translation>
+    </message>
+    <message>
+        <source>Leave </source>
+        <translation>Rời </translation>
+    </message>
+    <message>
+        <source>? You won't be able to receive messages from this group.</source>
+        <translation>? Bạn sẽ không nhận được tin nhắn từ nhóm này nữa.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Rời</translation>
     </message>
 </context>
 </TS>

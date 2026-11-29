@@ -103,6 +103,7 @@ TabbedPane {
         ChatsTab {
             id: chatsTabContent
             onMyProfileRequested: root.openMyProfile(chatsTabContent)
+            onPhoneSyncRequested: settingsSheet.openPhoneSync()
             selfAvatar: root.selfAvatar
         }
     }
@@ -142,6 +143,7 @@ TabbedPane {
         GroupsTab {
             id: groupsTabContent
             onMyProfileRequested: root.openMyProfile(groupsTabContent)
+            onPhoneSyncRequested: settingsSheet.openPhoneSync()
             selfAvatar: root.selfAvatar
         }
     }

@@ -7,7 +7,7 @@ ImageView {
     property alias px: dotPos.positionX
     property alias py: dotPos.positionY
     imageSource: "asset:///images/ChatView/color_dot.png"
-    scalingMethod: ScalingMethod.Fill
+    scalingMethod: ScalingMethod.AspectFit
     touchPropagationMode: TouchPropagationMode.None
     layoutProperties: AbsoluteLayoutProperties { id: dotPos; positionX: 0; positionY: 0 }
 }

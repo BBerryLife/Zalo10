@@ -75,6 +75,11 @@ public:
     Q_INVOKABLE void rejectFriendRequest(const QString &friendId);
     Q_INVOKABLE void fetchGroupDetails(const QStringList &groupIds);
     Q_INVOKABLE void fetchGroupBoard(const QString &groupId, int page, int count);
+    // Group info page (zca-js getGroupInfo / getGroupMembersInfo / getGroupLinkDetail). Answers on
+    // groupInfoReady / groupMembersReady / groupLinkReady.
+    Q_INVOKABLE void fetchGroupInfo(const QString &groupId);
+    Q_INVOKABLE void fetchGroupMemberProfiles(const QString &groupId, const QStringList &memberIds);
+    Q_INVOKABLE void fetchGroupLink(const QString &groupId);
     // Group only (Zalo has no pin API for 1-1). Same endpoint as createNote with type:2
     // (PinnedMessage); msgType is Zalo's type code (1=text, 32=photo...).
     Q_INVOKABLE void pinGroupMessage(const QString &groupId, const QString &msgId,
@@ -289,6 +294,11 @@ signals:
     void phoneSyncFinished(bool ok, const QString &message);
     void invitesReady(const QVariantList &invites);
     void groupBoardReady(const QString &groupId, const QVariantList &items, const QString &error);
+    // info: name, desc, creatorId, avatar, totalMember, maxMember, createdTime, adminIds, setting{...},
+    // members [{id, name, avatar, role "owner"/"admin"/"member"}] (owner, admins, then the rest).
+    void groupInfoReady(const QString &groupId, const QVariantMap &info, const QString &error);
+    void groupMembersReady(const QString &groupId, const QVariantList &members);   // [{id, name, avatar}]
+    void groupLinkReady(const QString &groupId, const QString &link, bool enabled, const QString &error);
     void pinMessageDone(bool success, const QString &error);
     void createNoteDone(bool success, const QString &error);
     void createPollDone(bool success, const QString &error);
@@ -405,6 +415,9 @@ private slots:
     void onAcceptFriendDone();
     void onRejectFriendDone();
     void onGroupDetailsDone();
+    void onGroupInfoDone();
+    void onGroupMembersDone();
+    void onGroupLinkDone();
     void onGroupChunkNext();
     void onFriendsNextPage();
     void onFeedScanTick();
@@ -514,6 +527,7 @@ private:
     QString generateUUIDv4();
     QString buildRawUrl(const QString &base, const QVariantMap &params);
     QNetworkRequest buildRequest(const QString &urlStr, const QString &referer, bool jsonAccept = false);
+    bool decodeGroupReply(QNetworkReply *reply, QVariantMap &data, QString &err);   // group info page replies
     QNetworkReply *sendProfileApi(const QString &path, bool post, QVariantMap params);
     QString buildCookieHeader() const;
     void parseCookiesFromReply(QNetworkReply *reply);

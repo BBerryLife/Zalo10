@@ -31,13 +31,14 @@ Sheet {
     property variant boxes: []
     property variant selectedBox: null
 
-    // Freehand drawing: a stroke is a dense row of CaptureDot images; dotList holds all dots in drawing order and
-    // strokeStarts the index of each stroke's first dot (for undo).
+    // Freehand drawing: a stroke is a row of CaptureDot images inside its own container (strokeList, in drawing
+    // order, for undo). Adding a dot only re-lays out that stroke's container, and no array of every dot is copied
+    // on each touch move (that made long strokes lag).
     property bool    drawMode: false
     property int     brushIdx: 1
     property variant brushPx: [6, 12, 22]
-    property variant dotList: []
-    property variant strokeStarts: []
+    property variant strokeList: []
+    property variant curStroke: null
     property bool    stroking: false
     property real    lastX: 0
     property real    lastY: 0
@@ -58,7 +59,7 @@ Sheet {
     property int dotPx:     app.screenWidthPx * 0.075
     property int wheelSize: app.screenWidthPx * 0.62
     property int ringPx:    app.screenWidthPx * 0.08
-    property int barH:      app.screenWidthPx * 0.07
+    property int barH:      app.screenWidthPx * 0.062   // brightness_bar.png is 10:1 (wheelSize wide)
     property int barRingPx: app.screenWidthPx * 0.1
 
     function openWith(path, w, h) {
@@ -257,6 +258,7 @@ Sheet {
     }
 
     function addDot(x, y) {
+        if (!curStroke) return;
         var d = dotDef.createObject();
         if (!d) return;
         // color_dot.png has its circle at 68/96 of the image.
@@ -266,16 +268,19 @@ Sheet {
         d.filterColor = Color.create(currentColor());
         d.px = x - t / 2;
         d.py = y - t / 2;
-        stage.add(d);
-        var a = dotList;
-        a.push(d);
-        dotList = a;
+        curStroke.add(d);
     }
 
     function strokeStart(x, y) {
-        var s = strokeStarts;
-        s.push(dotList.length);
-        strokeStarts = s;
+        var c = strokeDef.createObject();
+        if (!c) return;
+        c.preferredWidth = stageW;
+        c.preferredHeight = stageH;
+        stage.add(c);
+        var s = strokeList;
+        s.push(c);
+        strokeList = s;
+        curStroke = c;
         stroking = true;
         lastX = x;
         lastY = y;
@@ -287,9 +292,9 @@ Sheet {
         var dx = x - lastX;
         var dy = y - lastY;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        var step = Math.max(2, brushPx[brushIdx] / 3);
+        var step = Math.max(3, brushPx[brushIdx] / 2.5);
         if (dist < step) return;
-        var n = Math.floor(dist / step);
+        var n = Math.min(12, Math.floor(dist / step));
         for (var i = 1; i <= n; i++) addDot(lastX + dx * (i * step) / dist, lastY + dy * (i * step) / dist);
         lastX = lastX + dx * (n * step) / dist;
         lastY = lastY + dy * (n * step) / dist;
@@ -297,22 +302,22 @@ Sheet {
 
     function strokeEnd() {
         stroking = false;
+        curStroke = null;
     }
 
     function undoStroke() {
-        if (strokeStarts.length === 0) return;
-        var s = strokeStarts;
-        var from = s.pop();
-        strokeStarts = s;
-        var a = dotList;
-        for (var i = a.length - 1; i >= from; i--) stage.remove(a[i]);
-        dotList = a.slice(0, from);
+        if (strokeList.length === 0) return;
+        var s = strokeList;
+        var c = s.pop();
+        strokeList = s;
+        if (curStroke === c) curStroke = null;
+        stage.remove(c);
     }
 
     function clearDots() {
-        for (var i = 0; i < dotList.length; i++) stage.remove(dotList[i]);
-        dotList = [];
-        strokeStarts = [];
+        for (var i = 0; i < strokeList.length; i++) stage.remove(strokeList[i]);
+        strokeList = [];
+        curStroke = null;
         stroking = false;
     }
 
@@ -332,7 +337,7 @@ Sheet {
         }
         boxes = keep;
         pickerOpen = false;
-        if (keep.length === 0 && dotList.length === 0) {
+        if (keep.length === 0 && strokeList.length === 0) {
             capSheet.handedOver = true;
             capSheet.imageReady(capSheet.sourcePath);
             capSheet.close();
@@ -361,6 +366,14 @@ Sheet {
             ComponentDefinition {
                 id: dotDef
                 source: "CaptureDot.qml"
+            },
+            ComponentDefinition {
+                id: strokeDef
+                Container {
+                    layout: AbsoluteLayout {}
+                    touchPropagationMode: TouchPropagationMode.None
+                    layoutProperties: AbsoluteLayoutProperties { positionX: 0; positionY: 0 }
+                }
             },
             Timer {
                 id: finishTimer
@@ -416,7 +429,7 @@ Sheet {
 
                 ImageView {
                     imageSource: capSheet.sourcePath.length > 0 ? ("file://" + capSheet.sourcePath) : ""
-                    scalingMethod: ScalingMethod.Fill
+                    scalingMethod: ScalingMethod.AspectFit
                     preferredWidth: capSheet.drawW
                     preferredHeight: capSheet.drawH
                     layoutProperties: AbsoluteLayoutProperties { positionX: capSheet.drawX; positionY: capSheet.drawY }
@@ -848,7 +861,7 @@ Sheet {
                         ImageView {
                             preferredWidth: capSheet.wheelSize
                             preferredHeight: capSheet.wheelSize
-                            scalingMethod: ScalingMethod.Fill
+                            scalingMethod: ScalingMethod.AspectFit
                             imageSource: "asset:///images/ChatView/color_wheel.png"
                             layoutProperties: AbsoluteLayoutProperties { positionX: 0; positionY: 0 }
                             onTouch: {
@@ -859,7 +872,7 @@ Sheet {
                         ImageView {
                             preferredWidth: capSheet.ringPx
                             preferredHeight: capSheet.ringPx
-                            scalingMethod: ScalingMethod.Fill
+                            scalingMethod: ScalingMethod.AspectFit
                             imageSource: "asset:///images/ChatView/picker_ring.png"
                             touchPropagationMode: TouchPropagationMode.None
                             layoutProperties: AbsoluteLayoutProperties {
@@ -879,7 +892,7 @@ Sheet {
                         ImageView {
                             preferredWidth: capSheet.wheelSize
                             preferredHeight: capSheet.barH
-                            scalingMethod: ScalingMethod.Fill
+                            scalingMethod: ScalingMethod.AspectFit
                             imageSource: "asset:///images/ChatView/brightness_bar.png"
                             layoutProperties: AbsoluteLayoutProperties { positionX: 0; positionY: (capSheet.barRingPx - capSheet.barH) / 2 }
                             onTouch: {
@@ -890,7 +903,7 @@ Sheet {
                         ImageView {
                             preferredWidth: capSheet.barRingPx
                             preferredHeight: capSheet.barRingPx
-                            scalingMethod: ScalingMethod.Fill
+                            scalingMethod: ScalingMethod.AspectFit
                             imageSource: "asset:///images/ChatView/picker_ring.png"
                             touchPropagationMode: TouchPropagationMode.None
                             layoutProperties: AbsoluteLayoutProperties {

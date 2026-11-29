@@ -3,6 +3,12 @@ import bb.system 1.0
 import QtQuick 1.0
 
 TitleBar {
+    // Tapping the picture or the name opens the group info (groups) or the contact's profile (one-to-one).
+    function titleBarTapped() {
+        if (chatViewPage.isGroup) chatViewPage.groupInfoRequested = true;
+        else chatViewPage.profileRequested = true;
+    }
+
     scrollBehavior: TitleBarScrollBehavior.Sticky
     kind: TitleBarKind.FreeForm
     kindProperties: FreeFormTitleBarKindProperties {
@@ -45,6 +51,7 @@ TitleBar {
                             textStyle { color: Color.White; fontSize: FontSize.XXLarge; fontWeight: FontWeight.Bold }
                         }
                     }
+                    gestureHandlers: TapHandler { onTapped: titleBarTapped() }
                     attachedObjects: [ LayoutUpdateHandler { id: titleBarLUH } ]
                 }
 
@@ -52,6 +59,7 @@ TitleBar {
                     verticalAlignment: VerticalAlignment.Center
                     leftPadding: ui.du(1.5)
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                    gestureHandlers: TapHandler { onTapped: titleBarTapped() }
                     Label {
                         text: chatViewPage.threadName.length > 0 ? chatViewPage.threadName : "..."
                         textStyle { color: Color.White; base: SystemDefaults.TextStyles.TitleText; fontWeight: FontWeight.Bold }

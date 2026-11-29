@@ -4,6 +4,10 @@ import QtQuick 1.0
 Page {
     id: profilePage
 
+    // Pushed on top of a chat by its header (fromChat) or a group's member list: don't clear the active thread on pop.
+    property bool auxPage: true
+    property bool fromChat: false
+
     property string contactId:    ""
     property string contactName:  ""
     property string avatarPath:   ""
@@ -104,6 +108,8 @@ Page {
             imageSource: "asset:///images/ContactsTab/ProfileView/ic_bbm.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             onTriggered: {
+                // Opened from the chat itself: going back to it is the same as sending a message.
+                if (profilePage.fromChat) { if (navigationPane) navigationPane.pop(); return; }
                 var chatPage = chatDef.createObject()
                 if (!chatPage) return
                 chatPage.threadId   = profilePage.contactId
@@ -428,6 +434,13 @@ Page {
         Connections {
             id: popWatcher
             target: null
+            // The chat opened by "Send Message" was asked for this profile again: that is the page below it.
+            onProfileRequestedChanged: {
+                if (target && target.profileRequested) {
+                    target.profileRequested = false
+                    if (navigationPane) navigationPane.pop()
+                }
+            }
             onPopRequestedChanged: {
                 if (target && target.popRequested) {
                     target.popRequested = false

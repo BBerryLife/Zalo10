@@ -1,5 +1,5 @@
 1
-375
+378
 AboutSheet.qml
 ActiveFrameCover.qml
 AttachPickerSheet.qml
@@ -46,6 +46,7 @@ FeedsTab.qml
 FocusSink.qml
 ForwardPickerSheet.qml
 GroupBoardSheet.qml
+GroupInfoPage.qml
 GroupInviteSheet.qml
 GroupsTab.qml
 HubChatSheet.qml
@@ -67,6 +68,7 @@ images/ChatsTab/desktop.ini
 images/ChatsTab/edit.png
 images/ChatsTab/ic_ select_more.png
 images/ChatsTab/ic_chat_multiperson.png
+images/ChatsTab/ic_cloud_sync.png
 images/ChatsTab/ic_delete.png
 images/ChatsTab/ic_mark_opened.png
 images/ChatsTab/ic_mark_unopened.png
@@ -295,6 +297,7 @@ images/GroupsTab/action_icon_search.png
 images/GroupsTab/default_group.png
 images/GroupsTab/desktop.ini
 images/GroupsTab/ic_ select_more.png
+images/GroupsTab/ic_cloud_sync.png
 images/GroupsTab/ic_create_group_disabled.png
 images/GroupsTab/ic_delete.png
 images/GroupsTab/ic_mark_opened.png

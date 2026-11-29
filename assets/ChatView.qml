@@ -47,6 +47,10 @@ Page {
     // Flip a bool and let the owning Nav react (same as qmRequested): ChatView can't push into its
     // own NavigationPane.
     property bool   groupBoardRequested: false
+    // Header tap (name / picture): the owning Nav pushes the group info page or the contact's profile
+    // (same flip-a-bool contract as groupBoardRequested).
+    property bool   groupInfoRequested: false
+    property bool   profileRequested: false
     property variant boardItems: []
     property variant removedBoardIds: ({})
     property variant pendingImageUpdates: ([])

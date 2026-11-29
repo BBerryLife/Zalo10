@@ -8,6 +8,12 @@ Page {
     property variant sheet
     titleBar: SettingsTitleBar { heading: qsTr("Data & Backup") }
 
+    // Shortcut entry (Chats / Groups tab overflow, via SettingsSheet.openPhoneSync()).
+    function askPhoneSync() {
+        if (zService.isPhoneSyncing()) phoneSyncProgressDialog.show();
+        else phoneSyncConfirm.show();
+    }
+
     // Conversations a phone sync could not match automatically (zService.phoneSyncUnmatched()).
     property int unmatchedCount: 0
     function refreshUnmatched() {

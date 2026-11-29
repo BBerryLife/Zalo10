@@ -7,6 +7,7 @@ import "lists/avatarhub.js" as AvatarHub
 NavigationPane {
     id: groupsNav
     signal myProfileRequested()
+    signal phoneSyncRequested()
     peekEnabled: false
 
     property string selfName: ""
@@ -278,6 +279,8 @@ NavigationPane {
     }
 
     onPopTransitionEnded: {
+        // The group info / profile pages sit on top of a chat that stays active.
+        if (page && page.auxPage === true) return;
         zService.clearActiveThread();
     }
 
@@ -310,6 +313,12 @@ NavigationPane {
         ]
 
         actions: [
+            ActionItem {
+                title: qsTr("Sync Messages")
+                imageSource: "asset:///images/GroupsTab/ic_cloud_sync.png"
+                ActionBar.placement: ActionBarPlacement.InOverflow
+                onTriggered: { groupsNav.phoneSyncRequested() }
+            },
             ActionItem {
                 title: groupsNav.refreshCooldown ? qsTr("Please wait...") : qsTr("Refresh")
                 enabled: !groupsNav.refreshCooldown
@@ -486,6 +495,14 @@ NavigationPane {
                 source: "asset:///GroupBoardSheet.qml"
             },
             ComponentDefinition {
+                id: profilePageDef
+                source: "asset:///ProfileView.qml"
+            },
+            ComponentDefinition {
+                id: groupInfoPageDef
+                source: "asset:///GroupInfoPage.qml"
+            },
+            ComponentDefinition {
                 id: stickerShopPageDef
                 source: "asset:///sticker/StickerShopPage.qml"
             },
@@ -500,6 +517,37 @@ NavigationPane {
             Connections {
                 id: groupBoardTriggerConn
                 target: null
+                onProfileRequestedChanged: {
+                    if (!groupsNav.currentPage || !groupsNav.currentPage.profileRequested) return;
+                    var cp = groupsNav.currentPage;
+                    cp.profileRequested = false;
+                    var pp = profilePageDef.createObject();
+                    if (!pp) return;
+                    var av = cp.avatarUrl || "";
+                    pp.fromChat       = true;
+                    pp.contactId      = cp.threadId;
+                    pp.contactName    = cp.threadName;
+                    if (av.indexOf("http") === 0) pp.avatarUrl = av;
+                    else if (av.indexOf("asset:") !== 0) pp.avatarPath = av;
+                    pp.selfName       = groupsNav.selfName;
+                    pp.navigationPane = groupsNav;
+                    groupsNav.push(pp);
+                }
+                onGroupInfoRequestedChanged: {
+                    if (!groupsNav.currentPage || !groupsNav.currentPage.groupInfoRequested) return;
+                    var cg = groupsNav.currentPage;
+                    cg.groupInfoRequested = false;
+                    var gp = groupInfoPageDef.createObject();
+                    if (!gp) return;
+                    var gav = cg.avatarUrl || "";
+                    gp.groupName      = cg.threadName;
+                    if (gav.indexOf("http") !== 0) gp.avatarPath = gav;
+                    gp.selfName       = groupsNav.selfName;
+                    gp.navigationPane = groupsNav;
+                    gp.chatPage       = cg;
+                    gp.groupId        = cg.threadId;
+                    groupsNav.push(gp);
+                }
                 onGroupBoardRequestedChanged: {
                     if (!groupsNav.currentPage || !groupsNav.currentPage.groupBoardRequested) return;
                     groupsNav.currentPage.groupBoardRequested = false;

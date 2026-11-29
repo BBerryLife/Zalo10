@@ -54,6 +54,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/FocusSink.qml) \
         $$quote($$BASEDIR/assets/ForwardPickerSheet.qml) \
         $$quote($$BASEDIR/assets/GroupBoardSheet.qml) \
+        $$quote($$BASEDIR/assets/GroupInfoPage.qml) \
         $$quote($$BASEDIR/assets/GroupInviteSheet.qml) \
         $$quote($$BASEDIR/assets/GroupsTab.qml) \
         $$quote($$BASEDIR/assets/HubChatSheet.qml) \
@@ -328,6 +329,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatsTab/edit.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_ select_more.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_chat_multiperson.png) \
+        $$quote($$BASEDIR/assets/images/ChatsTab/ic_cloud_sync.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_delete.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_mark_opened.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_mark_unopened.png) \
@@ -348,6 +350,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/GroupsTab/default_group.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/desktop.ini) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_ select_more.png) \
+        $$quote($$BASEDIR/assets/images/GroupsTab/ic_cloud_sync.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_create_group_disabled.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_delete.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_mark_opened.png) \
