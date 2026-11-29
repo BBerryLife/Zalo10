@@ -43,6 +43,12 @@ public slots:
     Q_INVOKABLE bool getDarkTheme();
     Q_INVOKABLE void setShowRecalledMessages(bool show);
     Q_INVOKABLE bool getShowRecalledMessages();
+    // Emoji panel: also show the Android 4.3 emoji (off = BBM emoticons only).
+    Q_INVOKABLE void setMoreEmoji(bool more);
+    Q_INVOKABLE bool getMoreEmoji();
+    // Developer tool: the emoji panel lists ranges of characters with their code (to find hidden BBM glyphs).
+    Q_INVOKABLE void setEmojiExplorer(bool on);
+    Q_INVOKABLE bool getEmojiExplorer();
     // UI language: "system" (follow the device), "en" or "vi". Applied at once.
     Q_INVOKABLE QString getLanguage();
     Q_INVOKABLE void setLanguage(const QString &lang);
@@ -83,6 +89,8 @@ signals:
     void openFeedsRequested();
     void replyCardRequested(const QString &threadId, bool isGroup);
     void showRecalledMessagesChanged(bool show);
+    void moreEmojiChanged(bool more);
+    void emojiExplorerChanged(bool on);
     void darkThemeChanged(bool dark);
     void updateCheckResult(bool isLatest, const QString &latestVersion, const QString &downloadUrl, const QString &error);
     void changelogReady(const QString &html, const QString &error);

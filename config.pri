@@ -340,10 +340,12 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ContactsTab/ProfileView/ic_bbm.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/Profile_Star_icon.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/avatar_default.png) \
-        $$quote($$BASEDIR/assets/images/ContactsTab/badging.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/desktop.ini) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_ select_more.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_add_contact.png) \
+        $$quote($$BASEDIR/assets/images/ContactsTab/ic_bbm_video_answer.png) \
+        $$quote($$BASEDIR/assets/images/ContactsTab/ic_bbm_voice_answer.png) \
+        $$quote($$BASEDIR/assets/images/ContactsTab/ic_block_contact.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_start_chat.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_sync.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/action_icon_search.png) \

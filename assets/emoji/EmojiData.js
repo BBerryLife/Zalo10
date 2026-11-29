@@ -1,5 +1,43 @@
-// System emoji shown by EmojiPanel (generated from the old picture sets, same order).
+// Emoji shown by EmojiPanel. The glyphs come from the OS emoji font, which draws the BBM emoticons for the code
+// points BBM has an equal of and Android 4.3 pictures for everything else.
+//
+//   bbm        the code points checked on a device to be drawn as BBM emoticons (faces and a few gestures),
+//              grouped as on BBM's emoticon sheet. This is all the panel shows by default.
+//   categories the older Android 4.3 style list; with Settings > General > More Emoji it follows the BBM set,
+//              minus anything BBM already has.
+//
+// To move an emoji between the two sets, add or remove its code point in bbm below.
 // Single BMP symbols get U+FE0F so they render as emoji, not as text glyphs.
+
+var bbm = [
+    // Happy
+    0x1F604, 0x1F603, 0x1F600, 0x1F60A, 0x1F601, 0x1F606, 0x1F605, 0x1F602, 0x1F609, 0x1F60B, 0x1F61C, 0x1F61D,
+    0x1F61B, 0x1F60E, 0x1F607, 0x1F60F, 0x1F60C, 0x1F633,
+    // Romance
+    0x1F60D, 0x1F618, 0x1F617, 0x1F619, 0x1F61A,
+    // Angry
+    0x1F620, 0x1F621, 0x1F624, 0x1F608, 0x1F616, 0x1F623,
+    // Sad
+    0x1F61E, 0x1F614, 0x1F622, 0x1F62D, 0x1F625, 0x1F630, 0x1F613, 0x1F629, 0x1F62B, 0x1F628, 0x1F631, 0x1F612,
+    0x1F615, 0x1F61F, 0x1F62C, 0x1F626, 0x1F627,
+    // Tired
+    0x1F62A, 0x1F634, 0x1F635, 0x1F610, 0x1F611, 0x1F636, 0x1F62E, 0x1F62F, 0x1F632,
+    // Things you do
+    0x1F64B, 0x1F64F
+];
+
+// Code points that were checked on a device and are drawn as Android 4.3 pictures (no BBM glyph over them).
+// They only show with "More Emoji".
+var demoted = [
+    0x1F637, 0x1F47F, 0x2615, 0x1F375, 0x1F374, 0x1F355, 0x1F37A, 0x1F37B, 0x1F377, 0x1F378, 0x1F379, 0x1F382, 0x1F370,
+    0x1F44B, 0x1F450, 0x1F446, 0x1F447, 0x1F449, 0x1F448, 0x1F64C, 0x261D, 0x1F44F, 0x1F44D, 0x1F44E, 0x1F44C,
+    0x1F44A, 0x270A, 0x270C, 0x270B, 0x1F3A7, 0x2764, 0x1F494, 0x1F48B, 0x1F339, 0x1F48D, 0x1F490, 0x1F411,
+    0x1F427, 0x1F437, 0x1F430, 0x1F420, 0x1F436, 0x1F431, 0x1F426, 0x1F41B, 0x1F435, 0x1F47D, 0x1F480, 0x1F47B,
+    0x1F4A9, 0x1F385, 0x2708, 0x1F697, 0x1F699, 0x1F68C, 0x1F689, 0x2744, 0x2600, 0x2614, 0x26A1, 0x1F308,
+    0x1F319, 0x2602, 0x1F525, 0x1F4F7, 0x1F3AC, 0x2709, 0x1F4A1, 0x1F3B5, 0x1F3B6, 0x2B50, 0x1F451, 0x1F4FB,
+    0x1F381, 0x1F389, 0x2705, 0x274C, 0x2B55, 0x1F4AC, 0x1F550, 0x1F4B0, 0x1F4B5, 0x1F3C8, 0x26BD, 0x1F3C0,
+    0x1F4DE, 0x1F4F1
+];
 
 var categories = [
     [ // people
@@ -75,9 +113,109 @@ var categories = [
     ]
 ];
 
-function all() {
+// ---- helpers ----
+function fromCp(cp) {
+    if (cp > 0xFFFF) {
+        var c = cp - 0x10000;
+        return String.fromCharCode(0xD800 + (c >> 10), 0xDC00 + (c & 0x3FF));
+    }
+    return String.fromCharCode(cp) + "\ufe0f";
+}
+
+// First code point of a string (what two spellings of the same emoji share).
+function keyOf(s) {
+    var a = s.charCodeAt(0);
+    if (a >= 0xD800 && a <= 0xDBFF && s.length > 1)
+        return 0x10000 + ((a - 0xD800) << 10) + (s.charCodeAt(1) - 0xDC00);
+    return a;
+}
+
+function bbmSet() {
     var out = [];
-    for (var i = 0; i < categories.length; i++)
-        for (var j = 0; j < categories[i].length; j++) out.push({ ch: categories[i][j] });
+    for (var i = 0; i < bbm.length; i++) out.push({ ch: fromCp(bbm[i]) });
+    return out;
+}
+
+// Everything in the Android 4.3 list that BBM does not already have, then the rest of the emoticon block.
+function moreSet() {
+    var have = {};
+    for (var i = 0; i < bbm.length; i++) have[bbm[i]] = true;
+    var out = [];
+    for (var c = 0; c < categories.length; c++) {
+        for (var j = 0; j < categories[c].length; j++) {
+            var k = keyOf(categories[c][j]);
+            if (have[k]) continue;
+            have[k] = true;
+            out.push({ ch: categories[c][j] });
+        }
+    }
+    for (var d = 0; d < demoted.length; d++) {
+        if (have[demoted[d]]) continue;
+        have[demoted[d]] = true;
+        out.push({ ch: fromCp(demoted[d]) });
+    }
+    for (var e = 0x1F600; e <= 0x1F64F; e++) {
+        if (have[e]) continue;
+        if (e >= 0x1F641 && e <= 0x1F644) continue;   // Unicode 7/8: the system font has no glyph (blank box)
+        have[e] = true;
+        out.push({ ch: fromCp(e) });
+    }
+    return out;
+}
+
+// ---- Emoji Explorer (Settings > General > Emoji Explorer, developer tool) ----
+// Lists a range of code points, `size` at a time, each with its hex code, so the ones the system font draws as BBM
+// glyphs (or draws at all) can be found on a device. Not part of the normal panel.
+var probePresets = [
+    ["Emoticons",        0x1F600, 0x1F64F],
+    ["Pictographs 1",    0x1F300, 0x1F3FF],
+    ["Pictographs 2",    0x1F400, 0x1F4FF],
+    ["Pictographs 3",    0x1F500, 0x1F5FF],
+    ["Transport",        0x1F680, 0x1F6FF],
+    ["Flags / regional", 0x1F1E6, 0x1F1FF],
+    ["Supplemental",     0x1F900, 0x1F9FF],
+    ["Misc symbols",     0x2600,  0x26FF],
+    ["Dingbats",         0x2700,  0x27BF],
+    ["Arrows / shapes",  0x2B00,  0x2BFF],
+    ["PUA E000",         0xE000,  0xE5FF],
+    ["PUA F000",         0xF000,  0xF8FF]
+];
+
+function hex(n) {
+    var h = n.toString(16).toUpperCase();
+    while (h.length < 4) h = "0" + h;
+    return h;
+}
+
+function probeChunks(preset, size) {
+    var p = probePresets[preset];
+    return Math.ceil((p[2] - p[1] + 1) / size);
+}
+
+function probeTitle(preset, chunk, size) {
+    var p = probePresets[preset];
+    var a = p[1] + chunk * size;
+    var b = Math.min(p[2], a + size - 1);
+    return p[0] + "  " + hex(a) + "-" + hex(b) + "  (" + (chunk + 1) + "/" + probeChunks(preset, size) + ")";
+}
+
+function probe(preset, chunk, size) {
+    var p = probePresets[preset];
+    var a = p[1] + chunk * size;
+    var b = Math.min(p[2], a + size - 1);
+    var out = [];
+    for (var cp = a; cp <= b; cp++) {
+        // BMP symbols get U+FE0F so they draw as emoji; private-use code points are shown as they are.
+        var ch = (cp >= 0xE000 && cp <= 0xF8FF) ? String.fromCharCode(cp)
+               : (cp > 0xFFFF ? fromCp(cp) : String.fromCharCode(cp) + "\ufe0f");
+        out.push({ ch: ch, label: hex(cp) });
+    }
+    return out;
+}
+
+// moreEmoji: Settings > General > More Emoji.
+function all(moreEmoji) {
+    var out = bbmSet();
+    if (moreEmoji) out = out.concat(moreSet());
     return out;
 }

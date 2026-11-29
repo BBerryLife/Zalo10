@@ -1,5 +1,5 @@
 1
-378
+380
 AboutSheet.qml
 ActiveFrameCover.qml
 AttachPickerSheet.qml
@@ -283,10 +283,12 @@ images/ChatView/toolbar_italic.png
 images/ChatView/toolbar_italic5.png
 images/ChatView/toolbar_underline.png
 images/ContactsTab/avatar_default.png
-images/ContactsTab/badging.png
 images/ContactsTab/desktop.ini
 images/ContactsTab/ic_ select_more.png
 images/ContactsTab/ic_add_contact.png
+images/ContactsTab/ic_bbm_video_answer.png
+images/ContactsTab/ic_bbm_voice_answer.png
+images/ContactsTab/ic_block_contact.png
 images/ContactsTab/ic_start_chat.png
 images/ContactsTab/ic_sync.png
 images/ContactsTab/ProfileView/BB_Pattern_Vivid.jpg

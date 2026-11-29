@@ -186,6 +186,34 @@ bool ApplicationUI::getShowRecalledMessages()
     return settings.value("showRecalledMessages", false).toBool();
 }
 
+void ApplicationUI::setMoreEmoji(bool more)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("moreEmoji", more);
+    settings.sync();
+    emit moreEmojiChanged(more);
+}
+
+bool ApplicationUI::getMoreEmoji()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("moreEmoji", false).toBool();
+}
+
+void ApplicationUI::setEmojiExplorer(bool on)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("emojiExplorer", on);
+    settings.sync();
+    emit emojiExplorerChanged(on);
+}
+
+bool ApplicationUI::getEmojiExplorer()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("emojiExplorer", false).toBool();
+}
+
 bool ApplicationUI::getTosAccepted()
 {
     QSettings settings("BerryLife", "Zalo10");

@@ -30,11 +30,25 @@ Page {
                 description: qsTr("Zalo10 exclusive: when someone recalls a message, keep showing what they originally sent with a \"(This message was recalled)\" tag instead of hiding it.")
                 onUserToggled: { app.setShowRecalledMessages(value); }
             }
+            SettingsToggleRow {
+                id: moreEmojiRow
+                title: qsTr("More Emoji")
+                description: qsTr("The emoji panel shows BBM emoticons only. Turn this on to add the other (Android 4.3 style) emoji the system has.")
+                onUserToggled: { app.setMoreEmoji(value); }
+            }
+            SettingsToggleRow {
+                id: emojiExplorerRow
+                title: qsTr("Emoji Explorer")
+                description: qsTr("Developer tool: the emoji panel lists ranges of characters with their codes, to find the hidden ones that have BBM glyphs. Leave off.")
+                onUserToggled: { app.setEmojiExplorer(value); }
+            }
         }
     }
 
     onCreationCompleted: {
         recalledRow.checked = app.getShowRecalledMessages();
+        moreEmojiRow.checked = app.getMoreEmoji();
+        emojiExplorerRow.checked = app.getEmojiExplorer();
         var lang = app.getLanguage();
         for (var i = 0; i < languageDrop.count(); i++) {
             if (languageDrop.at(i).value === lang) { languageDrop.selectedIndex = i; break; }
