@@ -14,8 +14,6 @@ LIBS += -lunifieddatasourcec
 # -lbbcascadespickers: ContactPicker needs the real header and an explicit link.
 LIBS += -lbbcascadespickers
 LIBS += -lQtNetwork -lQtScript -lQtGui
-# -lscreen: ApplicationUI::captureScreen() (libscreen display read, use_camera_desktop permission).
-LIBS += -lscreen
 # Bundled OpenSSL 1.1.1w, static (src/third_party/prebuilt). --exclude-libs keeps its symbols
 # from clashing with the system libssl that libQtNetwork loads.
 simulator {
@@ -145,6 +143,7 @@ OTHER_FILES += \
     assets/VoiceNoteSheet.qml \
     assets/ScreenCaptureSheet.qml \
     assets/CaptureTextBox.qml \
+    assets/CaptureDot.qml \
     assets/ChangelogPage.qml \
     assets/ChatsTab.qml \
     assets/CreateNoteSheet.qml \
@@ -186,6 +185,7 @@ OTHER_FILES += \
     assets/lists/GroupsListItem.qml \
     assets/lists/GroupsServiceConnections.qml
 
-# translations/Makefile runs "lrelease Zalo10.pro" from the translations folder and this file is all it reads
-# (config.pri is not included), so every language needs listing here to get its .qm.
-TRANSLATIONS = Zalo10.ts Zalo10_vi.ts
+# Zalo10_vi.ts is deliberately NOT listed here: the SDK build runs lupdate on the listed files, and with no QML
+# sources in this project it marks every Vietnamese string obsolete, so lrelease then writes an empty .qm.
+# translations/Zalo10_vi.qm is committed ready-made instead; rebuild it after editing Zalo10_vi.ts with
+#   lrelease translations/Zalo10_vi.ts -qm translations/Zalo10_vi.qm

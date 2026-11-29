@@ -40,6 +40,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/ActiveFrameCover.qml) \
         $$quote($$BASEDIR/assets/AttachPickerSheet.qml) \
         $$quote($$BASEDIR/assets/CallScreen.qml) \
+        $$quote($$BASEDIR/assets/CaptureDot.qml) \
         $$quote($$BASEDIR/assets/CaptureTextBox.qml) \
         $$quote($$BASEDIR/assets/ChangelogPage.qml) \
         $$quote($$BASEDIR/assets/ChatView.qml) \
@@ -282,6 +283,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/ic_create_event.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_done_white.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_download.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/ic_draw_pen.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_edit.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_emoticon_enabled.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_emoticon_enabled_white.png) \
@@ -311,6 +313,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/ic_share.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_status.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_textmessage.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/ic_undo_white.png) \
         $$quote($$BASEDIR/assets/images/ChatView/picker_ring.png) \
         $$quote($$BASEDIR/assets/images/ChatView/timemess.png) \
         $$quote($$BASEDIR/assets/images/ChatView/timemesswhite.png) \

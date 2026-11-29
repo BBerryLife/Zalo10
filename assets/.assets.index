@@ -1,11 +1,12 @@
 1
-372
+375
 AboutSheet.qml
 ActiveFrameCover.qml
 AttachPickerSheet.qml
 board/BoardListItem.qml
 board/BoardTitleBar.qml
 CallScreen.qml
+CaptureDot.qml
 CaptureTextBox.qml
 ChangelogPage.qml
 chat/BubbleActionsAdmin.qml
@@ -239,6 +240,7 @@ images/ChatView/ic_copy_chat.png
 images/ChatView/ic_create_event.png
 images/ChatView/ic_done_white.png
 images/ChatView/ic_download.png
+images/ChatView/ic_draw_pen.png
 images/ChatView/ic_edit.png
 images/ChatView/ic_emoticon_enabled.png
 images/ChatView/ic_emoticon_enabled_white.png
@@ -268,6 +270,7 @@ images/ChatView/ic_select_more.png
 images/ChatView/ic_share.png
 images/ChatView/ic_status.png
 images/ChatView/ic_textmessage.png
+images/ChatView/ic_undo_white.png
 images/ChatView/picker_ring.png
 images/ChatView/PromotionSplashBackground.png
 images/ChatView/PromotionSplashBackground_2.png

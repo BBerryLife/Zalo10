@@ -3,7 +3,8 @@ import bb.system 1.0
 import QtQuick 1.0
 
 // Full-screen editor for a screen capture (ChatView > Capture Screen). Only the picture, a black bar on top
-// (cancel, 4 colour slots, colour picker, text box, bold / italic / underline, done) and the movable text boxes.
+// (cancel, 4 colour slots, colour picker, pen, text box, bold / italic / underline, done), the movable text boxes
+// and freehand strokes in the active colour (pen mode adds a second row with the brush size and undo).
 // Done hides the bar and the selection, takes the screen once more (the picture is shown 1:1, so that is the
 // edited picture) and hands the file over through imageReady(). With no text box the original capture is used.
 Sheet {
@@ -30,6 +31,17 @@ Sheet {
     property variant boxes: []
     property variant selectedBox: null
 
+    // Freehand drawing: a stroke is a dense row of CaptureDot images; dotList holds all dots in drawing order and
+    // strokeStarts the index of each stroke's first dot (for undo).
+    property bool    drawMode: false
+    property int     brushIdx: 1
+    property variant brushPx: [6, 12, 22]
+    property variant dotList: []
+    property variant strokeStarts: []
+    property bool    stroking: false
+    property real    lastX: 0
+    property real    lastY: 0
+
     property bool    showBar: true
     property bool    finalizing: false
     property bool    handedOver: false
@@ -42,8 +54,8 @@ Sheet {
     property string  pickHex: "#ffffff"
 
     property int cellH:     app.screenWidthPx * 0.14
-    property int iconPx:    app.screenWidthPx * 0.075
-    property int dotPx:     app.screenWidthPx * 0.085
+    property int iconPx:    app.screenWidthPx * 0.07
+    property int dotPx:     app.screenWidthPx * 0.075
     property int wheelSize: app.screenWidthPx * 0.62
     property int ringPx:    app.screenWidthPx * 0.08
     property int barH:      app.screenWidthPx * 0.07
@@ -51,6 +63,8 @@ Sheet {
 
     function openWith(path, w, h) {
         clearBoxes();
+        clearDots();
+        capSheet.drawMode = false;
         capSheet.sourcePath = path;
         capSheet.imgW = w;
         capSheet.imgH = h;
@@ -156,6 +170,7 @@ Sheet {
 
     // ---- text boxes ----
     function addTextBox() {
+        drawMode = false;
         var b = textBoxDef.createObject();
         if (!b) {
             console.log("[Capture] CaptureTextBox failed to load");
@@ -228,6 +243,79 @@ Sheet {
         if (selectedBox) selectedBox.underline = curUnderline;
     }
 
+    // ---- freehand drawing ----
+    function toggleDraw() {
+        drawMode = !drawMode;
+        if (drawMode) {
+            deselectAll();
+            pickerOpen = false;
+        }
+    }
+
+    function selectBrush(i) {
+        brushIdx = i;
+    }
+
+    function addDot(x, y) {
+        var d = dotDef.createObject();
+        if (!d) return;
+        // color_dot.png has its circle at 68/96 of the image.
+        var t = brushPx[brushIdx] * 96 / 68;
+        d.preferredWidth = t;
+        d.preferredHeight = t;
+        d.filterColor = Color.create(currentColor());
+        d.px = x - t / 2;
+        d.py = y - t / 2;
+        stage.add(d);
+        var a = dotList;
+        a.push(d);
+        dotList = a;
+    }
+
+    function strokeStart(x, y) {
+        var s = strokeStarts;
+        s.push(dotList.length);
+        strokeStarts = s;
+        stroking = true;
+        lastX = x;
+        lastY = y;
+        addDot(x, y);
+    }
+
+    function strokeMove(x, y) {
+        if (!stroking) return;
+        var dx = x - lastX;
+        var dy = y - lastY;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var step = Math.max(2, brushPx[brushIdx] / 3);
+        if (dist < step) return;
+        var n = Math.floor(dist / step);
+        for (var i = 1; i <= n; i++) addDot(lastX + dx * (i * step) / dist, lastY + dy * (i * step) / dist);
+        lastX = lastX + dx * (n * step) / dist;
+        lastY = lastY + dy * (n * step) / dist;
+    }
+
+    function strokeEnd() {
+        stroking = false;
+    }
+
+    function undoStroke() {
+        if (strokeStarts.length === 0) return;
+        var s = strokeStarts;
+        var from = s.pop();
+        strokeStarts = s;
+        var a = dotList;
+        for (var i = a.length - 1; i >= from; i--) stage.remove(a[i]);
+        dotList = a.slice(0, from);
+    }
+
+    function clearDots() {
+        for (var i = 0; i < dotList.length; i++) stage.remove(dotList[i]);
+        dotList = [];
+        strokeStarts = [];
+        stroking = false;
+    }
+
     // ---- finish ----
     function cancelEdit() {
         if (finalizing) return;
@@ -244,7 +332,7 @@ Sheet {
         }
         boxes = keep;
         pickerOpen = false;
-        if (keep.length === 0) {
+        if (keep.length === 0 && dotList.length === 0) {
             capSheet.handedOver = true;
             capSheet.imageReady(capSheet.sourcePath);
             capSheet.close();
@@ -259,6 +347,7 @@ Sheet {
     onClosed: {
         if (!capSheet.handedOver && capSheet.sourcePath.length > 0) zService.deleteLocalFile(capSheet.sourcePath);
         clearBoxes();
+        clearDots();
         capSheet.sourcePath = "";
         capSheet.finalizing = false;
     }
@@ -268,6 +357,10 @@ Sheet {
             ComponentDefinition {
                 id: textBoxDef
                 source: "CaptureTextBox.qml"
+            },
+            ComponentDefinition {
+                id: dotDef
+                source: "CaptureDot.qml"
             },
             Timer {
                 id: finishTimer
@@ -330,12 +423,29 @@ Sheet {
                 }
             }
 
-            // Black bar on top.
+            // Touch layer for freehand drawing (pen mode); below the bar and the picker.
+            Container {
+                visible: capSheet.drawMode && capSheet.showBar && !capSheet.pickerOpen
+                horizontalAlignment: HorizontalAlignment.Fill
+                verticalAlignment: VerticalAlignment.Fill
+                background: Color.create(0, 0, 0, 0.01)
+                onTouch: {
+                    if (event.isDown()) capSheet.strokeStart(event.localX, event.localY);
+                    else if (event.isUp() || event.isCancel()) capSheet.strokeEnd();
+                    else capSheet.strokeMove(event.localX, event.localY);
+                }
+            }
+
+            // Black bar on top: row 1 = tools, row 2 (pen mode) = brush size and undo.
             Container {
                 visible: capSheet.showBar
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Top
                 background: Color.create(0, 0, 0, 0.85)
+                layout: StackLayout {}
+
+              Container {
+                horizontalAlignment: HorizontalAlignment.Fill
                 layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
 
             // Cancel
@@ -513,6 +623,24 @@ Sheet {
                 ]
             }
 
+            // Pen: freehand drawing in the active colour
+            Container {
+                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                horizontalAlignment: HorizontalAlignment.Fill
+                layout: DockLayout {}
+                preferredHeight: capSheet.cellH
+                ImageView {
+                    horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: capSheet.iconPx; preferredHeight: capSheet.iconPx
+                    scalingMethod: ScalingMethod.AspectFit
+                    imageSource: "asset:///images/ChatView/ic_draw_pen.png"
+                    opacity: capSheet.drawMode ? 1.0 : 0.4
+                }
+                gestureHandlers: [
+                    TapHandler { onTapped: { capSheet.toggleDraw(); } }
+                ]
+            }
+
             Container {
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                 horizontalAlignment: HorizontalAlignment.Fill
@@ -580,6 +708,94 @@ Sheet {
                     TapHandler { onTapped: { capSheet.finish(); } }
                 ]
             }
+              }
+
+              // Pen mode: brush size (the dots show the active colour) and undo of the last stroke.
+              Container {
+                    visible: capSheet.drawMode
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                    Container {
+                        layout: DockLayout {}
+                        preferredWidth: app.screenWidthPx / 12
+                        preferredHeight: capSheet.cellH * 0.8
+                        ImageView {
+                            visible: capSheet.brushIdx === 0
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx; preferredHeight: capSheet.dotPx
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot_active.png"
+                        }
+                        ImageView {
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx * 0.35; preferredHeight: capSheet.dotPx * 0.35
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot.png"
+                            filterColor: Color.create(capSheet.slotColors[capSheet.activeSlot])
+                        }
+                        gestureHandlers: [
+                            TapHandler { onTapped: { capSheet.selectBrush(0); } }
+                        ]
+                    }
+                    Container {
+                        layout: DockLayout {}
+                        preferredWidth: app.screenWidthPx / 12
+                        preferredHeight: capSheet.cellH * 0.8
+                        ImageView {
+                            visible: capSheet.brushIdx === 1
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx; preferredHeight: capSheet.dotPx
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot_active.png"
+                        }
+                        ImageView {
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx * 0.55; preferredHeight: capSheet.dotPx * 0.55
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot.png"
+                            filterColor: Color.create(capSheet.slotColors[capSheet.activeSlot])
+                        }
+                        gestureHandlers: [
+                            TapHandler { onTapped: { capSheet.selectBrush(1); } }
+                        ]
+                    }
+                    Container {
+                        layout: DockLayout {}
+                        preferredWidth: app.screenWidthPx / 12
+                        preferredHeight: capSheet.cellH * 0.8
+                        ImageView {
+                            visible: capSheet.brushIdx === 2
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx; preferredHeight: capSheet.dotPx
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot_active.png"
+                        }
+                        ImageView {
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.dotPx * 0.8; preferredHeight: capSheet.dotPx * 0.8
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/color_dot.png"
+                            filterColor: Color.create(capSheet.slotColors[capSheet.activeSlot])
+                        }
+                        gestureHandlers: [
+                            TapHandler { onTapped: { capSheet.selectBrush(2); } }
+                        ]
+                    }
+                    Container {
+                        layout: DockLayout {}
+                        preferredWidth: app.screenWidthPx / 12
+                        preferredHeight: capSheet.cellH * 0.8
+                        ImageView {
+                            horizontalAlignment: HorizontalAlignment.Center; verticalAlignment: VerticalAlignment.Center
+                            preferredWidth: capSheet.iconPx; preferredHeight: capSheet.iconPx
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: "asset:///images/ChatView/ic_undo_white.png"
+                        }
+                        gestureHandlers: [
+                            TapHandler { onTapped: { capSheet.undoStroke(); } }
+                        ]
+                    }
+              }
             }
 
             // Colour picker: black panel in the middle of the screen over a dimmed picture; tap outside to cancel.

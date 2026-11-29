@@ -962,43 +962,6 @@ Page {
             onTriggered: {
                 zService.setMute(chatViewPage.threadId, chatViewPage.isGroup, !chatViewPage.isMuted);
             }
-        },
-        ActionItem {
-            title: chatViewPage.isBlocked ? qsTr("Unblock user") : qsTr("Block user")
-            imageSource: "asset:///images/ChatView/ic_block_contact.png"
-            ActionBar.placement: ActionBarPlacement.InOverflow
-            enabled: !chatViewPage.isGroup
-            onTriggered: {
-                if (chatViewPage.isBlocked)
-                    zService.unblockUser(chatViewPage.threadId);
-                else
-                    blockDialog.show();
-            }
-        },
-        ActionItem {
-            title: qsTr("Clear history")
-            imageSource: "asset:///images/ChatView/clear_chat.png"
-            ActionBar.placement: ActionBarPlacement.InOverflow
-            onTriggered: { clearHistoryDialog.show() }
-        },
-        ActionItem {
-            title: qsTr("Create today's event")
-            imageSource: "asset:///images/ChatView/ic_create_event.png"
-            ActionBar.placement: ActionBarPlacement.InOverflow
-            onTriggered: {
-                createEventDialog.eventSubject = "Meeting with " + chatViewPage.threadName;
-                createEventDialog.show();
-            }
-        },
-        // The timer lets the overflow menu close first, so it is not in the capture.
-        ActionItem {
-            title: qsTr("Capture Screen")
-            imageSource: "asset:///images/ChatView/ic_camera.png"
-            ActionBar.placement: ActionBarPlacement.InOverflow
-            onTriggered: {
-                chatViewPage.captureRequested = true;
-                captureDelayTimer.start();
-            }
         }
     ]
 
@@ -1196,22 +1159,26 @@ Page {
     // Shared by filePicker/audioPicker/voiceNoteSheet/contact-vcf: builds a local echo bubble
     // (msgType=3, "local_file_" prefix) then calls sendFile(). path must be a real system path
     // WITHOUT "file://".
-    // Group board / Leave group exist only in group chats: an ActionItem cannot be hidden, so they are added to
-    // and removed from the overflow menu (after the fixed actions) as isGroup changes.
-    property bool groupActionsAdded: false
-    function syncGroupActions() {
-        if (chatViewPage.isGroup && !chatViewPage.groupActionsAdded) {
-            chatViewPage.addAction(groupBoardAction, ActionBarPlacement.InOverflow);
-            chatViewPage.addAction(leaveGroupAction, ActionBarPlacement.InOverflow);
-            chatViewPage.groupActionsAdded = true;
-        } else if (!chatViewPage.isGroup && chatViewPage.groupActionsAdded) {
-            chatViewPage.removeAction(groupBoardAction);
-            chatViewPage.removeAction(leaveGroupAction);
-            chatViewPage.groupActionsAdded = false;
-        }
+    // Most overflow actions are added from script because some exist in one kind of chat only (an ActionItem
+    // cannot be hidden). Group: Mute, Group board, Create today's event, Capture Screen, Clear history, Leave group.
+    // Personal chat: Mute, Block user, Clear history, Create today's event, Capture Screen. Mute stays in actions.
+    property bool tailBuilt: false
+    property bool tailForGroup: false
+    property variant tailList: []
+    function syncTailActions() {
+        if (chatViewPage.tailBuilt && chatViewPage.tailForGroup === chatViewPage.isGroup) return;
+        var cur = chatViewPage.tailList;
+        for (var i = 0; i < cur.length; i++) chatViewPage.removeAction(cur[i]);
+        var want = chatViewPage.isGroup
+            ? [groupBoardAction, createEventAction, captureAction, clearHistoryAction, leaveGroupAction]
+            : [blockAction, clearHistoryAction, createEventAction, captureAction];
+        for (var j = 0; j < want.length; j++) chatViewPage.addAction(want[j], ActionBarPlacement.InOverflow);
+        chatViewPage.tailList = want;
+        chatViewPage.tailBuilt = true;
+        chatViewPage.tailForGroup = chatViewPage.isGroup;
     }
-    onIsGroupChanged: { chatViewPage.syncGroupActions(); }
-    onCreationCompleted: { chatViewPage.syncGroupActions(); }
+    onIsGroupChanged: { chatViewPage.syncTailActions(); }
+    onCreationCompleted: { chatViewPage.syncTailActions(); }
 
     // Edited screen capture from ScreenCaptureSheet: staged like a picked picture, sent with Send.
     function attachCapturedImage(path) {
@@ -1968,7 +1935,7 @@ Page {
         },
 
         // Group Board is pushed via groupBoardRequested (flip-a-bool, like qmRequested). Added to the page by
-        // syncGroupActions() in group chats only.
+        // syncTailActions() in group chats only.
         ActionItem {
             id: groupBoardAction
             title: qsTr("Group board")
@@ -1980,6 +1947,43 @@ Page {
             title: qsTr("Leave group")
             imageSource: "asset:///images/ChatView/ic_chat_leave.png"
             onTriggered: { leaveGroupDialog.show() }
+        },
+
+        ActionItem {
+            id: blockAction
+            title: chatViewPage.isBlocked ? qsTr("Unblock user") : qsTr("Block user")
+            imageSource: "asset:///images/ChatView/ic_block_contact.png"
+            onTriggered: {
+                if (chatViewPage.isBlocked)
+                    zService.unblockUser(chatViewPage.threadId);
+                else
+                    blockDialog.show();
+            }
+        },
+        ActionItem {
+            id: clearHistoryAction
+            title: qsTr("Clear history")
+            imageSource: "asset:///images/ChatView/clear_chat.png"
+            onTriggered: { clearHistoryDialog.show() }
+        },
+        ActionItem {
+            id: createEventAction
+            title: qsTr("Create today's event")
+            imageSource: "asset:///images/ChatView/ic_create_event.png"
+            onTriggered: {
+                createEventDialog.eventSubject = "Meeting with " + chatViewPage.threadName;
+                createEventDialog.show();
+            }
+        },
+        // The timer lets the overflow menu close first, so it is not in the capture.
+        ActionItem {
+            id: captureAction
+            title: qsTr("Capture Screen")
+            imageSource: "asset:///images/ChatView/ic_camera.png"
+            onTriggered: {
+                chatViewPage.captureRequested = true;
+                captureDelayTimer.start();
+            }
         },
 
         Timer {
