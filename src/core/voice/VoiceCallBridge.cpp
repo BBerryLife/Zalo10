@@ -1,9 +1,13 @@
 #include "VoiceCallBridge.hpp"
 #include "VideoCallMedia.hpp"
+#include "CallAlertDialog.hpp"
+#include "../ServiceHandoff.hpp"
 #include "../ZaloService.hpp"
 #include "../../utils/json/ZaloMessageJson.hpp"
 
 #include <bb/cascades/Application>
+#include <bb/cascades/Window>
+#include <bb/cascades/ScreenIdleMode>
 
 #include <QLocalSocket>
 #include <QProcess>
@@ -55,6 +59,10 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     , m_readyFalse(0)
     , m_lastFailMs(0)
     , m_connectedAtMs(0)
+    , m_provisional(false)
+    , m_suppressUi(false)
+    , m_dialog(new CallAlertDialog(this))
+    , m_attachOnly(false)
     , m_videoMedia(new VideoCallMedia(this))
     , m_video(false)
     , m_videoRunning(false)
@@ -66,6 +74,15 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     connect(m_videoMedia, SIGNAL(remoteImageChanged()), this, SIGNAL(remoteFrameChanged()));
     connect(m_videoMedia, SIGNAL(localImageChanged()), this, SIGNAL(localFrameChanged()));
     connect(m_videoMedia, SIGNAL(cameraChanged()), this, SIGNAL(cameraChanged()));
+
+    // System Accept/Decline prompt for a call that rings while the call screen cannot be seen (app minimized,
+    // screen off, locked). "Accept" also carries an OS-side invoke that brings the app to the front.
+    m_provTimer.setSingleShot(true);
+    connect(&m_provTimer, SIGNAL(timeout()), this, SLOT(onProvisionalTimeout()));
+    connect(m_dialog, SIGNAL(accepted()),         this, SLOT(onDialogAccepted()));
+    connect(m_dialog, SIGNAL(declined()),         this, SLOT(onDialogDeclined()));
+    connect(m_dialog, SIGNAL(hangupRequested()),  this, SLOT(onDialogHangup()));
+    connect(m_dialog, SIGNAL(openAppRequested()), this, SLOT(onDialogOpenApp()));
 
     connect(m_socket, SIGNAL(connected()),    this, SLOT(onEngineConnected()));
     connect(m_socket, SIGNAL(disconnected()), this, SLOT(onEngineDisconnected()));
@@ -151,6 +168,19 @@ void VoiceCallBridge::startEngine(bool force)
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (!force && m_lastFailMs > 0 && now - m_lastFailMs < 30000)
         return;
+    m_attachOnly = false;
+    m_connectTries = 0;
+    connectEngine();
+}
+
+void VoiceCallBridge::attachIfRunning()
+{
+    if (m_socket->state() != QLocalSocket::UnconnectedState || m_retry.isActive())
+        return;
+    if (!QFile::exists(socketPath()))
+        return;
+    qDebug() << "[Voice] attaching to a running engine";
+    m_attachOnly = true;
     m_connectTries = 0;
     connectEngine();
 }
@@ -162,6 +192,10 @@ void VoiceCallBridge::connectEngine()
     m_socket->connectToServer(socketPath());
     if (!m_socket->waitForConnected(150)) {
         m_socket->abort();
+        if (m_attachOnly) {          // nothing is running: nothing to attach to, and no engine is started for this
+            m_attachOnly = false;
+            return;
+        }
         if (m_connectTries == 0) {
             startEngineProcess();
             // Nothing to wait for if the engine can't even be launched on this device.
@@ -244,6 +278,11 @@ void VoiceCallBridge::onEngineConnected()
 {
     m_buffer.clear();
     m_retry.stop();
+    m_attachOnly = false;
+    // First frame: the Accept/Decline dialog is shown from this side (CallAlertDialog); the engine keeps the
+    // ringtone but opens no libbps popup and does not try to launch the app by itself.
+    QVariantMap nui; nui["action"] = "native_ui"; nui["enabled"] = true;
+    sendFrame(nui);
     if (m_sheetOpen && m_appVisible) pushForeground();
 }
 
@@ -458,6 +497,15 @@ void VoiceCallBridge::applyState(const QVariantMap &event)
         qDebug() << "[Voice] media:" << parts.join(" ");
     }
 
+    if (m_suppressUi) {                       // a call that ended before the engine caught up
+        if (st == "idle" && !reason.isEmpty()) m_suppressUi = false;
+        return;
+    }
+    if (m_provisional) {
+        if (st == "idle" && reason.isEmpty()) return;     // the engine's greeting replay, not the end of this call
+        m_provisional = false;
+        m_provTimer.stop();
+    }
     if (st == "incoming") {
         m_peerId = event.value("peer").toString();
         m_peerName = event.value("name").toString();
@@ -496,13 +544,52 @@ void VoiceCallBridge::applyState(const QVariantMap &event)
         m_wasIncoming = false;
         updateVideoMedia();
         m_video = false;
+        updateCallDialog();
         emit changed();
         if (wasActive) emit callEnded(reason, secs);
         return;
     }
     updateVideoMedia();
+    updateCallDialog();
     emit changed();
     emit durationChanged();
+}
+
+// The call screen is the UI while the app is on screen. While it is minimized / the screen is off / the device is
+// locked, an incoming call is shown as a system dialog instead (Accept / Decline).
+void VoiceCallBridge::updateCallDialog()
+{
+    // While the call screen is on and the call still rings, the screen must not time out before it is answered.
+    // (A screen that is already off cannot be turned on from here: that is what the notification/dialog effects do.)
+    bb::cascades::Application *capp = bb::cascades::Application::instance();
+    if (capp && capp->mainWindow())
+        capp->mainWindow()->setScreenIdleMode(m_state == "incoming" ? bb::cascades::ScreenIdleMode::KeepAwake
+                                                                    : bb::cascades::ScreenIdleMode::Normal);
+    if (!m_appVisible && m_state == "incoming")
+        m_dialog->showIncoming(m_peerName, m_video);
+    else
+        m_dialog->close();
+}
+
+void VoiceCallBridge::onDialogAccepted()
+{
+    qDebug() << "[Voice] dialog: Accept";
+    answer();          // the dialog button's invoke brings the app to the front
+}
+
+void VoiceCallBridge::onDialogDeclined()
+{
+    qDebug() << "[Voice] dialog: Decline";
+    hangup();          // the app stays where it is; the engine signals the decline to Zalo
+}
+
+void VoiceCallBridge::onDialogHangup() { hangup(); }
+
+// Only when the system could not run the button's own invoke (SystemDialog fallback).
+void VoiceCallBridge::onDialogOpenApp()
+{
+    if (!ServiceHandoff::requestOpenUi())
+        emit bringToFrontRequested(3);
 }
 
 void VoiceCallBridge::onTick() { emit durationChanged(); }
@@ -541,6 +628,7 @@ void VoiceCallBridge::failDial(const QString &reason)
         m_lastReason = reason;
         updateVideoMedia();
         m_video = false;
+        updateCallDialog();
         emit changed();
         emit callEnded(reason, 0);
     }
@@ -580,12 +668,27 @@ void VoiceCallBridge::startDial(const QString &peer, const QString &name, bool v
 void VoiceCallBridge::answer()
 {
     QVariantMap f; f["action"] = "answer";
+    if (m_provisional) { m_pending.append(f); return; }   // the engine is not up yet: goes out right behind the request
     sendFrame(f);
 }
 
 void VoiceCallBridge::hangup()
 {
     if (m_state == "idle") return;
+    if (m_provisional) {
+        // Declined before the engine was up: the request stays queued and the decline follows it, so Zalo is told.
+        QVariantMap h; h["action"] = "hangup";
+        m_pending.append(h);
+        m_provisional = false;
+        m_suppressUi = true;
+        m_provTimer.start(20000);
+        m_state = "idle";
+        m_wasIncoming = false;
+        updateCallDialog();
+        emit changed();
+        emit callEnded(QString::fromLatin1("local_hangup"), 0);
+        return;
+    }
     for (int i = m_pending.size() - 1; i >= 0; --i)
         if (m_pending.at(i).value("action").toString() == "call") m_pending.removeAt(i);
     m_awaitingDial = false;
@@ -628,12 +731,14 @@ void VoiceCallBridge::onAppFullscreen()
 {
     m_appVisible = true;
     pushForeground();
+    updateCallDialog();
 }
 
 void VoiceCallBridge::onAppHidden()
 {
     m_appVisible = false;
     pushForeground();
+    updateCallDialog();
 }
 
 void VoiceCallBridge::control(const QVariantMap &content)
@@ -646,14 +751,68 @@ void VoiceCallBridge::control(const QVariantMap &content)
         return;
     // Only a new call ("request") is worth launching the engine for; cancel/end/busy for a call
     // we never saw would just start Python for nothing.
-    if (m_socket->state() != QLocalSocket::ConnectedState && act != "request")
+    const bool ending = (act == "cancel" || act == "end_call" || act == "reject" || act == "busy");
+    if (m_socket->state() != QLocalSocket::ConnectedState && act != "request" && !(m_provisional && ending))
         return;
     QVariantMap f;
     f["action"] = "control";
     f["content"] = content;
+    if (act == "request" && m_state == "idle" && !m_engineReady)
+        beginProvisionalIncoming(content);
     m_pending.append(f);
+    if (m_provisional && ending) {
+        // The caller hung up before the engine was even up. The frame still goes to it (it must not ring for a
+        // cancelled call), but the call screen goes away now and the engine's own states for it are ignored.
+        m_provisional = false;
+        m_suppressUi = true;
+        m_provTimer.start(20000);
+        m_state = "idle";
+        m_wasIncoming = false;
+        updateCallDialog();
+        emit changed();
+        emit callEnded(QString::fromLatin1("peer_cancel"), 0);
+    }
     startEngine(false);
     flushPending();
+}
+
+// The engine needs several seconds (Python + native helper) before it reports "incoming". The call screen is
+// shown from the frame meanwhile: name and kind of call are in it. Accept / Decline pressed in that window are
+// queued behind the request (answer() / hangup()).
+void VoiceCallBridge::beginProvisionalIncoming(const QVariantMap &content)
+{
+    QVariantMap d = content.value("data").type() == QVariant::String
+        ? jsonToMap(content.value("data").toString().toUtf8()) : content.value("data").toMap();
+    const double ts = d.value("ts").toDouble();
+    if (ts > 0 && double(QDateTime::currentMSecsSinceEpoch()) - ts > 60000) return;   // the engine drops it too
+    QVariantMap p = d.value("params").type() == QVariant::String
+        ? jsonToMap(d.value("params").toString().toUtf8()) : d.value("params").toMap();
+    QVariantMap extra = p.value("extendData").type() == QVariant::String
+        ? jsonToMap(p.value("extendData").toString().toUtf8()) : p.value("extendData").toMap();
+    m_peerName = p.value("Dname").toString();
+    if (m_peerName.isEmpty()) m_peerName = QString::fromLatin1("Zalo");
+    m_video = (extra.value("callType").toInt() == 1);
+    m_suppressUi = false;
+    m_provisional = true;
+    m_wasIncoming = true;
+    m_state = "incoming";
+    m_provTimer.start(25000);
+    qDebug() << "[Voice] provisional incoming call screen (engine still starting), video=" << m_video;
+    updateCallDialog();
+    emit changed();
+}
+
+void VoiceCallBridge::onProvisionalTimeout()
+{
+    m_suppressUi = false;
+    if (!m_provisional) return;
+    qDebug() << "[Voice] engine never confirmed the call -> screen removed";
+    m_provisional = false;
+    m_state = "idle";
+    m_wasIncoming = false;
+    m_video = false;
+    updateCallDialog();
+    emit changed();
 }
 
 // Engine asked for the call screen (incoming call while minimized or locked). The request shapes are tried in turn

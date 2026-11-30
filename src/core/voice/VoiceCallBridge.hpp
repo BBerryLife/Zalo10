@@ -20,6 +20,7 @@ class QLocalSocket;
 class QProcess;
 class ZaloService;
 class VideoCallMedia;
+class CallAlertDialog;
 
 class VoiceCallBridge : public QObject
 {
@@ -77,6 +78,9 @@ public slots:
     // The call sheet is open: the engine drops its popup once the app is also in front.
     Q_INVOKABLE void setForeground(bool foreground);
     Q_INVOKABLE void ensureRunning();
+    // Connect to an engine that is already running (started by the headless service for a call that was
+    // answered while the app was closed) without starting one. The engine replays its state, which opens the call screen.
+    Q_INVOKABLE void attachIfRunning();
     // Wired to ZaloService::voiceCallControl (WS "voip" frames).
     void control(const QVariantMap &content);
 
@@ -107,8 +111,15 @@ private slots:
     void onAppFullscreen();
     void onAppHidden();
     void tryBringToFront();
+    void onDialogAccepted();
+    void onDialogDeclined();
+    void onDialogHangup();
+    void onDialogOpenApp();
+    void onProvisionalTimeout();
 
 private:
+    void updateCallDialog();
+    void beginProvisionalIncoming(const QVariantMap &content);
     void sendFrame(const QVariantMap &frame);
     void pushForeground();
     void bringToFront();
@@ -124,6 +135,11 @@ private:
     void updateVideoMedia();                 // start/stop camera + decoding to follow the call state
     bool handleRemoteVideoLine(const QByteArray &line);
 
+    bool    m_provisional;       // incoming call shown from the WS frame while the engine is still starting
+    bool    m_suppressUi;        // that call ended before the engine caught up: ignore its states
+    QTimer  m_provTimer;
+    CallAlertDialog *m_dialog;   // system Accept/Decline prompt while the call screen is not in front
+    bool    m_attachOnly;        // connectEngine(): connect to a running engine, never start one
     VideoCallMedia *m_videoMedia;
     bool    m_video;
     bool    m_videoRunning;      // VideoCallMedia started for the current call

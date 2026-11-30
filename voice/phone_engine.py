@@ -36,6 +36,7 @@ class PhoneEngine:
         self.api_buffer=b'';self.input_buffer=b'';self.running=True;self.test_started=None
         self.server=None;self.client=None;self.last_state={'event':'state','state':'idle'}
         self.out_buffer=b'';self.video_out_dropped=0
+        self.video_rx=True   # a client that cannot show pictures (the headless service) turns this off
         self.pending_open_ui=False
         self.broker_alert_id=''
         self.speaker=False;self.spk_server=None
@@ -107,7 +108,7 @@ class PhoneEngine:
                 # camera takes ~0.7 s). A blocking send with a 0.1 s timeout dropped the app mid-call.
                 # Video frames are skipped while the app is behind; everything else is always queued.
                 video=event.get('event')=='remote_video'
-                if video and len(self.out_buffer)>262144:
+                if video and (not self.video_rx or len(self.out_buffer)>262144):
                     self.video_out_dropped+=1
                 else:
                     self.out_buffer+=(json.dumps(event,sort_keys=True)+'\n').encode('utf-8')
@@ -246,6 +247,10 @@ class PhoneEngine:
             self.alert.test()
         elif action=='ui_foreground' and self.alert:
             self.alert.set_foreground(frame.get('foreground'))
+        elif action=='native_ui' and self.alert:
+            self.alert.set_native_ui(frame.get('enabled'))
+        elif action=='video_rx':
+            self.video_rx=bool(frame.get('enabled',True))
         elif action=='control':
             content=frame.get('content',{})
             if content.get('act')=='request':self.broker_alert_id=frame.get('brokerAlert','')
@@ -375,6 +380,7 @@ class PhoneEngine:
                     client,_=self.server.accept()
                     if self.client: self.drop_client()
                     self.client=client;self.client.setblocking(False);self.input_buffer=b'';self.out_buffer=b''
+                    self.video_rx=True   # every new client starts as a full UI
                     self.emit({'event':'ready','voice_service':self.ready,'runs_on_q10':True})
                     self.emit(self.last_state)
                     if self.pending_open_ui:self.emit({'event':'open_ui'})

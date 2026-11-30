@@ -82,6 +82,7 @@ ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NU
 
     ServiceHandoff::markUiAlive();
     pingHandoffService(ServiceHandoff::ACTION_UI_OPENED);
+    ServiceHandoff::notifyService("ui_opened");
 
     QObject::connect(Application::instance(), SIGNAL(manualExit()),
                      this, SLOT(onManualExit()));
@@ -108,6 +109,31 @@ ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NU
     m_voice = new VoiceCallBridge(zService, this);
     qml->setContextProperty("voice", m_voice);
     connect(m_voice, SIGNAL(bringToFrontRequested(int)), this, SLOT(onBringToFront(int)));
+    // A call that the headless service answered (or is still ringing for) while the app was closed lives in a running
+    // engine: connect to it once the QML is up. It replays its state, which opens the call screen.
+    QTimer::singleShot(1200, m_voice, SLOT(attachIfRunning()));
+
+    // The service saves the call it is ringing for while the app is closed. Starting the engine now, before the QML
+    // below is created (several seconds on this device), is what makes the call screen answerable soon after the app
+    // is up: the engine starts in its own process while the QML loads.
+    {
+        const QString pendingPath = ServiceHandoff::pendingCallPath();
+        QFileInfo pfi(pendingPath);
+        if (pfi.exists() && pfi.lastModified().secsTo(QDateTime::currentDateTime()) < 60) {
+            QFile pf(pendingPath);
+            if (pf.open(QIODevice::ReadOnly)) {
+                const QVariantMap saved = jsonToMap(pf.readAll());
+                pf.close();
+                const QVariantMap savedFrame = saved.value("frame").toMap();
+                if (!savedFrame.isEmpty()) {
+                    qDebug() << "[App] call saved by the service -> starting its engine now, accepted=" << saved.value("accepted").toBool();
+                    m_voice->control(savedFrame);
+                    if (saved.value("accepted").toBool()) m_voice->answer();
+                }
+            }
+        }
+        QFile::remove(pendingPath);
+    }
 
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     Application::instance()->setScene(root);
@@ -364,6 +390,7 @@ void ApplicationUI::onManualExit()
         m_zService->closeWebSocketGracefully();
     }
     ServiceHandoff::markUiGone();
+    ServiceHandoff::notifyService("ui_closed");    // the service takes the WebSocket at once (no wait for its poll)
     pingHandoffService(ServiceHandoff::ACTION_UI_CLOSED);
     bb::cascades::Application::instance()->quit();
 }
@@ -399,12 +426,28 @@ void ApplicationUI::onInvoked(const bb::system::InvokeRequest &request)
     // Incoming-call launch: the engine (app minimized) or the headless service (app closed) opens the app on
     // the call screen. "zalo10:call" alone only brings the app forward; "zalo10:call|<json>" also carries the
     // call "request" frame the service received while the app was closed.
+    // "zalo10:call-answer|<json>": the user pressed Accept in the system dialog of the headless service: handle the
+    // frame and answer it (queued behind the request until the engine is up).
+    static const QString kAnswerMarker = QString::fromLatin1("zalo10:call-answer|");
+    if (rawData.startsWith(kAnswerMarker)) {
+        qDebug() << "[App] call launch from Accept in the dialog";
+        if (m_voice) {
+            if (!m_voice->active())      // not already started from the file the service saved
+                m_voice->control(jsonToMap(rawData.mid(kAnswerMarker.size()).toUtf8()));
+            m_voice->answer();
+        }
+        return;
+    }
     static const QString kCallMarker = QString::fromLatin1("zalo10:call");
     if (rawData.startsWith(kCallMarker)) {
         const QString payload = rawData.mid(kCallMarker.size() + 1);
         qDebug() << "[App] call launch, frame=" << !payload.isEmpty();
-        if (m_voice && !payload.isEmpty())
-            m_voice->control(jsonToMap(payload.toUtf8()));
+        if (m_voice) {
+            if (!payload.isEmpty())
+                m_voice->control(jsonToMap(payload.toUtf8()));   // service had no engine: this app starts its own
+            else
+                m_voice->attachIfRunning();                       // Accept in the system dialog / "Mo Zalo": join the running call
+        }
         return;
     }
 

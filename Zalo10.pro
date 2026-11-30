@@ -9,6 +9,8 @@ PKGNAME = com.berrylife.zalo10
 QT += network script gui
 
 LIBS += -lbbcascades -lbbsystem -lbb -lbbplatform -lbbdevice -lbbpim
+# -lbps: CallAlertDialog uses the libbps dialog API directly (system + priority dialog above the lock screen).
+LIBS += -lbps
 # -lunifieddatasourcec is the real UDS library name ("uds" fails with "cannot find -luds").
 LIBS += -lunifieddatasourcec
 # -lbbcascadespickers: ContactPicker needs the real header and an explicit link.
@@ -55,12 +57,14 @@ HEADERS += \
     src/ui/ActiveFrameCover.hpp \
     src/core/HubIntegration.hpp \
     src/core/voice/VoiceCallBridge.hpp \
-    src/core/voice/VideoCallMedia.hpp
+    src/core/voice/VideoCallMedia.hpp \
+    src/core/voice/CallAlertDialog.hpp
 
 SOURCES += \
     src/main.cpp \
     src/core/voice/VoiceCallBridge.cpp \
     src/core/voice/VideoCallMedia.cpp \
+    src/core/voice/CallAlertDialog.cpp \
     src/app/ApplicationUI.cpp \
     src/app/ApplicationUI_Share.cpp \
     src/app/ApplicationUI_Update.cpp \

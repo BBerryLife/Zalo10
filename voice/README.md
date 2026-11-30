@@ -10,13 +10,29 @@ Runs next to the app, started by `VoiceCallBridge` (src/core/voice). Speaks JSON
 - `session_probe` – native helper that signs/sends call API requests using the app's saved session
   (`imei`, `secretKey`, `cookies` from `BerryLife/Zalo10.conf`)
 
-Incoming calls: with the app in front the call screen (CallScreen.qml) shows. Minimized, the engine sends `open_ui`
-and the app opens itself on the call screen (no Hub notification); if it is still not in front after 3 s, one system
-popup follows. Locked, the app cannot be shown above the lock screen, so the same 3 s rule ends in the system popup. With the app closed, Zalo10Headless opens the app and hands it the call frame.
+Incoming calls: the engine plays the ringtone, and the *C++ side* shows the system Accept / Decline dialog
+(`CallAlertDialog`, `bb::platform::NotificationDialog`, with a `bb::system::SystemDialog` fallback). The UI sends the
+engine `{"action":"native_ui","enabled":true}` as its first frame, which turns off the engine's own libbps popup and its
+auto-open of the app (a Python grandchild is not an app the OS accepts dialogs/invokes from).
+
+- App in front: the call screen (CallScreen.qml) shows; no dialog.
+- App minimized / screen off / locked (UI running): `VoiceCallBridge` shows the dialog. *Accept* sends `answer` and its
+  OS-side invoke (OPEN on `com.BerryLife.Zalo10.invoke`, data `zalo10:call`) brings the app to the front. *Decline* sends
+  `hangup` (the engine tells Zalo "declined") and the app stays where it is.
+- App closed: Zalo10Headless (`CallEngineHost`) holds the WebSocket, so it starts this engine itself, shows the same
+  dialog and talks to the engine over the same socket. *Accept* answers in the engine (a voice call is up at once, with no
+  UI) and the dialog button's invoke starts the app, which attaches to the running engine
+  (`VoiceCallBridge::attachIfRunning()`) and shows the call screen. *Decline* only sends `hangup`; the app is not started.
+  For a video call the app is needed for the camera/pictures: it is started the same way and takes over once it is up
+  (until then the call is audio only). The headless client sends `{"action":"video_rx","enabled":false}` so the engine does
+  not stream received video to it.
+- The engine serves one client at a time (the newest wins): when the UI starts, the service lets go; when the UI goes away
+  during a call, the service reconnects.
+- If the engine cannot be started (no `/usr/bin/python3.2`, engine files missing), the service falls back to launching the
+  app with the call frame (`zalo10:call|<json>`), as before.
 
 Requirements (inherited from the reference build): Python 3.2 at /usr/bin/python3.2 and a device
-that lets the app run it with audio access (rooted Q10 in the reference). Voice only; video
-(`libq10video`/`libq10camera`) is shipped but not wired to the UI.
+that lets the app run it with audio access (rooted Q10 in the reference). Video calls use `libq10video`/`libq10camera` in the UI process (VideoCallMedia).
 
 ## Audio tuning (optional)
 

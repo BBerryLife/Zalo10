@@ -118,6 +118,9 @@ class CallAlert:
         self.test_until=None;self.foreground=False;self.popup_kind=None
         self.reopen_at=None
         self.popups=0;self.presented=False
+        # native_ui: the app (VoiceCallBridge) or the headless service (CallEngineHost) shows the Accept/Decline
+        # dialog itself with bb::platform::NotificationDialog; this process keeps only the ringtone/ringback.
+        self.native_ui=False
         self.ring_bytes=0
         self.waker=ScreenWake()   # Z27
         self.notice=CallNotice(self.lib,self.waker.log)   # Z28
@@ -149,7 +152,12 @@ class CallAlert:
             self.lib.dialog_cancel(self.dialog);self.lib.dialog_destroy(self.dialog);self.dialog=None
         self.popup_kind=None
 
+    def set_native_ui(self,value):
+        self.native_ui=bool(value)
+        if self.native_ui:self.close_popup()
+
     def popup(self,kind):
+        if self.native_ui and kind!='test':return   # the C++ side owns the call dialogs
         if self.dialog and self.popup_kind==kind:return
         if kind=='incoming' and self.reopen_at and time.time()<self.reopen_at:return
         if kind=='incoming':
@@ -198,6 +206,7 @@ class CallAlert:
         # invoke failed, or the device is locked: an app window cannot sit above the lock screen), tick() shows
         # the system popup, which can.
         self.presented=True
+        if self.native_ui:return   # no auto-open: the dialog's Accept opens the app (OS-side invoke)
         self.open_ui()
 
     def update(self,event,native_alert=False):
