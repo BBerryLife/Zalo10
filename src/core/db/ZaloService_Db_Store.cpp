@@ -1,4 +1,5 @@
 #include "core/db/DbCommon.hpp"
+#include "core/MediaCache.hpp"
 
 QStringList ZaloService::cacheFilePatterns() const
 {
@@ -331,20 +332,24 @@ QVariantMap ZaloService::importData(const QString &jsonFilePath)
 
 int ZaloService::clearCache()
 {
-    // Scan the literal "/tmp", not QDir::tempPath(): on BB10 tempPath() is a scratch dir wiped on
-    // restart while "/tmp" holds the real image cache. Stale localImage paths are intentional
-    // (exportData() checks QFile::exists()).
-    QDir tmp("/tmp");
+    // Clear the persistent media cache and the legacy "/tmp" files of older versions. Stale localImage
+    // paths are fine: the chat view notices a missing file and downloads the picture again.
     QStringList patterns = cacheFilePatterns();
     int deleted = 0;
-    QStringList allFiles = tmp.entryList(QDir::Files);
-    for (int i = 0; i < allFiles.size(); ++i) {
-        const QString &fname = allFiles[i];
-        bool match = false;
-        for (int p = 0; p < patterns.size(); ++p) {
-            if (fname.startsWith(patterns[p]) || fname == patterns[p]) { match = true; break; }
+    QStringList dirs;
+    dirs << MediaCache::dirPath();
+    if (!dirs.contains("/tmp")) dirs << "/tmp";
+    for (int di = 0; di < dirs.size(); ++di) {
+        QDir cdir(dirs.at(di));
+        QStringList allFiles = cdir.entryList(QDir::Files);
+        for (int i = 0; i < allFiles.size(); ++i) {
+            const QString &fname = allFiles[i];
+            bool match = false;
+            for (int p = 0; p < patterns.size(); ++p) {
+                if (fname.startsWith(patterns[p]) || fname == patterns[p]) { match = true; break; }
+            }
+            if (match && cdir.remove(fname)) deleted++;
         }
-        if (match && tmp.remove(fname)) deleted++;
     }
 
     m_avatarCache.clear();

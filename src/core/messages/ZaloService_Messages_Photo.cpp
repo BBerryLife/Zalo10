@@ -1,4 +1,5 @@
 #include "core/messages/MessagesCommon.hpp"
+#include "core/MediaCache.hpp"
 
 QString ZaloService::cacheLocalImage(const QString &sourcePath)
 {
@@ -11,7 +12,7 @@ QString ZaloService::cacheLocalImage(const QString &sourcePath)
     QString ext = path.section('.', -1).toLower();
     if (ext.isEmpty() || ext.length() > 4) ext = "jpg";
     qint64 ts = QDateTime::currentMSecsSinceEpoch();
-    QString destPath = "/tmp/zalo_img_local_" + QString::number(ts) + "." + ext;
+    QString destPath = MediaCache::pathFor("zalo_img_local_" + QString::number(ts) + "." + ext);
 
     if (!QFile::copy(path, destPath)) {
         qWarning() << "[Msg] cacheLocalImage: copy failed" << path << "->" << destPath

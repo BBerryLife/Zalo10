@@ -1,4 +1,5 @@
 #include "core/db/DbCommon.hpp"
+#include "core/MediaCache.hpp"
 
 void ZaloService::markMessageRecalled(const QString &threadId, const QString &msgId)
 {
@@ -67,11 +68,31 @@ bool ZaloService::isMessageDeletedForMe(const QString &msgId) const
     return found;
 }
 
-void ZaloService::dbSaveMessage(const QVariantMap &msg, const QString &threadId)
+void ZaloService::dbSaveMessage(const QVariantMap &msgIn, const QString &threadId)
 {
     if (!m_db || threadId.isEmpty()) return;
+    QVariantMap msg = msgIn;
     QString msgId = msg["msgId"].toString();
     if (msgId.isEmpty()) return;
+
+    // A history page that could not recognise a message (msgType 0 and no content) must never wipe a row
+    // that is already stored correctly: that is how photos sent from another phone turned into "[Photo]".
+    if (msg["msgType"].toInt() == 0 && msg["content"].toString().isEmpty()) {
+        const char *sqlOld = "SELECT msgType, content FROM messages WHERE msgId=?";
+        sqlite3_stmt *os = 0;
+        if (sqlite3_prepare_v2(m_db, sqlOld, -1, &os, 0) == SQLITE_OK) {
+            sqlite3_bind_text(os, 1, msgId.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+            if (sqlite3_step(os) == SQLITE_ROW) {
+                const int oldType = sqlite3_column_int(os, 0);
+                const QString oldContent = QString::fromUtf8((const char*)sqlite3_column_text(os, 1));
+                if (oldType != 0 || !oldContent.isEmpty()) {
+                    msg["msgType"] = oldType;
+                    msg["content"] = oldContent;
+                }
+            }
+            sqlite3_finalize(os);
+        }
+    }
 
     // Never resurrect "delete for me" messages: the server returns them on every resync.
     if (isMessageDeletedForMe(msgId)) {
@@ -192,6 +213,7 @@ QVariantList ZaloService::dbLoadMessages(const QString &threadId)
 QVariantList ZaloService::dbLoadMessagesPage(const QString &threadId, const QString &beforeTs, int limit)
 {
     QVariantList result;
+    QVariantList rows;
     if (!m_db || threadId.isEmpty()) return result;
     if (limit < 1) limit = 1;
     qint64 before = beforeTs.toLongLong();
@@ -232,10 +254,72 @@ QVariantList ZaloService::dbLoadMessagesPage(const QString &threadId, const QStr
         m["quoteSenderName"] = QString::fromUtf8((const char*)sqlite3_column_text(stmt, 15));
         m["quoteMsgType"]    = sqlite3_column_int(stmt, 16);
         m["quoteOwnerId"]    = QString::fromUtf8((const char*)sqlite3_column_text(stmt, 17));
-        result.append(m);
+        rows.append(m);
     }
     sqlite3_finalize(stmt);
+
+    // Done after the statement is finalized: enrichMessageMedia() writes to the same database.
+    int stickerBudget = 20;
+    for (int i = 0; i < rows.size(); ++i) {
+        QVariantMap m = rows.at(i).toMap();
+        enrichMessageMedia(m, stickerBudget);
+        result.append(m);
+    }
     return result;
+}
+
+void ZaloService::enrichMessageMedia(QVariantMap &m, int &stickerBudget)
+{
+    const int mt = m["msgType"].toInt();
+
+    // Pictures live in the persistent media cache. A stored path whose file is gone (cache cleared, old
+    // /tmp file wiped) is dropped so the bubble downloads the picture again instead of showing nothing.
+    const QString li = m["localImage"].toString();
+    if (!li.isEmpty()) {
+        const QString ok = MediaCache::resolve(li);
+        if (ok != li) {
+            m["localImage"] = ok;
+            if (ok.isEmpty()) {
+                m["imgWidth"]  = 0;
+                m["imgHeight"] = 0;
+            }
+            if (m_db) {
+                const char *sql = "UPDATE messages SET localImage=? WHERE msgId=?";
+                sqlite3_stmt *st = 0;
+                if (sqlite3_prepare_v2(m_db, sql, -1, &st, 0) == SQLITE_OK) {
+                    sqlite3_bind_text(st, 1, ok.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_text(st, 2, m["msgId"].toString().toUtf8().constData(), -1, SQLITE_TRANSIENT);
+                    sqlite3_step(st);
+                    sqlite3_finalize(st);
+                }
+            }
+        }
+    }
+
+    // Stickers: give the bubble its picture path right away (it used to wait for a stickerReady signal that
+    // never came for older messages), and fetch the picture when it is not cached yet.
+    if (mt == 5) {
+        const QString c = m["content"].toString();
+        const QString key = "\"stickerId\":";
+        int si = c.indexOf(key);
+        qint64 sid = 0;
+        if (si >= 0) {
+            si += key.length();
+            int ei = si;
+            while (ei < c.length() && c.at(ei).isDigit()) ++ei;
+            sid = c.mid(si, ei - si).toLongLong();
+        }
+        if (sid > 0) {
+            const QString path = MediaCache::findSticker(sid);
+            if (!path.isEmpty()) {
+                m["stickerLocalPath"] = "file://" + path;
+                m_stickerCache[sid] = "file://" + path;
+            } else if (stickerBudget > 0) {
+                --stickerBudget;
+                downloadSticker(QString::number(sid));
+            }
+        }
+    }
 }
 
 QVariantMap ZaloService::dbLoadThreadReactions(const QString &threadId)

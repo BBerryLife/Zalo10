@@ -21,6 +21,7 @@ class QProcess;
 class ZaloService;
 class VideoCallMedia;
 class CallAlertDialog;
+namespace bb { namespace multimedia { class MediaPlayer; } }
 
 class VoiceCallBridge : public QObject
 {
@@ -96,6 +97,7 @@ signals:
     void localFrameChanged();
 
 private slots:
+    void onRingbackStateChanged();
     void onLocalVideo(bool key, const QByteArray &h264);
     void onKeyframeNeeded();
     void connectEngine();
@@ -139,6 +141,9 @@ private:
     bool    m_suppressUi;        // that call ended before the engine caught up: ignore its states
     QTimer  m_provTimer;
     CallAlertDialog *m_dialog;   // system Accept/Decline prompt while the call screen is not in front
+    bb::multimedia::MediaPlayer *m_ringback;   // res_hub/ringback.wav while the other phone rings (outgoing call)
+    bool    m_ringbackWanted;
+    void updateRingback();
     bool    m_attachOnly;        // connectEngine(): connect to a running engine, never start one
     VideoCallMedia *m_videoMedia;
     bool    m_video;

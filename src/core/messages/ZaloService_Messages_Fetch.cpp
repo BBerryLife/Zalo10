@@ -91,6 +91,7 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
         out["isGroup"]  = isGroup;
         out["isMine"]   = isMine;
         int mt = m["msgType"].toInt();
+        if (mt == 32) mt = 2;   // Zalo's numeric code for chat.photo
         // History can also send msgType as a string ("share.file", "chat.recommended") like the realtime
         // WS: fall back to name matching when toInt() fails.
         if (mt == 0) {
@@ -109,8 +110,34 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
             }
             else if (mtStr.contains("chat.sticker"))
                 mt = 5;
+            // Photos and GIFs sent from another phone: Zalo labels them "chat.photo" / "chat.gif" (a string, so
+            // toInt() is 0). Without this they were stored as empty text and showed up as "[Photo]".
+            else if (mtStr.contains("photo") || mtStr.contains("image") || mtStr.contains("chat.gif") || mtStr == "2")
+                mt = 2;
+            else if (mtStr.isEmpty() || mtStr == "0") {
+                QVariantMap peek = m["content"].toMap();
+                if (!peek.isEmpty() && (peek.contains("normalUrl") || peek.contains("hdUrl")
+                                        || (peek.contains("href") && peek.contains("thumb"))))
+                    mt = 2;
+            }
         }
         QString rawContent = m["content"].toString();
+        if (rawContent.isEmpty()) {
+            // Qt4's QScriptEngine turns nested JSON objects into QVariantMap, so toString() is empty:
+            // re-serialize like the realtime and DM-history paths do.
+            QVariantMap cm = m["content"].toMap();
+            if (!cm.isEmpty() && mt == 2) {
+                rawContent = "{";
+                QStringList cmKeys = cm.keys();
+                for (int k = 0; k < cmKeys.size(); ++k) {
+                    if (k > 0) rawContent += ",";
+                    QString v = cm[cmKeys[k]].toString();
+                    v.replace("\\", "\\\\").replace("\"", "\\\"");
+                    rawContent += "\"" + cmKeys[k] + "\":\"" + v + "\"";
+                }
+                rawContent += "}";
+            }
+        }
         if (mt == 2) {
             rawContent = normalizePhotoContent(m, rawContent);
         } else if (mt == 5) {

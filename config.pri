@@ -480,8 +480,10 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/app/ApplicationUICommon.hpp) \
         $$quote($$BASEDIR/src/applicationui.hpp) \
         $$quote($$BASEDIR/src/core/HubIntegration.hpp) \
+        $$quote($$BASEDIR/src/core/MediaCache.hpp) \
         $$quote($$BASEDIR/src/core/PhoneSyncCore.hpp) \
         $$quote($$BASEDIR/src/core/ServiceHandoff.hpp) \
+        $$quote($$BASEDIR/src/core/StaticGif.hpp) \
         $$quote($$BASEDIR/src/core/ZaloService.hpp) \
         $$quote($$BASEDIR/src/core/auth/AuthCommon.hpp) \
         $$quote($$BASEDIR/src/core/contacts/ContactsCommon.hpp) \

@@ -1,9 +1,74 @@
 #include "core/messages/MessagesCommon.hpp"
+#include "core/StaticGif.hpp"
+#include "core/MediaCache.hpp"
+#include <webp/decode.h>
+#include <QImage>
+#include <QFileInfo>
 
 // Sticker sending. Stickers in the Shop packs are plain image files, not Zalo catalog stickers, so
 // they go out as attachments: jpg through the existing photo path, everything else through the `gif`
 // endpoint exactly like zca-js sendMessage() does (upthumb for the preview image, then
 // POST <file service>/api/{message|group}/gif with the md5 checksum).
+
+// A static sticker (PNG/WebP) is sent through the `gif` endpoint to keep its transparency, but that endpoint
+// stores the bytes as they are: Zalo PC shows a PNG sent that way, iOS does not (empty blue box). So static
+// pictures are first wrapped into a real one-frame GIF. Returns that GIF's path, or an empty string when the
+// file already is a GIF or cannot be converted (the caller then sends the original, as before).
+static QString staticStickerToGif(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return QString();
+    const QByteArray data = f.readAll();
+    f.close();
+    if (data.startsWith("GIF8")) return QString();
+
+    int w = 0, h = 0;
+    std::vector<unsigned char> rgba;
+    if (data.size() >= 12 && data.startsWith("RIFF") && data.mid(8, 4) == "WEBP") {
+        uint8_t *px = WebPDecodeRGBA(reinterpret_cast<const uint8_t*>(data.constData()), data.size(), &w, &h);
+        if (!px || w <= 0 || h <= 0) {   // animated WebP etc.
+            if (px) WebPFree(px);
+            return QString();
+        }
+        rgba.assign(px, px + (std::size_t)w * (std::size_t)h * 4);
+        WebPFree(px);
+    } else {
+        QImage img;
+        if (!img.loadFromData(data)) return QString();
+        img = img.convertToFormat(QImage::Format_ARGB32);
+        w = img.width();
+        h = img.height();
+        if (w <= 0 || h <= 0) return QString();
+        rgba.resize((std::size_t)w * (std::size_t)h * 4);
+        std::size_t o = 0;
+        for (int y = 0; y < h; ++y) {
+            const QRgb *line = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const QRgb c = line[x];
+                rgba[o++] = (unsigned char)qRed(c);
+                rgba[o++] = (unsigned char)qGreen(c);
+                rgba[o++] = (unsigned char)qBlue(c);
+                rgba[o++] = (unsigned char)qAlpha(c);
+            }
+        }
+    }
+    const std::vector<unsigned char> gif = StaticGif::encode(&rgba[0], w, h);
+    if (gif.empty()) return QString();
+
+    QString base = QFileInfo(path).completeBaseName();
+    for (int i = 0; i < base.length(); ++i)
+        if (!base.at(i).isLetterOrNumber() && base.at(i) != QChar('-')) base[i] = QChar('_');
+    if (base.length() > 40) base = base.left(40);
+    // zalo_img_ prefix: removed by "Clear cache" like the other cached pictures.
+    const QString out = MediaCache::pathFor("zalo_img_sticker_" + QString::number(QDateTime::currentMSecsSinceEpoch())
+                                            + "_" + base + ".gif");
+    QFile of(out);
+    if (!of.open(QIODevice::WriteOnly)) return QString();
+    const qint64 n = of.write(reinterpret_cast<const char*>(&gif[0]), (qint64)gif.size());
+    of.close();
+    if (n != (qint64)gif.size()) { QFile::remove(out); return QString(); }
+    return out;
+}
 
 // GIF header: "GIF89a" then width and height as little-endian 16-bit values. Read directly because
 // QImage may not have a GIF plugin on this device.
@@ -27,10 +92,15 @@ void ZaloService::sendSticker(const QString &threadId, const QString &localFileP
     }
     // photo_original re-encodes everything to JPEG, which turns transparent PNG/WebP stickers into
     // white boxes. The `gif` endpoint stores the file as it is, so every format that can carry
-    // transparency goes through it; only JPEG (no alpha anyway) keeps the normal photo path.
+    // transparency goes through it; only JPEG (no alpha anyway) keeps the normal photo path. Static pictures
+    // are wrapped into a real GIF first (see staticStickerToGif).
     QString lower = path.toLower();
-    if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) sendPhoto(threadId, path, isGroup, QString());
-    else                                                   sendGif(threadId, path, isGroup);
+    if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+        sendPhoto(threadId, path, isGroup, QString());
+    } else {
+        const QString gifPath = staticStickerToGif(path);   // empty: already a GIF (or not convertible)
+        sendGif(threadId, gifPath.isEmpty() ? path : gifPath, isGroup);
+    }
 }
 
 void ZaloService::sendGif(const QString &threadId, const QString &path, bool isGroup)

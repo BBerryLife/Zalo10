@@ -11,6 +11,8 @@ QT += network script gui
 LIBS += -lbbcascades -lbbsystem -lbb -lbbplatform -lbbdevice -lbbpim
 # -lbps: CallAlertDialog uses the libbps dialog API directly (system + priority dialog above the lock screen).
 LIBS += -lbps
+# -lbbmultimedia: MediaPlayer plays res_hub/ringback.wav while an outgoing call rings (VoiceCallBridge).
+LIBS += -lbbmultimedia
 # -lunifieddatasourcec is the real UDS library name ("uds" fails with "cannot find -luds").
 LIBS += -lunifieddatasourcec
 # -lbbcascadespickers: ContactPicker needs the real header and an explicit link.

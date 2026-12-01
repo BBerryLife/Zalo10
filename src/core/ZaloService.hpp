@@ -508,6 +508,16 @@ private:
     bool dbAdvanceMessageStates(const QString &threadId, int state,
                                 const QString &msgId, const QString &altMsgId);
     QSize imageDimensions(const QString &localFileUrlOrPath) const;
+    // Photo download with redirect handling, validation and fallback to the message's other URLs
+    // (normalUrl / hdUrl / thumbUrl / href ...). `tried` = URLs already attempted for this message.
+    void startImageMsgRequest(const QString &msgId, const QString &url, const QString &threadId,
+                              int attempt, const QStringList &tried);
+    QStringList photoUrlCandidates(const QString &msgId) const;
+    // Makes a message row loaded from the database ready for the bubbles: drops a localImage whose file
+    // is gone (the bubble then downloads it again), re-points a legacy /tmp path to the persistent
+    // media cache and fills stickerLocalPath for stickers. stickerBudget caps the sticker downloads
+    // started by one load.
+    void enrichMessageMedia(QVariantMap &m, int &stickerBudget);
     void sendGif(const QString &threadId, const QString &localPath, bool isGroup);
     void markMessageRecalled(const QString &threadId, const QString &msgId);
     void markMessageDeletedForMe(const QString &threadId, const QString &msgId);
@@ -761,6 +771,7 @@ private:
     void startAvatarRequest(const QString &threadId, const QString &url);
     QMap<qint64, QString> m_stickerCache;
     QSet<qint64> m_pendingStickers;
+    QMap<qint64, qint64> m_stickerFailedAt;   // stickerId -> ms epoch of the last failed download (retry throttle)
 
     sqlite3 *m_db;
     QVariantList m_pendingFriends;

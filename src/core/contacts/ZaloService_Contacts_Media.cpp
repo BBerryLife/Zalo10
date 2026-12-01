@@ -1,4 +1,5 @@
 #include "core/contacts/ContactsCommon.hpp"
+#include "core/MediaCache.hpp"
 
 // Stickers are cached forever by stickerId (the image never changes), so a file-exists check
 // is enough. The URL pattern was confirmed from Zalo Web: message content is {id, catId, type}
@@ -8,24 +9,20 @@ void ZaloService::downloadSticker(const QString &stickerIdStr)
     qint64 stickerId = stickerIdStr.toLongLong();
     if (stickerId == 0) return;
 
-    if (m_stickerCache.contains(stickerId)) {
-        emit stickerReady(stickerIdStr, m_stickerCache[stickerId]);
-        return;
-    }
-
-    QString base = QString("/tmp/sticker_%1").arg(stickerId);
-    QString cachedPath;
-    if (QFile::exists(base + ".png")) cachedPath = base + ".png";
-    else if (QFile::exists(base + ".gif")) cachedPath = base + ".gif";
-
+    // Always answer from a file that still exists (a cached path can outlive its file).
+    const QString cachedPath = MediaCache::findSticker(stickerId);
     if (!cachedPath.isEmpty()) {
         QString localPath = "file://" + cachedPath;
         m_stickerCache[stickerId] = localPath;
         emit stickerReady(stickerIdStr, localPath);
         return;
     }
+    m_stickerCache.remove(stickerId);
 
     if (m_pendingStickers.contains(stickerId)) return;
+    // Do not hammer a sticker that just failed (lists reload every few seconds).
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (m_stickerFailedAt.contains(stickerId) && nowMs - m_stickerFailedAt.value(stickerId) < 60000) return;
     m_pendingStickers.insert(stickerId);
 
     // The https->http downgrade for *.zadn.vn is a workaround for an SSL/cert issue in this NDK's
@@ -40,6 +37,11 @@ void ZaloService::downloadSticker(const QString &stickerIdStr)
     QNetworkReply *reply = m_manager->get(stickerReq);
     reply->setProperty("stickerId", stickerId);
     connect(reply, SIGNAL(finished()), this, SLOT(onStickerDownloaded()));
+    // A hung request (network lost) must not leave the sticker "pending" forever.
+    QTimer *timeout = new QTimer(reply);
+    timeout->setSingleShot(true);
+    connect(timeout, SIGNAL(timeout()), this, SLOT(onAvatarTimeout()));
+    timeout->start(30000);
 }
 
 static bool isPngData(const QByteArray &data)
@@ -129,6 +131,7 @@ void ZaloService::onStickerDownloaded()
     m_pendingStickers.remove(stickerId);
 
     if (hasError || data.isEmpty()) {
+        m_stickerFailedAt[stickerId] = QDateTime::currentMSecsSinceEpoch();
         int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         qWarning() << "[Contacts] sticker download failed for" << stickerId
                  << "error:" << reply->errorString()
@@ -136,11 +139,13 @@ void ZaloService::onStickerDownloaded()
         return;
     }
 
-    QString base = QString("/tmp/sticker_%1").arg(stickerId);
+    QString base = MediaCache::pathFor(QString("sticker_%1").arg(stickerId));
     QString savedPath;
     if (!saveStickerData(data, base, &savedPath)) {
+        m_stickerFailedAt[stickerId] = QDateTime::currentMSecsSinceEpoch();
         return;
     }
+    m_stickerFailedAt.remove(stickerId);
 
     QString localPath = "file://" + savedPath;
     m_stickerCache[stickerId] = localPath;

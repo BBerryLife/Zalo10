@@ -107,7 +107,12 @@ Page {
         var rows = zService.dbLoadMessagesPage(threadId, "", 20);
         var n = rows ? rows.length : 0;
         var sig = n + ":";
-        for (var si = 0; si < n; si++) sig += String(rows[si].msgId) + "/" + String(rows[si].msgType) + ",";
+        // The picture state is part of the signature: when a download finishes only localImage /
+        // stickerLocalPath change, and the card used to see "nothing new" and keep the grey boxes.
+        for (var si = 0; si < n; si++)
+            sig += String(rows[si].msgId) + "/" + String(rows[si].msgType) + "/"
+                   + ((rows[si].localImage && rows[si].localImage.length > 0) ? "i" : "-")
+                   + ((rows[si].stickerLocalPath && rows[si].stickerLocalPath.length > 0) ? "s" : "-") + ",";
         if (sig === lastSig) return;                 // nothing new
         lastSig = sig;
 
@@ -229,6 +234,10 @@ Page {
             function openPollVoteProxy() {}
             function playVideoMsg() { card.tell("Open the conversation to play videos."); }
             // The card's long-press menu (BubbleActionsCard): Copy, Reply, Recall, Delete for me.
+            function retryPhoto(msgId, content) {
+                var u = card.extractPhotoUrl(content || "");
+                if (msgId && u.length > 0) zService.downloadImageMessage(String(msgId), u, card.threadId);
+            }
             function doCopy(text, isImage) { if (isImage) return; app.copyToClipboard(text); card.tell("Copied"); }
             function doReply(msgId, cliMsgId, senderId, isMine, rawDName, content, msgType, ts) {
                 card.startReply(msgId, cliMsgId, senderId, isMine, rawDName, content, msgType, ts);
@@ -364,19 +373,10 @@ Page {
             target: zService
             onLoggedInChanged: { if (zService.loggedIn) card.trySend(); }
             onMessagesReady: { if (threadId === card.threadId) card.loadHistory(); }
-            onImageMsgReady: {
-                for (var i = 0; i < msgModel.size(); i++) {
-                    var d = msgModel.value(i);
-                    if (d.msgId === msgId) {
-                        d.localImage = localPath;
-                        if (width > 0) d.imgWidth = width;
-                        if (height > 0) d.imgHeight = height;
-                        msgModel.removeAt(i);
-                        msgModel.insert(i, d);
-                        break;
-                    }
-                }
-            }
+            // The database is already updated when these arrive: rebuild the rows from it. Replacing one row
+            // in place does not make the ImageView re-bind its image on this Cascades version.
+            onImageMsgReady: { card.lastSig = ""; card.loadHistory(); }
+            onStickerReady: { card.lastSig = ""; card.loadHistory(); }
             onMessageSent: {
                 if (threadId !== card.threadId) return;
                 timeoutTimer.stop();

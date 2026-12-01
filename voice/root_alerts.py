@@ -138,14 +138,10 @@ class CallAlert:
         for name in ('dialog_set_title_text','dialog_set_alert_message_text'):
             getattr(self.lib,name).argtypes=[C.c_void_p,C.c_char_p]
         self.lib.dialog_add_button.argtypes=[C.c_void_p,C.c_char_p,C.c_bool,C.c_char_p,C.c_bool]
-        with open(os.path.join(root,'ringtone.wav'),'rb') as f:self.tone=f.read()[44:]
-        if not self.tone or len(self.tone)%2:raise ValueError('Invalid bundled ringtone')
-        # C1: Zola10's ringback tone while the other phone is ringing (from Zola10 1.0.0.29u)
-        self.ringtone_bytes=self.tone;self.ring_back=False
-        try:
-            with open(os.path.join(root,'ringback.wav'),'rb') as f:self.ringback_bytes=f.read()[44:]
-        except (IOError,OSError):self.ringback_bytes=b''
-        if len(self.ringback_bytes)%2:self.ringback_bytes=self.ringback_bytes[:-1]
+        # Ringtone / ringback are NOT played here any more (this raw PCM path crackled): the C++ side plays
+        # res_hub/ringtone.wav (banner notification) and res_hub/ringback.wav (MediaPlayer), the same clean path
+        # for app closed and app minimized. This class only keeps the call state and the popups.
+        self.ring_back=False
 
     def close_popup(self):
         if self.dialog:
@@ -189,17 +185,8 @@ class CallAlert:
         self.report({'event':'alert_status','create':created,'system':system,'priority':priority,'show':show,'test':kind=='test','ring_audio':bool(self.audio)})
 
     def ringing(self,on,back=False):
-        if on and self.audio and back!=self.ring_back:self.ringing(False)   # C1: ringback and ringtone use different routes
-        if on and not self.audio:
-            try:
-                self.ring_back=back
-                # C1: ringback goes the way Zola10 29u played it (phone ringtone route, 16 kHz); the incoming ringtone keeps Z25
-                self.audio=Audio(os.path.join(self.root,'libq10audio.so'),ringtone=True,ring_mode='off' if back else None);self.position=0;self.ring_bytes=0
-            except AudioOpenError as error:
-                self.report({'event':'alert_status','ring_audio':False,'audio_error':error.code,'audio_stage':error.stage})
-        elif not on and self.audio:
-            self.report({'event':'alert_status','ring_finished':True,'ring_bytes':self.ring_bytes,'ring_xruns':self.audio.xruns(),'ring_route':getattr(self.audio,'audio_type',''),'ring_rate':self.audio.rate()})   # Z25
-            self.audio.close();self.audio=None
+        # Intentionally silent: see __init__. Kept so update()/test() need no changes.
+        self.ring_back=bool(back) if on else False
 
     def present_incoming(self):
         # Ask the app to come to the front. If the screen is still not in front after 3 s (minimized and the
@@ -222,9 +209,7 @@ class CallAlert:
             except Exception as error:self.waker.log('notice error '+error.__class__.__name__)
         if self.state=='idle':self.name=''
         self.test_until=None
-        back=self.state in ('calling','ringing') and bool(self.ringback_bytes)   # C1
-        self.tone=self.ringback_bytes if back else self.ringtone_bytes
-        if self.position>=len(self.tone):self.position=0
+        back=self.state in ('calling','ringing')
         self.ringing((self.state=='incoming' and not native_alert) or back,back)
         if self.state=='incoming' and not native_alert:
             if self.foreground:self.close_popup()   # Z24: the Zalo call screen is showing
@@ -246,7 +231,6 @@ class CallAlert:
 
     def test(self):
         if self.state!='idle':return
-        self.tone=self.ringtone_bytes;self.position=0
         self.ringing(True);self.test_until=time.time()+8;self.popup('test')
 
     def open_ui(self):

@@ -58,6 +58,15 @@ Container {
                              : (rowRoot.isDark ? Color.create("#3a3a3a") : Color.create("#e0e0e0"))
         layout: DockLayout {}
         attachedObjects: [ LayoutUpdateHandler { id: photoFrameLUH } ]
+        // Placeholder only: tapping a picture that has not loaded tries the download again.
+        gestureHandlers: [
+            TapHandler {
+                onTapped: {
+                    if (!photoFrame.hasImage)
+                        rowRoot.ListItem.view.retryPhoto(ListItemData.msgId, ListItemData.content);
+                }
+            }
+        ]
 
         ImageView {
             visible: !!(ListItemData.localImage && ListItemData.localImage !== "")

@@ -1,4 +1,21 @@
 #include "core/messages/MessagesCommon.hpp"
+#include "core/MediaCache.hpp"
+
+// Stores the cached picture of one message (path + size) so it survives restart and relogin.
+static void dbSetMessageImage(sqlite3 *db, const QString &msgId, const QString &path, int w, int h)
+{
+    if (!db || msgId.isEmpty() || path.isEmpty()) return;
+    const char *sql = "UPDATE messages SET localImage=?, imgWidth=?, imgHeight=? WHERE msgId=?";
+    sqlite3_stmt *stmt = 0;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, 0) == SQLITE_OK) {
+        sqlite3_bind_text(stmt, 1, path.toUtf8().constData(),  -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int (stmt, 2, w);
+        sqlite3_bind_int (stmt, 3, h);
+        sqlite3_bind_text(stmt, 4, msgId.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+        sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+    }
+}
 
 static QByteArray makeJpegMarker(quint8 marker, const QByteArray &data)
 {
@@ -20,9 +37,15 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
     // not "http".
     if (!url.startsWith("http")) {
         if (m_avatarCache.contains(url)) {
-            QSize sz = imageDimensions(m_avatarCache[url]);
-            emit imageMsgReady(msgId, m_avatarCache[url], sz.width(), sz.height());
-            return;
+            const QString cachedPath = MediaCache::resolve(m_avatarCache[url]);
+            if (!cachedPath.isEmpty()) {
+                QSize sz = imageDimensions(cachedPath);
+                m_avatarCache[url] = cachedPath;
+                dbSetMessageImage(m_db, msgId, cachedPath, sz.width(), sz.height());
+                emit imageMsgReady(msgId, cachedPath, sz.width(), sz.height());
+                return;
+            }
+            m_avatarCache.remove(url);
         }
         QByteArray imgData = QByteArray::fromBase64(url.toUtf8());
         if (!imgData.isEmpty()) {
@@ -155,10 +178,8 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
                     jpeg += "\xFF\xD9";
 
                     // msgId as file name: a unique path per message avoids BB10's stale image cache. Always PNG
-                    // (BB10's ImageView is more reliable with it). Literal "/tmp/", not QDir::tempPath() (wiped
-                    // on restart).
-                    QString tmpPath = "/tmp/msgthumb_" +
-                                      msgId + ".png";
+                    // (BB10's ImageView is more reliable with it). Stored in the persistent media cache.
+                    QString tmpPath = MediaCache::pathFor("msgthumb_" + msgId + ".png");
                     QFile::remove(tmpPath);
 
                     // Byte-stuff scan data: every 0xFF in entropy-coded data must be followed by 0x00. Zalo's raw
@@ -238,8 +259,7 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
                 return;
             }
 
-            QString tmpPath = "/tmp/msgimg_" +
-                              QString::number(qHash(url)) + "." + ext;
+            QString tmpPath = MediaCache::pathFor("msgimg_" + QString::number(qHash(url)) + "." + ext);
             QFile f(tmpPath);
             if (f.open(QIODevice::WriteOnly)) {
                 f.write(imgData);
@@ -268,9 +288,15 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
     }
 
     if (m_avatarCache.contains(url)) {
-        QSize sz = imageDimensions(m_avatarCache[url]);
-        emit imageMsgReady(msgId, m_avatarCache[url], sz.width(), sz.height());
-        return;
+        const QString cachedPath = MediaCache::resolve(m_avatarCache[url]);
+        if (!cachedPath.isEmpty()) {
+            QSize sz = imageDimensions(cachedPath);
+            m_avatarCache[url] = cachedPath;
+            dbSetMessageImage(m_db, msgId, cachedPath, sz.width(), sz.height());
+            emit imageMsgReady(msgId, cachedPath, sz.width(), sz.height());
+            return;
+        }
+        m_avatarCache.remove(url);   // the file is gone (cleared cache): fetch it again below
     }
 
     // Reuse an image already on disk (from a previous session): downloadImageMessage() can be called
@@ -284,21 +310,36 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
                 QString existingPath = QString::fromUtf8((const char*)sqlite3_column_text(chk, 0));
                 int existingW = sqlite3_column_int(chk, 1);
                 int existingH = sqlite3_column_int(chk, 2);
-                QString fsPath = existingPath;
-                if (fsPath.startsWith("file://")) fsPath = fsPath.mid(7);
-                if (!fsPath.isEmpty() && QFile::exists(fsPath)) {
-                    sqlite3_finalize(chk);
-                    m_avatarCache[url] = existingPath;
-                    emit imageMsgReady(msgId, existingPath, existingW, existingH);
+                sqlite3_finalize(chk);
+                const QString okPath = MediaCache::resolve(existingPath);
+                if (!okPath.isEmpty()) {
+                    m_avatarCache[url] = okPath;
+                    if (okPath != existingPath) dbSetMessageImage(m_db, msgId, okPath, existingW, existingH);
+                    emit imageMsgReady(msgId, okPath, existingW, existingH);
                     return;
                 }
+            } else {
+                sqlite3_finalize(chk);
             }
-            sqlite3_finalize(chk);
         }
     }
 
     if (m_pendingAvatars.contains(url)) return;
+    startImageMsgRequest(msgId, url, threadId, 0, QStringList());
+}
+
+// One HTTP request for a message picture. A hung connection (network lost mid-download) used to keep the
+// URL in m_pendingAvatars forever, so the photo stayed a grey box until the app was restarted: the timer
+// aborts the request (onAvatarTimeout() aborts the parent reply) and the failure path below releases it.
+void ZaloService::startImageMsgRequest(const QString &msgId, const QString &url, const QString &threadId,
+                                       int attempt, const QStringList &tried)
+{
+    if (url.isEmpty() || !url.startsWith("http")) return;
+    if (m_pendingAvatars.contains(url)) return;
     m_pendingAvatars.insert(url);
+
+    QStringList triedNow = tried;
+    if (!triedNow.contains(url)) triedNow.append(url);
 
     QNetworkRequest req = buildRequest(url, "https://chat.zalo.me/");
     req.setRawHeader("Accept", "image/webp,image/apng,image/*,*/*;q=0.8");
@@ -306,29 +347,99 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
     reply->setProperty("msgId",    msgId);
     reply->setProperty("imgUrl",   url);
     reply->setProperty("threadId", threadId);
+    reply->setProperty("attempt",  attempt);
+    reply->setProperty("tried",    triedNow);
     connect(reply, SIGNAL(finished()), this, SLOT(onImageMsgDownloaded()));
+
+    QTimer *timeout = new QTimer(reply);
+    timeout->setSingleShot(true);
+    connect(timeout, SIGNAL(timeout()), this, SLOT(onAvatarTimeout()));
+    timeout->start(30000);
+}
+
+// Every picture URL the stored message carries, best first: normalUrl, hdUrl, thumbUrl, then the
+// raw Zalo keys. Used to try another address when one fails.
+QStringList ZaloService::photoUrlCandidates(const QString &msgId) const
+{
+    QStringList out;
+    if (!m_db || msgId.isEmpty()) return out;
+    const char *sql = "SELECT content FROM messages WHERE msgId=?";
+    sqlite3_stmt *stmt = 0;
+    QString content;
+    if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, 0) == SQLITE_OK) {
+        sqlite3_bind_text(stmt, 1, msgId.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+        if (sqlite3_step(stmt) == SQLITE_ROW)
+            content = QString::fromUtf8((const char*)sqlite3_column_text(stmt, 0));
+        sqlite3_finalize(stmt);
+    }
+    if (content.isEmpty() || !content.trimmed().startsWith("{")) return out;
+    QVariantMap cm = jsonToMap(content.toUtf8());
+    static const char *keys[] = { "normalUrl", "hdUrl", "thumbUrl", "href", "oriUrl", "thumb", "linkThumb", 0 };
+    for (int i = 0; keys[i]; ++i) {
+        const QString v = cm[QString::fromLatin1(keys[i])].toString();
+        if (v.startsWith("http") && !out.contains(v)) out.append(v);
+    }
+    return out;
 }
 
 void ZaloService::onImageMsgDownloaded()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply*>(sender());
     if (!reply) return;
-    QString msgId   = reply->property("msgId").toString();
-    QString url     = reply->property("imgUrl").toString();
-    QString threadId = reply->property("threadId").toString();
+    const QString msgId    = reply->property("msgId").toString();
+    const QString url      = reply->property("imgUrl").toString();
+    const QString threadId = reply->property("threadId").toString();
+    const int     attempt  = reply->property("attempt").toInt();
+    const QStringList tried = reply->property("tried").toStringList();
+    const int     status   = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QVariant redirect = reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
+    const bool    netError = (reply->error() != QNetworkReply::NoError);
+    const QString errStr   = reply->errorString();
+    const QUrl    reqUrl   = reply->url();
     QByteArray data = reply->readAll();
     reply->deleteLater();
     m_pendingAvatars.remove(url);
 
-    if (data.isEmpty()) {
+    // Qt 4's QNetworkAccessManager does not follow redirects by itself: a CDN answering 301/302 used to end as
+    // an empty body, silently, and the photo never appeared.
+    if (redirect.isValid() && !redirect.toUrl().isEmpty() && attempt < 6) {
+        QUrl target = redirect.toUrl();
+        if (target.isRelative()) target = reqUrl.resolved(target);
+        startImageMsgRequest(msgId, QString::fromUtf8(target.toEncoded()), threadId, attempt + 1, tried);
         return;
     }
 
+    const bool good = !netError && status < 400 && MediaCache::looksLikeImage(data);
+    if (!good) {
+        qWarning() << "[Msg] photo download failed msgId=" << msgId << "host=" << reqUrl.host()
+                   << "http=" << status << "err=" << (netError ? errStr : QString())
+                   << "bytes=" << data.size() << "attempt=" << attempt;
+        // 1) the same address over plain http (some CDN hosts fail the TLS handshake with this OpenSSL build)
+        if (url.startsWith("https://")) {
+            const QString plain = "http://" + url.mid(8);
+            if (!tried.contains(plain)) {
+                startImageMsgRequest(msgId, plain, threadId, 0, tried);
+                return;
+            }
+        }
+        // 2) another address carried by the same message
+        const QStringList cands = photoUrlCandidates(msgId);
+        for (int i = 0; i < cands.size(); ++i) {
+            if (!tried.contains(cands.at(i))) {
+                startImageMsgRequest(msgId, cands.at(i), threadId, 0, tried);
+                return;
+            }
+        }
+        // Nothing left to try: the bubble keeps its placeholder; reopening the chat or tapping it tries again.
+        return;
+    }
+
+    // Extension from the actual bytes (the Content-Type header is not always right).
     QString ext = "jpg";
-    QByteArray ct = reply->rawHeader("Content-Type");
-    if (ct.contains("png"))  ext = "png";
-    if (ct.contains("gif"))  ext = "gif";
-    if (ct.contains("webp")) ext = "webp";
+    if (data.startsWith("\x89PNG")) ext = "png";
+    else if (data.startsWith("GIF")) ext = "gif";
+    else if (data.startsWith("BM")) ext = "bmp";
+    else if (data.size() >= 12 && data.startsWith("RIFF") && data.mid(8, 4) == "WEBP") ext = "webp";
 
     QByteArray finalData = data;
     if (ext == "webp" || ext == "jpg") {
@@ -345,29 +456,22 @@ void ZaloService::onImageMsgDownloaded()
     }
 
     // File name per message (msgId, not md5(url)): Zalo's CDN URLs for the same image change between
-    // fetches, and msgId makes refetches overwrite the same file and keeps the QFile::exists()
-    // check working. Literal "/tmp/" (not QDir::tempPath()): the persistent root that survives
-    // restart and relogin.
+    // fetches, and msgId makes refetches overwrite the same file and keeps the exists() check working.
+    // Stored in the persistent media cache (app data folder), which survives restart, logout and login.
     QString stableKey = msgId.isEmpty() ? md5Hex(url) : msgId;
-    QString tmpPath = "/tmp/zalo_img_" + stableKey + "." + ext;
+    QString tmpPath = MediaCache::pathFor("zalo_img_" + stableKey + "." + ext);
     QFile f(tmpPath);
-    if (f.open(QIODevice::WriteOnly)) { f.write(finalData); f.close(); }
+    if (!f.open(QIODevice::WriteOnly) || f.write(finalData) != finalData.size()) {
+        qWarning() << "[Msg] photo cache write failed:" << tmpPath << f.errorString();
+        f.close();
+        QFile::remove(tmpPath);
+        return;
+    }
+    f.close();
     QString filePath = "file://" + tmpPath;
     m_avatarCache[url] = filePath;
     QSize dim = imageDimensions(filePath);
 
-    if (!msgId.isEmpty() && !threadId.isEmpty() && m_db) {
-        const char *sql = "UPDATE messages SET localImage=?, imgWidth=?, imgHeight=? WHERE msgId=?";
-        sqlite3_stmt *stmt = 0;
-        if (sqlite3_prepare_v2(m_db, sql, -1, &stmt, 0) == SQLITE_OK) {
-            sqlite3_bind_text(stmt, 1, filePath.toUtf8().constData(), -1, SQLITE_TRANSIENT);
-            sqlite3_bind_int(stmt,  2, dim.width());
-            sqlite3_bind_int(stmt,  3, dim.height());
-            sqlite3_bind_text(stmt, 4, msgId.toUtf8().constData(),    -1, SQLITE_TRANSIENT);
-            sqlite3_step(stmt);
-            sqlite3_finalize(stmt);
-        }
-    }
-
+    dbSetMessageImage(m_db, msgId, filePath, dim.width(), dim.height());
     emit imageMsgReady(msgId, filePath, dim.width(), dim.height());
 }

@@ -71,6 +71,7 @@ Page {
     property bool loadingOlder:  false
     property bool hasMoreOlder:  true
     property bool cloudOlderExhausted: false   // groups: Zalo's cloud history has nothing older
+    property double scrollQuietUntil: 0   // ms epoch: no "load older" right after the list was rebuilt (a rebuild resets the scroll to the top)
     property bool olderArmed:    false  // Set shortly after open so the initial scroll-to-end can't trigger a load.
 
     property string presenceText:   ""
@@ -105,6 +106,21 @@ Page {
         }
     }
 
+    // clear() + deferred re-append of `items`, keeping the reading position: at the bottom -> back to the bottom,
+    // otherwise back to the row that was first on screen. clear() alone resets the scroll to the top, which used
+    // to look like "scrolled to the beginning", load older messages and make the chat jump around.
+    function rebuildKeepingScroll(items) {
+        var atEnd = !!msgScrollState.atEnd;
+        var fv = msgScrollState.firstVisibleItem;
+        var keep = (!atEnd && fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : -1;
+        msgModel.clear();
+        rebuildFlushTimer.pendingItems = items;
+        rebuildFlushTimer.pendingScroll = atEnd;
+        rebuildFlushTimer.pendingScrollInstant = atEnd;
+        rebuildFlushTimer.pendingKeep = keep;
+        rebuildFlushTimer.start();
+    }
+
     function applyImageUpdate(msgId, localPath, imgWidth, imgHeight) {
         chatViewPage.flushPendingRebuild();
         var size = msgModel.size();
@@ -125,10 +141,7 @@ Page {
         // msgModel.replace() doesn't make the ImageView delegate re-bind imageSource on this Cascades
         // version (a blank image stays stuck). clear() + deferred re-append (rebuildFlushTimer) forces
         // an empty layout pass that drops the stale pooled Controls.
-        msgModel.clear();
-        rebuildFlushTimer.pendingItems = items;
-        rebuildFlushTimer.pendingScroll = false;
-        rebuildFlushTimer.start();
+        chatViewPage.rebuildKeepingScroll(items);
     }
 
     // Sticker counterpart of applyImageUpdate: patch the rows, then rebuild (a sticker can appear
@@ -150,10 +163,7 @@ Page {
             items.push(d);
         }
         if (!found) return;
-        msgModel.clear();
-        rebuildFlushTimer.pendingItems = items;
-        rebuildFlushTimer.pendingScroll = false;
-        rebuildFlushTimer.start();
+        chatViewPage.rebuildKeepingScroll(items);
     }
 
     function updateClockOffset(cliMsgId, serverTs) {
@@ -373,6 +383,8 @@ Page {
         rebuildFlushTimer.stop();
         rebuildFlushTimer.pendingItems = null;
         rebuildFlushTimer.pendingScroll = false;
+        rebuildFlushTimer.pendingScrollInstant = false;
+        rebuildFlushTimer.pendingKeep = -1;
         rebuildFlushTimer.pendingAnchor = -1;
 
         chatViewPage.cancelMediaDownloads();
@@ -548,6 +560,11 @@ Page {
                     // Index of the row that was first before a "load older" prepend; scrolled back to so the view
                     // doesn't jump.
                     property int     pendingAnchor: -1
+                    // Picture/sticker rebuilds (applyImageUpdate/applyStickerUpdate) keep what the user was doing:
+                    // pendingScrollInstant = was at the bottom, go back there without animation;
+                    // pendingKeep = row that was first on screen, scroll back to it.
+                    property bool    pendingScrollInstant: false
+                    property int     pendingKeep: -1
                     interval: 0
                     repeat: false
                     onTriggered: {
@@ -556,14 +573,23 @@ Page {
                             rebuildFlushTimer.pendingItems = null;
                         }
                         if (rebuildFlushTimer.pendingScroll) {
-                            msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Smooth);
+                            msgList.scrollToPosition(ScrollPosition.End,
+                                rebuildFlushTimer.pendingScrollInstant ? ScrollAnimation.None : ScrollAnimation.Smooth);
                             rebuildFlushTimer.pendingScroll = false;
+                            rebuildFlushTimer.pendingScrollInstant = false;
+                        }
+                        if (rebuildFlushTimer.pendingKeep >= 0) {
+                            msgList.scrollToItem([rebuildFlushTimer.pendingKeep], ScrollAnimation.None);
+                            rebuildFlushTimer.pendingKeep = -1;
                         }
                         if (rebuildFlushTimer.pendingAnchor >= 0) {
                             msgList.scrollToItem([rebuildFlushTimer.pendingAnchor], ScrollAnimation.None);
                             rebuildFlushTimer.pendingAnchor = -1;
                             chatViewPage.loadingOlder = false;
                         }
+                        // The rebuild leaves the list at the top for a moment: that must not look like the user
+                        // scrolled up to the beginning and trigger "load older" (which jumped the view around).
+                        chatViewPage.scrollQuietUntil = new Date().getTime() + 900;
                     }
                 },
                 Timer {
@@ -589,6 +615,12 @@ Page {
                     }
                 }
             ]
+
+            // Tap on a photo placeholder that never loaded: try the download again.
+            function retryPhoto(msgId, content) {
+                var u = chatViewPage.extractPhotoUrl(content || "");
+                if (msgId && u.length > 0) zService.downloadImageMessage(String(msgId), u, chatViewPage.threadId);
+            }
 
             function doCopy(content, isPhoto, localImage) {
                 if (isPhoto) {
@@ -1156,6 +1188,8 @@ Page {
                 rebuildFlushTimer.pendingItems = null;
             }
             rebuildFlushTimer.pendingScroll = false;
+        rebuildFlushTimer.pendingScrollInstant = false;
+        rebuildFlushTimer.pendingKeep = -1;
             rebuildFlushTimer.pendingAnchor = -1;
         }
     }
@@ -1241,6 +1275,8 @@ Page {
 
     function requestOlderMessages() {
         if (!chatViewPage.initialized || !chatViewPage.olderArmed) return;
+        if (new Date().getTime() < chatViewPage.scrollQuietUntil) return;
+        if (rebuildFlushTimer.running || rebuildFlushTimer.pendingItems) return;
         if (chatViewPage.loadingOlder || !chatViewPage.hasMoreOlder) return;
         if (msgModel.size() === 0) return;
         if (msgModel.size() >= chatViewPage.historyMaxRows) {
