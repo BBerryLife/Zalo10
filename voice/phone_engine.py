@@ -157,7 +157,9 @@ class PhoneEngine:
             lambda reason:self.core.finish(reason),lambda:self.core.finish('peer_ended',False),root=self.root,
             video_frame=lambda key,data:self.emit({'event':'remote_video','key':key,'data':base64.b64encode(data).decode('ascii')}))
         self.media.muted=self.muted
+        if call.get('video') and not self.speaker:self.speaker=True   # video calls start on the loudspeaker
         self.media.speaker_z19=self.speaker
+        self.emit({'event':'speaker','on':self.speaker})
         self.media.prepare(call,servers)
 
     def start(self):
@@ -243,6 +245,11 @@ class PhoneEngine:
         elif action=='mute':
             self.muted=bool(frame.get('muted'))
             if self.media:self.media.muted=self.muted
+        elif action=='speaker':
+            # Call screen's speaker button (frame instead of the /spk HTTP route): answers with the state really in use
+            self.speaker=bool(frame.get('on'))
+            if self.media:self.speaker=self.media.set_speaker_z19(self.speaker)
+            self.emit({'event':'speaker','on':self.speaker})
         elif action=='test_alert' and self.alert and not self.core.call:
             self.alert.test()
         elif action=='ui_foreground' and self.alert:

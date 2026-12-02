@@ -55,6 +55,8 @@ public:
     void stopCamera();
     bool cameraOn() const { return m_cam != 0; }
     bool frontCamera() const { return m_front; }
+    // Documents/zalo10/preview_mirror.txt = "on": the small picture of ourselves is flipped left-right (read when the camera starts)
+    bool previewMirror() const { return m_previewMirror; }
 
     QVariant remoteImage() const { return m_remoteImage; }
     QVariant localImage() const { return m_localImage; }
@@ -110,6 +112,10 @@ private:
     int m_rxFrames, m_rxKeys, m_rxShown, m_rxErrors, m_localShown;
     int m_rxW, m_rxH, m_camW, m_camH;
     bool m_loggedFirstCam, m_loggedFirstRx;
+    bool m_previewMirror;
+    int  m_camMode;                     // 3rd argument of q10_camera_open (default 1); Documents/zalo10/camera_mode.txt
+    qint64 m_lastStatMs;
+    int  m_lastStatFrames;
 };
 
 // One worker thread and one FFmpeg decoder per stream: 0 = remote, 1 = our own (preview). Separate

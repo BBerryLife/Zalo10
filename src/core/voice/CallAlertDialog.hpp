@@ -26,6 +26,8 @@
 #include <bb/platform/NotificationResult>
 #include <bb/system/SystemUiResult>
 
+class RingtonePlayer;
+
 namespace bb {
 namespace platform { class NotificationDialog; class Notification; }
 namespace system   { class SystemDialog; class SystemUiButton; }
@@ -49,8 +51,15 @@ public:
 
     // Data of the OS-side OPEN invoke carried by the banner (default "zalo10:call").
     void setAcceptData(const QByteArray &data) { m_acceptData = data; }
-    // Headless service only (no engine rings there): the banner plays res_hub/ringtone.wav.
+    // Ring with res_hub/ringtone.wav while an incoming call is up (the engine does not ring any more). It is played
+    // by the media player; if that fails, the banner plays it as its notification sound.
     void setBannerRingtone(bool on) { m_bannerRingtone = on; }
+
+    // The ringing (media player, res_hub/ringtone.wav, looped) is separate from the dialog: the call screen rings too
+    // when the app is in front and no dialog is shown. The owner starts and stops it; choosing a button stops it.
+    void startRinging();
+    void stopRinging();           // also lets the next call ring again
+    void muteRinging();           // the user answered or declined: silent until stopRinging() (the call may still report "incoming")
 
     void close();
 
@@ -63,7 +72,7 @@ signals:
 
 private slots:
     void onNotificationFinished(bb::platform::NotificationResult::Type result);
-    void onInvokeDialogFinished(bb::platform::NotificationResult::Type result);
+    void onRingtoneFailed();
     void onSystemFinished(bb::system::SystemUiResult::Type result);
     void onRenotify();
 
@@ -72,7 +81,6 @@ private:
     void postBanner();
     void clearBanner();
     void presentNotification();
-    void presentInvokeDialog();     // experiment: both buttons carry an OS-side invoke (see the .cpp)
     void presentSystem();
     void dispose();
     void choose(bool primary, bool osInvoked);
@@ -95,8 +103,9 @@ private:
     bb::platform::Notification       *m_banner;
     bb::system::SystemUiButton       *m_primary;     // owned by m_notif
     bb::system::SystemUiButton       *m_secondary;   // owned by m_notif
-    bb::platform::NotificationDialog *m_notifB;      // experiment, see presentInvokeDialog()
-    bb::system::SystemUiButton       *m_primaryB;
+    RingtonePlayer                   *m_ring;        // the ringing itself (media player), see RingtonePlayer
+    bool                              m_ringMuted;
+    bool                              m_ringFailed;  // the media player could not play it: the banner sound is the fallback
 };
 
 #endif

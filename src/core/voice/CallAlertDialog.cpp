@@ -1,6 +1,7 @@
 #include "CallAlertDialog.hpp"
 #include "../HubIntegration.hpp"
 #include "../ServiceHandoff.hpp"
+#include "RingtonePlayer.hpp"
 
 #include <bb/platform/NotificationDialog>
 #include <bb/platform/Notification>
@@ -65,8 +66,9 @@ CallAlertDialog::CallAlertDialog(QObject *parent)
     , m_banner(0)
     , m_primary(0)
     , m_secondary(0)
-    , m_notifB(0)
-    , m_primaryB(0)
+    , m_ring(0)
+    , m_ringMuted(false)
+    , m_ringFailed(false)
 {
     m_renotify.setSingleShot(true);
     m_renotify.setInterval(kRenotifyMs);
@@ -114,6 +116,7 @@ void CallAlertDialog::logSettings()
 void CallAlertDialog::present(Kind kind, const QString &name, bool video)
 {
     if (m_kind == kind && (m_notif || m_sys)) return;
+    if (m_kind == kind && m_accepted) return;    // already accepted: do not put the call up again
     dispose();
     clearBanner();
     m_kind = kind;
@@ -126,7 +129,6 @@ void CallAlertDialog::present(Kind kind, const QString &name, bool video)
         postBanner();           // first: it lights the screen while the dialog is being created
     }
     presentNotification();
-    if (kind == Incoming) presentInvokeDialog();
 }
 
 // Banner + sound/vibration/LED per the user's notification settings; a tap opens the app. Posted again while the
@@ -138,15 +140,47 @@ void CallAlertDialog::postBanner()
     n->setTitle(titleText());
     n->setBody(m_name + pick(QString::fromUtf8(" \xE2\x80\x94 tap to accept"), QString::fromUtf8(" \xE2\x80\x94 ch\xE1\xBA\xA1m \xC4\x91\xE1\xBB\x83 nh\xE1\xBA\xADn")));
     n->setInvokeRequest(openAppRequest(m_acceptData));
-    if (m_bannerRingtone) {
-        const QString path = HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav");
-        n->setSoundUrl(QUrl::fromLocalFile(path));
-    }
+    if (m_bannerRingtone && m_ringFailed)       // the media player cannot ring: the banner sound is all there is
+        n->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav")));
     const int rc = (int)n->notify();
     qDebug() << "[CallAlert] banner notify rc=" << rc << "(0 = ok)";
     m_banner = n;
     m_renotifyLeft = kRenotifyMax;
     m_renotify.start();
+}
+
+void CallAlertDialog::startRinging()
+{
+    if (!m_bannerRingtone || m_ringMuted) return;
+    if (!m_ring) {
+        m_ring = new RingtonePlayer(this);
+        connect(m_ring, SIGNAL(failed()), this, SLOT(onRingtoneFailed()));
+    }
+    if (m_ring->isWanted()) return;
+    m_ringFailed = false;
+    m_ring->start(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav"), QString::fromLatin1("ringtone"));
+}
+
+void CallAlertDialog::stopRinging()
+{
+    m_ringMuted = false;
+    if (m_ring) m_ring->stop();
+}
+
+void CallAlertDialog::muteRinging()
+{
+    m_ringMuted = true;
+    if (m_ring) m_ring->stop();
+}
+
+void CallAlertDialog::onRingtoneFailed()
+{
+    qWarning() << "[CallAlert] the media player could not ring -> banner sound";
+    m_ringFailed = true;
+    if (m_kind == Incoming && m_banner) {
+        m_banner->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav")));
+        m_banner->notify();
+    }
 }
 
 void CallAlertDialog::onRenotify()
@@ -190,50 +224,6 @@ void CallAlertDialog::presentNotification()
     m_notif = d;
     d->show();
     qDebug() << "[CallAlert] dialog shown, error=" << (int)d->error() << "result=" << (int)d->result();
-}
-
-// EXPERIMENT (to be removed one way or the other after the next log). A dialog whose Accept button carries an
-// InvokeRequest would let the OS start the app from the dialog, which the service cannot do itself (its own invokes
-// answer NoTarget). Such a dialog was never displayed here, but it was always built with ONE plain button and one
-// invoking button. The documentation does not say whether the buttons must be alike, so this one gives BOTH an
-// invoke (Decline: a harmless ping of the service). It is shown in addition to the plain dialog above. If it is
-// displayed, pressing it is logged ("dialog B") and the app is started by the OS.
-void CallAlertDialog::presentInvokeDialog()
-{
-    if (m_kind != Incoming) return;
-    bb::platform::NotificationDialog *d = new bb::platform::NotificationDialog(this);
-    d->setTitle(titleText());
-    d->setBody(m_name);
-    d->setRepeat(false);
-
-    bb::system::InvokeRequest ping;
-    ping.setTarget(ServiceHandoff::TARGET_SERVICE);
-    ping.setAction(ServiceHandoff::ACTION_UI_OPENED);
-
-    bb::system::SystemUiButton *accept  = new bb::system::SystemUiButton(primaryLabel());
-    bb::system::SystemUiButton *decline = new bb::system::SystemUiButton(secondaryLabel());
-    d->appendButton(accept, openAppRequest(m_acceptData));
-    d->appendButton(decline, ping);
-    m_primaryB = accept;
-
-    connect(d, SIGNAL(finished(bb::platform::NotificationResult::Type)),
-            this, SLOT(onInvokeDialogFinished(bb::platform::NotificationResult::Type)));
-    m_notifB = d;
-    d->show();
-    qDebug() << "[CallAlert] dialog B (invoke on both buttons) shown, error=" << (int)d->error();
-}
-
-void CallAlertDialog::onInvokeDialogFinished(bb::platform::NotificationResult::Type result)
-{
-    bb::platform::NotificationDialog *d = qobject_cast<bb::platform::NotificationDialog *>(sender());
-    qDebug() << "[CallAlert] dialog B finished, result=" << (int)result << "current=" << (d && d == m_notifB);
-    if (!d || d != m_notifB) return;
-    if (result == bb::platform::NotificationResult::ButtonSelection) {
-        bb::system::SystemUiButton *sel = d->buttonSelection();
-        const bool primary = (sel && sel == m_primaryB);
-        qDebug() << "[CallAlert] DIALOG B IS VISIBLE AND WAS USED, button:" << (primary ? "accept" : "decline");
-        choose(primary, true);
-    }
 }
 
 void CallAlertDialog::presentSystem()
@@ -286,6 +276,7 @@ void CallAlertDialog::onSystemFinished(bb::system::SystemUiResult::Type result)
 
 void CallAlertDialog::choose(bool primary, bool osInvoked)
 {
+    muteRinging();
     const Kind k = m_kind;
     dispose();
     qDebug() << "[CallAlert] button:" << (primary ? "primary" : "secondary");
@@ -343,13 +334,6 @@ void CallAlertDialog::dispose()
         m_sys->deleteLater();
         m_sys = 0;
     }
-    if (m_notifB) {
-        m_notifB->disconnect(this);
-        m_notifB->cancel();
-        m_notifB->deleteLater();
-        m_notifB = 0;
-    }
     m_primary = 0;
     m_secondary = 0;
-    m_primaryB = 0;
 }

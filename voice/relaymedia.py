@@ -5,6 +5,10 @@ Does not record audio, save keys, or depend on a desktop sound server.
 """
 import array
 import os
+try:
+    import audioop   # E2: RMS and gain in C; without it the (slower) Python loops below are used
+except ImportError:
+    audioop=None
 import socket
 import struct
 import time
@@ -140,6 +144,16 @@ class Feedback:
 
 
 # Z2 (playout tuning for the Q10, see the notes in audio_tick)
+# E1: loudspeaker echo. The echo canceller (libq10dsp) is fed the playback frames when they are WRITTEN to the device, but
+# at 48 kHz the device holds 160 ms or more, so the reference reaches it that much earlier than the sound reaches the
+# microphone and it cannot cancel. While the other side is audible on the loudspeaker the microphone is attenuated
+# (a simple echo suppressor); strong local speech (double talk) passes with less attenuation.
+# Override in Documents/zalo10/echo_duck.txt: "off", or "gain hold_ms" (default "0.25 300").
+DUCK_FAR_RMS=220         # playback RMS (16-bit scale) above which the other side counts as speaking
+DUCK_HOLD=0.30           # seconds the microphone stays attenuated after the last loud playback frame
+DUCK_GAIN=0.25           # microphone gain while the other side is heard (about -12 dB)
+DUCK_DOUBLETALK=2.0      # local voice this many times louder than the (decaying) playback level: let it through
+DUCK_TALK_MIN=900        # ... and at least this loud
 DEVICE_TARGET_Z3=640*3    # Z3: speaker buffer kept at about 60 ms
 PEAK_Z3=True
 PLAYOUT_DELAY_Z2=0.16     # was 0.10
@@ -158,6 +172,8 @@ class RelayMedia:
         self.video_frame=video_frame or (lambda key,data:None)
         self.muted=False
         self.speaker_z19=False   # Z19: False = earpiece (default each call), True = loudspeaker
+        self.far_until=0.0;self.far_rms=0.0;self.duck_gain=1.0   # E1
+        self.duck_on=True;self.duck_target=DUCK_GAIN;self.duck_hold=DUCK_HOLD
         self.stats={'video_input':0,'video_key_input':0,'video_no_key':0,'video_queue_drop':0,'video_sent':0,'udp_errors':0,"sent_audio_packets":0,"received_audio_packets":0,"dropped_auth_packets":0,"concealed_frames":0,"dropped_capture_frames":0}
 
     def prepare(self,call,servers):
@@ -283,8 +299,9 @@ class RelayMedia:
         try:
             self.codec=Opus(os.path.join(self.root,'libq10opus.so'))
             self.dsp=VoiceDSP(os.path.join(self.root,'libq10dsp.so'))
+            self.duck_cfg_z()
             video=bool(self.call.get('video'))
-            self.playback=Audio(os.path.join(self.root,'libq10audio.so'),False,video=video,speaker=self.speaker_z19)
+            self.playback=Audio(os.path.join(self.root,'libq10audio.so'),False,video=video and self.speaker_z19,speaker=self.speaker_z19)
             self.capture=Audio(os.path.join(self.root,'libq10audio.so'),True,video=video)
         except Exception:
             self.close_audio()
@@ -316,7 +333,9 @@ class RelayMedia:
             frame=self.capture_buffer[:640];self.capture_buffer=self.capture_buffer[640:]
             if PEAK_Z3 and self.sequence%5==0:self.peak_z3('peak_mic',frame)
             self.rec_z9(b'M',frame,now)
+            mic_rms=self.rms_z(frame) if self.speaker_z19 else 0.0   # E1
             frame=self.dsp.capture(frame)
+            frame=self.duck_z(frame,mic_rms,now)   # E1
             if self.muted:frame=b'\x00'*640
             self.rec_z9(b'S',frame,now)
             opus=self.codec.encode(frame)
@@ -366,9 +385,15 @@ class RelayMedia:
                 self.playback_buffer+=self.codec.decode(None)
             self.expected+=1;self.play_at+=0.02
             if PEAK_Z3 and self.expected%5==0:self.peak_z3('peak_play',self.playback_buffer[-640:])
-            if len(self.playback_buffer)>640*12:   # Z2: was 6 -> 4 (cut speech every short pause)
-                self.stats['trimmed_frames']=self.stats.get('trimmed_frames',0)+(len(self.playback_buffer)//640-8)
-                self.playback_buffer=self.playback_buffer[-640*8:]
+            # E2: at 48 kHz (loudspeaker) the device itself holds 160 ms, so a 240 ms limit left 80 ms for network
+            # bursts and every burst cut speech ("Hello" -> "He o": trimmed_frames 5 -> 780 within 35 s). Allow 480 ms there.
+            hi,lo=(12,8) if (self.playback and self.playback.rate()!=48000) else (24,14)
+            n_z=len(self.playback_buffer)//640
+            if n_z>self.stats.get('buffer_max',0):self.stats['buffer_max']=n_z
+            if len(self.playback_buffer)>640*hi:   # Z2: was 6 -> 4 (cut speech every short pause)
+                self.stats['trimmed_frames']=self.stats.get('trimmed_frames',0)+(len(self.playback_buffer)//640-lo)
+                self.stats['trim_events']=self.stats.get('trim_events',0)+1
+                self.playback_buffer=self.playback_buffer[-640*lo:]
         if self.playback_buffer:
             # Z3: keep the speaker buffer shallow (about 60 ms) so the echo canceller stays in step;
             # the larger device buffer only absorbs pauses
@@ -382,9 +407,69 @@ class RelayMedia:
             if written>0:
                 self.rec_z9(b'W',self.playback_buffer[:written],now)
                 self.dsp.playback(self.playback_buffer[:written])
+                self.far_note_z(self.playback_buffer[:written],now)
                 self.playback_buffer=self.playback_buffer[written:]
             elif written not in (0,-11):
                 self.failed('speaker_io_error_%d' % written)
+
+    def duck_cfg_z(self):
+        # E1: read the optional override once per call
+        self.far_until=0.0;self.far_rms=0.0;self.duck_gain=1.0
+        self.duck_on=True;self.duck_target=DUCK_GAIN;self.duck_hold=DUCK_HOLD
+        try:
+            with open('/accounts/1000/shared/documents/zalo10/echo_duck.txt') as f:
+                v=f.read().split()
+            if v and v[0]=='off':self.duck_on=False
+            elif len(v)>=1:
+                self.duck_target=max(0.0,min(1.0,float(v[0])))
+                if len(v)>=2:self.duck_hold=max(0.0,min(2.0,float(v[1])/1000.0))
+        except Exception:
+            pass
+
+    def rms_z(self,pcm):
+        # E1: RMS of 16-bit mono PCM (0 for empty/odd input)
+        try:
+            pcm=pcm[:len(pcm)//2*2]
+            if not pcm:return 0.0
+            if audioop:return float(audioop.rms(pcm,2))
+            a=array.array('h');a.frombytes(pcm[::1])
+            a=a[::4]   # every 4th sample is enough for a level
+            if not len(a):return 0.0
+            return (sum(x*x for x in a)/float(len(a)))**0.5
+        except Exception:
+            return 0.0
+
+    def far_note_z(self,pcm,now):
+        # E1: what was just handed to the loudspeaker; keeps the microphone attenuated while it can still be heard
+        if not self.speaker_z19 or not self.duck_on:return
+        level=self.rms_z(pcm)
+        if level>=DUCK_FAR_RMS:
+            self.far_until=now+self.duck_hold
+            self.far_rms=max(level,self.far_rms*0.9)
+        else:
+            self.far_rms*=0.97
+
+    def duck_z(self,frame,mic_rms,now):
+        # E1: attenuate one 20 ms microphone frame while the other side is audible on the loudspeaker
+        if not self.speaker_z19 or not self.duck_on:
+            self.duck_gain=1.0;return frame
+        target=1.0
+        if now<self.far_until:
+            talking=mic_rms>=DUCK_TALK_MIN and mic_rms>self.far_rms*DUCK_DOUBLETALK
+            target=0.6 if talking else self.duck_target
+        # fast attack (echo must not get through), slower release (no pumping)
+        self.duck_gain+=(target-self.duck_gain)*(0.5 if target<self.duck_gain else 0.3)
+        if self.duck_gain>=0.98:
+            self.duck_gain=1.0;return frame
+        try:
+            g=self.duck_gain
+            self.stats['duck_frames']=self.stats.get('duck_frames',0)+1
+            if audioop:return audioop.mul(frame,2,g)
+            a=array.array('h');a.frombytes(frame)
+            for i in range(len(a)):a[i]=int(a[i]*g)
+            return a.tobytes()
+        except Exception:
+            return frame
 
     def peak_z3(self,key,pcm):
         # Z3: loudest sample of a 20 ms frame (32767 = clipping), every 5th frame
@@ -443,7 +528,7 @@ class RelayMedia:
             if not final and now-getattr(self,'stats_at_z2',0)<5:return
             self.stats_at_z2=now
             st=self.stats
-            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d engine=%s\n' % (
+            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d trim_ev=%d buf_max=%d duck=%d engine=%s\n' % (
                 time.strftime('%d/%m %H:%M:%S'),'end' if final else 'call',int(bool(self.call and self.call.get('video'))),
                 st['received_audio_packets'],st['concealed_frames'],st.get('waits',0),st.get('resyncs',0),st.get('catchups',0),st.get('trimmed_frames',0),
                 st['dropped_capture_frames'],st['dropped_auth_packets'],st['udp_errors'],
@@ -456,8 +541,8 @@ class RelayMedia:
                 getattr(self.capture,'audio_type','-') if self.capture else '-',
                 ('%d/%d'%(self.capture.diag(4),self.capture.diag(5))) if self.capture else '-',
                 getattr(self.playback,'audio_type','-') if self.playback else '-',self.playback.rate() if self.playback else '-',self.playback.diag(3) if self.playback else '-',
-                int(getattr(self,'tick_max_z2',0)*1000),self.root)
-            self.tick_max_z2=0;self.queued_max_z3=0;st['peak_play']=0;st['peak_mic']=0
+                int(getattr(self,'tick_max_z2',0)*1000),st.get('trim_events',0),st.get('buffer_max',0),st.get('duck_frames',0),self.root)
+            self.tick_max_z2=0;self.queued_max_z3=0;st['peak_play']=0;st['peak_mic']=0;st['buffer_max']=0
             d=STATS_DIR_Z2
             if not os.path.isdir(d):os.makedirs(d)
             p=os.path.join(d,'zaloone_call.log')
@@ -552,14 +637,15 @@ class RelayMedia:
         # Z19: switch the call between earpiece and loudspeaker; returns the state really in use
         on=bool(on)
         if on==self.speaker_z19:return on
-        if not self.active or not self.playback or (self.call and self.call.get('video')):
+        if not self.active or not self.playback or not self.call:
             self.speaker_z19=on;return on
+        video=bool(self.call.get('video'))
         path=os.path.join(self.root,'libq10audio.so')
         self.playback.close();self.playback=None
         try:
-            self.playback=Audio(path,False,speaker=on);self.speaker_z19=on
+            self.playback=Audio(path,False,video=video and on,speaker=on);self.speaker_z19=on
         except Exception:
-            self.playback=Audio(path,False,speaker=self.speaker_z19)
+            self.playback=Audio(path,False,video=video and self.speaker_z19,speaker=self.speaker_z19)
         self.stats['speaker_switch']=self.stats.get('speaker_switch',0)+1
         return self.speaker_z19
 

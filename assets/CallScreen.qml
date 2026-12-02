@@ -210,6 +210,7 @@ Sheet {
                     preferredWidth: app.screenWidthPx * 0.3
                     preferredHeight: app.screenWidthPx * 0.3
                     scalingMethod: ScalingMethod.AspectFit
+                    scaleX: voice.previewMirror ? -1.0 : 1.0
                     image: voice.localFrame
                 }
             }
@@ -264,7 +265,7 @@ Sheet {
                 }
             }
 
-            // In-call controls (mute + End): shown once the call is no longer incoming.
+            // In-call controls (mute, speaker, camera + End): shown once the call is no longer incoming.
             Container {
                 visible: !voice.incoming
                 horizontalAlignment: HorizontalAlignment.Fill
@@ -283,6 +284,18 @@ Sheet {
                     disabledImageSource: "asset:///images/ChatView/call/mute_icon_disabled.png"
                     accessibility.name: voice.muted ? "Unmute" : "Mute"
                     onClicked: voice.setMuted(!voice.muted)
+                }
+                // Loudspeaker on/off (voice and video): the louder call. Lit while the loudspeaker is in use.
+                ImageButton {
+                    verticalAlignment: VerticalAlignment.Center
+                    leftMargin: ui.du(2)
+                    enabled: voice.connected
+                    defaultImageSource: voice.speakerOn ? "asset:///images/ChatView/call/speaker_icon_down.png"
+                                                        : "asset:///images/ChatView/call/speaker_icon.png"
+                    pressedImageSource: "asset:///images/ChatView/call/speaker_icon_down.png"
+                    disabledImageSource: "asset:///images/ChatView/call/speaker_icon_disabled.png"
+                    accessibility.name: voice.speakerOn ? "Speaker off" : "Speaker on"
+                    onClicked: voice.setSpeaker(!voice.speakerOn)
                 }
                 // Video call: camera on/off and front/back.
                 ImageButton {

@@ -9,8 +9,7 @@
 #include <bb/cascades/Application>
 #include <bb/cascades/Window>
 #include <bb/cascades/ScreenIdleMode>
-#include <bb/multimedia/MediaPlayer>
-#include <bb/multimedia/MediaState>
+#include "RingtonePlayer.hpp"
 
 #include <QLocalSocket>
 #include <QProcess>
@@ -52,6 +51,7 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     , m_process(0)
     , m_state("idle")
     , m_muted(false)
+    , m_speaker(false)
     , m_engineReady(false)
     , m_wasIncoming(false)
     , m_appVisible(true)
@@ -425,6 +425,7 @@ bool VoiceCallBridge::frontCamera() const { return m_videoMedia->frontCamera(); 
 bool VoiceCallBridge::hasRemoteVideo() const { return m_videoRunning && m_videoMedia->hasRemote(); }
 QVariant VoiceCallBridge::remoteFrame() const { return m_videoMedia->remoteImage(); }
 QVariant VoiceCallBridge::localFrame() const { return m_videoMedia->localImage(); }
+bool VoiceCallBridge::previewMirror() const { return m_videoMedia->previewMirror(); }
 
 void VoiceCallBridge::setCameraOn(bool on)
 {
@@ -472,6 +473,9 @@ void VoiceCallBridge::applyEvent(const QVariantMap &event)
             failDial("engine_error");
         }
         emit changed();
+    } else if (kind == "speaker") {
+        const bool on = event.value("on").toBool();
+        if (m_speaker != on) { m_speaker = on; emit changed(); }
     } else if (kind == "open_ui") {
         bringToFront();
     } else if (kind == "state") {
@@ -492,34 +496,19 @@ void VoiceCallBridge::applyEvent(const QVariantMap &event)
     // api_result / media_preparing / call_control / alert_status are diagnostics: ignored.
 }
 
-// Ringback while the other phone rings (we dialled). Same file/location as the ringtone: res_hub/ringback.wav,
-// played by the system media player instead of the engine's raw PCM writes (which crackled).
+// Ringback while the other phone rings (we dialled): res_hub/ringback.wav, played by the media player (PCM 16-bit WAV;
+// the engine's own raw PCM writes crackled, and a 32-bit float WAV is not played at all).
 void VoiceCallBridge::updateRingback()
 {
     const bool want = (m_state == QLatin1String("calling") || m_state == QLatin1String("ringing"));
     if (want == m_ringbackWanted) return;
     m_ringbackWanted = want;
     if (want) {
-        if (!m_ringback) {
-            m_ringback = new bb::multimedia::MediaPlayer(this);
-            connect(m_ringback, SIGNAL(mediaStateChanged(bb::multimedia::MediaState::Type)),
-                    this, SLOT(onRingbackStateChanged()));
-            m_ringback->setSourceUrl(QUrl::fromLocalFile(HubIntegration::publicAssetPath() + QLatin1String("ringback.wav")));
-        }
-        qDebug() << "[Voice] ringback start";
-        m_ringback->play();
+        if (!m_ringback) m_ringback = new RingtonePlayer(this);
+        m_ringback->start(HubIntegration::publicAssetPath() + QLatin1String("ringback.wav"), QLatin1String("ringback"));
     } else if (m_ringback) {
-        qDebug() << "[Voice] ringback stop";
         m_ringback->stop();
     }
-}
-
-// The clip is short: start it again when it ends while the call is still ringing on the other side.
-void VoiceCallBridge::onRingbackStateChanged()
-{
-    if (!m_ringback || !m_ringbackWanted) return;
-    if (m_ringback->mediaState() == bb::multimedia::MediaState::Stopped)
-        m_ringback->play();
 }
 
 void VoiceCallBridge::applyState(const QVariantMap &event)
@@ -580,6 +569,7 @@ void VoiceCallBridge::applyState(const QVariantMap &event)
         m_tick.stop();
         m_connectedAtMs = 0;
         m_muted = false;
+        m_speaker = false;
         m_lastReason = reason;
         const bool wasActive = (previous != "idle");
         m_wasIncoming = false;
@@ -606,6 +596,10 @@ void VoiceCallBridge::updateCallDialog()
     if (capp && capp->mainWindow())
         capp->mainWindow()->setScreenIdleMode(m_state == "incoming" ? bb::cascades::ScreenIdleMode::KeepAwake
                                                                     : bb::cascades::ScreenIdleMode::Normal);
+    // The engine does not ring any more: the media player does, in front or not.
+    if (m_state == "incoming") m_dialog->startRinging();
+    else                       m_dialog->stopRinging();
+
     if (!m_appVisible && m_state == "incoming")
         m_dialog->showIncoming(m_peerName, m_video);
     else
@@ -708,6 +702,7 @@ void VoiceCallBridge::startDial(const QString &peer, const QString &name, bool v
 
 void VoiceCallBridge::answer()
 {
+    m_dialog->muteRinging();
     QVariantMap f; f["action"] = "answer";
     if (m_provisional) { m_pending.append(f); return; }   // the engine is not up yet: goes out right behind the request
     sendFrame(f);
@@ -716,6 +711,7 @@ void VoiceCallBridge::answer()
 void VoiceCallBridge::hangup()
 {
     if (m_state == "idle") return;
+    m_dialog->muteRinging();
     if (m_provisional) {
         // Declined before the engine was up: the request stays queued and the decline follows it, so Zalo is told.
         QVariantMap h; h["action"] = "hangup";
@@ -743,6 +739,15 @@ void VoiceCallBridge::hangup()
         emit changed();
         emit callEnded(QString::fromLatin1("local_hangup"), 0);
     }
+}
+
+void VoiceCallBridge::setSpeaker(bool on)
+{
+    if (m_speaker == on) return;
+    m_speaker = on;   // optimistic; the engine's "speaker" event corrects it if the switch failed
+    QVariantMap f; f["action"] = "speaker"; f["on"] = on;
+    sendFrame(f);
+    emit changed();
 }
 
 void VoiceCallBridge::setMuted(bool muted)

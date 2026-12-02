@@ -152,7 +152,7 @@ void CallEngineHost::control(const QVariantMap &content)
             && (act == "cancel" || act == "end_call" || act == "reject" || act == "busy" || act == "answer")) {
             qDebug() << "[CallHost] call ended by the peer (no engine) -> dialog removed";
             clearPendingCall();
-            m_dialog->close();
+            m_dialog->close(); m_dialog->stopRinging();
             stopProbe(1500);
             m_guard.stop();
             m_state = QLatin1String("idle");
@@ -197,7 +197,8 @@ void CallEngineHost::control(const QVariantMap &content)
     writePendingCall(false);
     m_acceptData = QByteArray("zalo10:call-answer|") + variantToJsonCompact(QVariant(content));
     m_dialog->setAcceptData(m_acceptData);
-    m_dialog->setBannerRingtone(true);    // no engine rings here: the banner plays res_hub/ringtone.wav
+    m_dialog->setBannerRingtone(true);    // no engine rings here: the media player plays res_hub/ringtone.wav
+    m_dialog->startRinging();
     m_state = QLatin1String("incoming");
     m_confirmed = false;
     m_accepted = false;
@@ -233,7 +234,7 @@ void CallEngineHost::release()
     m_guard.stop();
     m_idleQuit.stop();
     m_acceptWatchdog.stop();
-    m_dialog->close();
+    m_dialog->close(); m_dialog->stopRinging();
     stopProbe(1500);
 
     // The UI came up before the engine confirmed the call: hand it the frame the old way so it is not lost.
@@ -415,7 +416,7 @@ void CallEngineHost::failEngine()
     }
 
     m_guard.stop();
-    m_dialog->close();
+    m_dialog->close(); m_dialog->stopRinging();
     m_state = QLatin1String("idle");
     m_confirmed = false;
     m_accepted = false;
@@ -501,7 +502,7 @@ void CallEngineHost::applyEvent(const QVariantMap &event)
         const QString reason = event.value("reason").toString();
         qDebug() << "[CallHost] engine error:" << reason << "code=" << event.value("code").toString();
         if (reason == "invalid_ui_command") return;
-        m_dialog->close();
+        m_dialog->close(); m_dialog->stopRinging();
         if (!m_confirmed) failEngine();
     }
     // api_result / media_preparing / call_control / alert_status / local_choice are diagnostics: ignored.
@@ -526,7 +527,7 @@ void CallEngineHost::applyState(const QVariantMap &event)
         m_requestFrame.clear();
         m_guard.stop();
         m_acceptWatchdog.stop();
-        m_dialog->close();
+        m_dialog->close(); m_dialog->stopRinging();
         m_idleQuit.start();              // the engine is not needed any more; let it exit
         return;
     }
@@ -542,13 +543,13 @@ void CallEngineHost::applyState(const QVariantMap &event)
     if (st == "incoming") {
         if (!m_accepted && !m_dialog->isShowing()) m_dialog->showIncoming(m_peerName, m_video);
     } else if (st == "connected") {
-        if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close();
+        if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close(); m_dialog->stopRinging();
         // Answered from the dialog: give the app a few seconds to come up before putting another dialog on screen.
         if (!m_acceptWatchdog.isActive() && !ServiceHandoff::isUiAlive() && !m_dialog->isShowing())
             m_dialog->showInCall(m_peerName, m_video);
     } else {
         // answering / negotiating / calling / ringing
-        if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close();
+        if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close(); m_dialog->stopRinging();
     }
 }
 
@@ -620,7 +621,7 @@ void CallEngineHost::onGuard()
     if (m_confirmed || m_state != QLatin1String("incoming")) return;
     qDebug() << "[CallHost] engine never confirmed the call -> dropping it";
     clearPendingCall();
-    m_dialog->close();
+    m_dialog->close(); m_dialog->stopRinging();
     stopProbe(0);
     m_pending.clear();
     m_state = QLatin1String("idle");

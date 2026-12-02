@@ -60,13 +60,15 @@ HEADERS += \
     src/core/HubIntegration.hpp \
     src/core/voice/VoiceCallBridge.hpp \
     src/core/voice/VideoCallMedia.hpp \
-    src/core/voice/CallAlertDialog.hpp
+    src/core/voice/CallAlertDialog.hpp \
+    src/core/voice/RingtonePlayer.hpp
 
 SOURCES += \
     src/main.cpp \
     src/core/voice/VoiceCallBridge.cpp \
     src/core/voice/VideoCallMedia.cpp \
     src/core/voice/CallAlertDialog.cpp \
+    src/core/voice/RingtonePlayer.cpp \
     src/app/ApplicationUI.cpp \
     src/app/ApplicationUI_Share.cpp \
     src/app/ApplicationUI_Update.cpp \

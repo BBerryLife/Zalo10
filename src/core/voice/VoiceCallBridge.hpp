@@ -21,7 +21,7 @@ class QProcess;
 class ZaloService;
 class VideoCallMedia;
 class CallAlertDialog;
-namespace bb { namespace multimedia { class MediaPlayer; } }
+class RingtonePlayer;
 
 class VoiceCallBridge : public QObject
 {
@@ -35,6 +35,7 @@ class VoiceCallBridge : public QObject
     Q_PROPERTY(bool incoming     READ incoming  NOTIFY changed)
     Q_PROPERTY(bool connected    READ connected NOTIFY changed)
     Q_PROPERTY(bool muted        READ muted     NOTIFY changed)
+    Q_PROPERTY(bool speakerOn    READ speakerOn NOTIFY changed)
     Q_PROPERTY(bool available    READ available NOTIFY changed)
     Q_PROPERTY(QString duration  READ duration  NOTIFY durationChanged)
     // Video calls (VideoCallMedia): the current call carries video, the camera is sending, and the
@@ -45,6 +46,7 @@ class VoiceCallBridge : public QObject
     Q_PROPERTY(bool hasRemoteVideo READ hasRemoteVideo NOTIFY remoteFrameChanged)
     Q_PROPERTY(QVariant remoteFrame READ remoteFrame NOTIFY remoteFrameChanged)
     Q_PROPERTY(QVariant localFrame  READ localFrame  NOTIFY localFrameChanged)
+    Q_PROPERTY(bool previewMirror READ previewMirror NOTIFY cameraChanged)
 
 public:
     explicit VoiceCallBridge(ZaloService *service, QObject *parent = 0);
@@ -59,6 +61,7 @@ public:
     bool incoming() const { return m_state == "incoming"; }
     bool connected() const { return m_state == "connected"; }
     bool muted() const { return m_muted; }
+    bool speakerOn() const { return m_speaker; }
     bool available() const { return m_engineReady; }
     QString duration() const;
     bool video() const { return m_video; }
@@ -67,6 +70,7 @@ public:
     bool hasRemoteVideo() const;
     QVariant remoteFrame() const;
     QVariant localFrame() const;
+    bool previewMirror() const;
 
 public slots:
     Q_INVOKABLE void dial(const QString &peer, const QString &name);
@@ -76,6 +80,7 @@ public slots:
     Q_INVOKABLE void answer();
     Q_INVOKABLE void hangup();
     Q_INVOKABLE void setMuted(bool muted);
+    Q_INVOKABLE void setSpeaker(bool on);
     // The call sheet is open: the engine drops its popup once the app is also in front.
     Q_INVOKABLE void setForeground(bool foreground);
     Q_INVOKABLE void ensureRunning();
@@ -97,7 +102,6 @@ signals:
     void localFrameChanged();
 
 private slots:
-    void onRingbackStateChanged();
     void onLocalVideo(bool key, const QByteArray &h264);
     void onKeyframeNeeded();
     void connectEngine();
@@ -141,7 +145,7 @@ private:
     bool    m_suppressUi;        // that call ended before the engine caught up: ignore its states
     QTimer  m_provTimer;
     CallAlertDialog *m_dialog;   // system Accept/Decline prompt while the call screen is not in front
-    bb::multimedia::MediaPlayer *m_ringback;   // res_hub/ringback.wav while the other phone rings (outgoing call)
+    RingtonePlayer *m_ringback;   // res_hub/ringback.wav while the other phone rings (outgoing call)
     bool    m_ringbackWanted;
     void updateRingback();
     bool    m_attachOnly;        // connectEngine(): connect to a running engine, never start one
@@ -164,6 +168,7 @@ private:
     QString m_peerId;
     QString m_lastReason;
     bool    m_muted;
+    bool    m_speaker;   // loudspeaker in use (video calls start on it); the engine confirms
     bool    m_engineReady;
     bool    m_wasIncoming;
     bool    m_appVisible;     // app window is full screen (not minimized / screen off)

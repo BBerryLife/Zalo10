@@ -461,6 +461,7 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/core/stickers/StickerManager.cpp) \
         $$quote($$BASEDIR/src/core/voice/CallAlertDialog.cpp) \
         $$quote($$BASEDIR/src/core/voice/CallEngineHost.cpp) \
+        $$quote($$BASEDIR/src/core/voice/RingtonePlayer.cpp) \
         $$quote($$BASEDIR/src/core/voice/VideoCallMedia.cpp) \
         $$quote($$BASEDIR/src/core/voice/VoiceCallBridge.cpp) \
         $$quote($$BASEDIR/src/core/websocket/ZaloService_WebSocket_Dispatch.cpp) \
@@ -494,6 +495,7 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/core/stickers/StickerManager.hpp) \
         $$quote($$BASEDIR/src/core/voice/CallAlertDialog.hpp) \
         $$quote($$BASEDIR/src/core/voice/CallEngineHost.hpp) \
+        $$quote($$BASEDIR/src/core/voice/RingtonePlayer.hpp) \
         $$quote($$BASEDIR/src/core/voice/VideoCallMedia.hpp) \
         $$quote($$BASEDIR/src/core/voice/VoiceCallBridge.hpp) \
         $$quote($$BASEDIR/src/core/websocket/WebSocketCommon.hpp) \

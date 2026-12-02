@@ -8,6 +8,7 @@
 #include <QMutexLocker>
 #include <QElapsedTimer>
 #include <QStringList>
+#include <QDateTime>
 #include <QDebug>
 
 #include <dlfcn.h>
@@ -19,7 +20,9 @@ const int kRgbaCap     = 480 * 480 * 4; // decoder output is scaled to at most 4
 // Frames waiting per stream before the backlog is dropped. Remote video arrives in bursts (network
 // jitter, the engine's 12 ms send pacing), so give it room; the preview may just skip.
 const int kRemoteQueue  = 14;
-const int kPreviewQueue = 2;
+// The camera is read in batches of up to 4 frames, so a queue of 2 overflowed on every busy tick, and an overflow
+// makes the preview wait for the next key frame (a freeze). 8 absorbs the bursts.
+const int kPreviewQueue = 8;
 
 // Annex B: call fn(type, start, end) for each NAL unit (start = first byte after the start code).
 struct Nal { int type; int codeAt; int start; };
@@ -68,6 +71,7 @@ VideoCallMedia::VideoCallMedia(QObject *parent)
     , m_rxFrames(0), m_rxKeys(0), m_rxShown(0), m_rxErrors(0), m_localShown(0)
     , m_rxW(0), m_rxH(0), m_camW(0), m_camH(0)
     , m_loggedFirstCam(false), m_loggedFirstRx(false)
+    , m_previewMirror(false), m_camMode(1), m_lastStatMs(0), m_lastStatFrames(0)
 {
     m_poll.setInterval(30);
     connect(&m_poll, SIGNAL(timeout()), this, SLOT(pollCamera()));
@@ -125,7 +129,7 @@ bool VideoCallMedia::load(const QString &engineDir)
         // The engine (audio) and the UI also need CPU: the picture we watch at normal priority,
         // our own small preview only when nothing else wants the CPU.
         m_decoder->start(QThread::NormalPriority);
-        m_preview->start(QThread::LowestPriority);
+        m_preview->start(QThread::LowPriority);
     }
     m_loaded = (m_decoder != 0);
     qDebug() << "[Video] libraries loaded: decoder=" << (m_decoder != 0)
@@ -223,8 +227,25 @@ bool VideoCallMedia::startCamera(bool front)
 {
     if (m_cam) return true;
     if (!m_camOpen || !m_camRead || !m_camClose) return false;
+    // Tuning files (same place as the audio ones): the third argument of q10_camera_open is not documented, so it can
+    // be changed here to find out what it does (e.g. whether 0 sends the picture the right way round); the preview
+    // can be flipped. Missing/invalid files = the old behaviour.
+    m_camMode = 1;
+    m_previewMirror = false;
+    {
+        QFile f(QString::fromLatin1("/accounts/1000/shared/documents/zalo10/camera_mode.txt"));
+        if (f.open(QIODevice::ReadOnly)) { bool ok = false; const int v = QString::fromLatin1(f.readAll()).trimmed().toInt(&ok); if (ok) m_camMode = v; }
+        QFile g(QString::fromLatin1("/accounts/1000/shared/documents/zalo10/preview_mirror.txt"));
+        if (g.open(QIODevice::ReadOnly)) m_previewMirror = (QString::fromLatin1(g.readAll()).trimmed().toLower() == QLatin1String("on"));
+    }
     void *cam = 0;
-    int rc = m_camOpen(&cam, front ? 1 : 0, 1);
+    int rc = m_camOpen(&cam, front ? 1 : 0, m_camMode);
+    if ((rc != 0 || !cam) && m_camMode != 1) {
+        qDebug() << "[Video] camera open with mode" << m_camMode << "failed rc=" << rc << "-> mode 1";
+        if (cam) { m_camClose(cam); cam = 0; }
+        m_camMode = 1;
+        rc = m_camOpen(&cam, front ? 1 : 0, 1);
+    }
     if (rc != 0 || !cam) {
         m_camErrors++;
         qDebug() << "[Video] camera open failed rc=" << rc << "stage=" << (m_camStage ? m_camStage() : -1)
@@ -236,7 +257,10 @@ bool VideoCallMedia::startCamera(bool front)
     m_front = front;
     m_camW = m_camWidth ? m_camWidth(cam) : 0;
     m_camH = m_camHeight ? m_camHeight(cam) : 0;
-    qDebug() << "[Video] camera on, front=" << front << "size=" << m_camW << "x" << m_camH;
+    qDebug() << "[Video] camera on, front=" << front << "size=" << m_camW << "x" << m_camH
+             << "open mode=" << m_camMode << "preview mirror=" << m_previewMirror;
+    m_lastStatMs = QDateTime::currentMSecsSinceEpoch();
+    m_lastStatFrames = m_camFrames;
     m_paramSets.clear();
     if (m_readBuf.size() != kReadCap) m_readBuf.resize(kReadCap);
     m_poll.start();
@@ -290,6 +314,18 @@ QByteArray VideoCallMedia::withParameterSets(const QByteArray &frame, bool *key)
 void VideoCallMedia::pollCamera()
 {
     if (!m_cam) return;
+    {   // every 5 s: how many frames the camera delivers and how the two decoders cope (log only)
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (m_lastStatMs && now - m_lastStatMs >= 5000) {
+            const double secs = (now - m_lastStatMs) / 1000.0;
+            qDebug() << "[Video] 5s: camera" << QString::number((m_camFrames - m_lastStatFrames) / secs, 'f', 1) << "fps,"
+                     << (m_camBytes / 1024) << "KB so far, keys" << m_camKeys
+                     << "| preview[" << (m_preview ? m_preview->counters() : QString()) << "]"
+                     << "| remote[" << (m_decoder ? m_decoder->counters() : QString()) << "]";
+            m_lastStatMs = now;
+            m_lastStatFrames = m_camFrames;
+        }
+    }
     for (int n = 0; n < 4; ++n) {                 // the library queues up to 4 frames
         long long ts = 0;
         int key = 0;
