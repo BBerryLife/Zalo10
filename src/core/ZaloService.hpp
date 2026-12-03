@@ -73,6 +73,12 @@ public:
     Q_INVOKABLE void fetchInvites();
     Q_INVOKABLE void acceptFriendRequest(const QString &friendId);
     Q_INVOKABLE void rejectFriendRequest(const QString &friendId);
+    // Add Contact sheet (zca-js findUser / getFriendRequestStatus / sendFriendRequest / undoFriendRequest).
+    // Answers: addContactFound, friendStatusReady, friendRequestSent, friendRequestUndone.
+    Q_INVOKABLE void findUserByPhone(const QString &phoneNumber);
+    Q_INVOKABLE void fetchFriendRequestStatus(const QString &userId);
+    Q_INVOKABLE void sendFriendRequest(const QString &userId, const QString &message);
+    Q_INVOKABLE void undoFriendRequest(const QString &userId);
     Q_INVOKABLE void fetchGroupDetails(const QStringList &groupIds);
     Q_INVOKABLE void fetchGroupBoard(const QString &groupId, int page, int count);
     // Group info page (zca-js getGroupInfo / getGroupMembersInfo / getGroupLinkDetail). Answers on
@@ -308,6 +314,14 @@ signals:
                              bool isSelf, int topicType, const QString &topicId, const QString &title);
     void forwardMessageDone(bool success, int successCount, int failCount, const QString &error);
     void friendRequestResponded(const QString &friendId, bool accepted, bool success);
+    // phone = the text that was searched. user (when found): uid, name, zaloName, avatar, cover, status,
+    // gender (0 male / 1 female), sdob, globalId. code: Zalo error code (216 = no such account), 0 = ok.
+    void addContactFound(const QString &phone, bool found, const QVariantMap &user, int code, const QString &error);
+    // is_friend / is_requested (we already sent one) / is_requesting (they sent one to us)
+    void friendStatusReady(const QString &userId, bool ok, bool isFriend, bool isRequested, bool isRequesting);
+    // code 225 = already friends, 215 = blocked / not allowed, 222 = they had asked first (counts as accepted)
+    void friendRequestSent(const QString &userId, bool ok, int code, const QString &error);
+    void friendRequestUndone(const QString &userId, bool ok, const QString &error);
     void messagesReady(const QString &threadId, const QVariantList &messages);
     void groupCloudOlderDone(const QString &threadId, int saved, bool hasMore);
     void messageSent(bool success, const QString &threadId);
@@ -414,6 +428,7 @@ private slots:
     void onForwardMessageDone();
     void onAcceptFriendDone();
     void onRejectFriendDone();
+    void onAddContactReplyDone();
     void onGroupDetailsDone();
     void onGroupInfoDone();
     void onGroupMembersDone();

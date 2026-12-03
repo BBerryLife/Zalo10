@@ -1,7 +1,8 @@
 1
-380
+381
 AboutSheet.qml
 ActiveFrameCover.qml
+AddContactSheet.qml
 AttachPickerSheet.qml
 board/BoardListItem.qml
 board/BoardTitleBar.qml

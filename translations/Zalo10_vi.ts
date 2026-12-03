@@ -2425,4 +2425,115 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
         <translation>Rời</translation>
     </message>
 </context>
+<context>
+    <name>AddContactSheet</name>
+    <message>
+        <source>Add Contact</source>
+        <translation>Thêm liên hệ</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Enter the phone number of the person you want to add.</source>
+        <translation>Nhập số điện thoại của người bạn muốn thêm.</translation>
+    </message>
+    <message>
+        <source>Phone number</source>
+        <translation>Số điện thoại</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Tìm</translation>
+    </message>
+    <message>
+        <source>Searching...</source>
+        <translation>Đang tìm...</translation>
+    </message>
+    <message>
+        <source>Zalo did not answer. Check your connection and try again.</source>
+        <translation>Zalo không phản hồi. Hãy kiểm tra kết nối và thử lại.</translation>
+    </message>
+    <message>
+        <source>No Zalo account was found for this phone number, or its owner does not allow being found by phone.</source>
+        <translation>Không tìm thấy tài khoản Zalo nào với số điện thoại này, hoặc chủ tài khoản không cho phép tìm bằng số điện thoại.</translation>
+    </message>
+    <message>
+        <source>Could not look up this number. Try again later.</source>
+        <translation>Không thể tra cứu số này. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <source>Male</source>
+        <translation>Nam</translation>
+    </message>
+    <message>
+        <source>Female</source>
+        <translation>Nữ</translation>
+    </message>
+    <message>
+        <source>Accept Friend Request</source>
+        <translation>Chấp nhận lời mời kết bạn</translation>
+    </message>
+    <message>
+        <source>Cancel Friend Request</source>
+        <translation>Hủy lời mời kết bạn</translation>
+    </message>
+    <message>
+        <source>Send Friend Request</source>
+        <translation>Gửi lời mời kết bạn</translation>
+    </message>
+    <message>
+        <source>Friend request sent.</source>
+        <translation>Đã gửi lời mời kết bạn.</translation>
+    </message>
+    <message>
+        <source>You are already friends.</source>
+        <translation>Hai bạn đã là bạn bè.</translation>
+    </message>
+    <message>
+        <source>You are now friends.</source>
+        <translation>Hai bạn đã trở thành bạn bè.</translation>
+    </message>
+    <message>
+        <source>Zalo does not allow you to send a friend request to this person.</source>
+        <translation>Zalo không cho phép bạn gửi lời mời kết bạn cho người này.</translation>
+    </message>
+    <message>
+        <source>Could not send the friend request.</source>
+        <translation>Không thể gửi lời mời kết bạn.</translation>
+    </message>
+    <message>
+        <source>Friend request cancelled.</source>
+        <translation>Đã hủy lời mời kết bạn.</translation>
+    </message>
+    <message>
+        <source>Could not cancel the friend request.</source>
+        <translation>Không thể hủy lời mời kết bạn.</translation>
+    </message>
+    <message>
+        <source>Could not accept the friend request.</source>
+        <translation>Không thể chấp nhận lời mời kết bạn.</translation>
+    </message>
+    <message>
+        <source>This is your own account.</source>
+        <translation>Đây là tài khoản của bạn.</translation>
+    </message>
+    <message>
+        <source>Already in your contacts.</source>
+        <translation>Đã có trong danh bạ của bạn.</translation>
+    </message>
+    <message>
+        <source>Hi, I'd like to add you on Zalo.</source>
+        <translation>Xin chào, mình muốn kết bạn với bạn trên Zalo.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Tin nhắn</translation>
+    </message>
+    <message>
+        <source>Send Message</source>
+        <translation>Nhắn tin</translation>
+    </message>
+</context>
 </TS>

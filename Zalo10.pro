@@ -140,6 +140,7 @@ OTHER_FILES += \
     assets/sticker/StickerShopPage.qml \
     assets/emoji/EmojiData.js \
     assets/ContactsTab.qml \
+    assets/AddContactSheet.qml \
     assets/LoginView.qml \
     assets/ProfileView.qml \
     assets/SettingsSheet.qml \

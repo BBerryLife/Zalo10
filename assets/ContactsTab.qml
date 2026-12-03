@@ -42,6 +42,32 @@ NavigationPane {
         if (AvatarHub.pending("contacts") && !contactsAvatarTimer.running) contactsAvatarTimer.start();
     }
 
+    // Reloads the friend list from the server (Refresh action; also after a friend request is accepted).
+    function refreshFriends() {
+        contactsNav.resetPending();
+        contactsPage.populated = false;
+        contactModel.clear();
+        AvatarHub.invalidate("contacts");
+        zService.fetchFriends();
+        contactsLoading.visible = true;
+    }
+
+    // A person picked in the Add Contact sheet: open a chat with her (a profile page sits under it
+    // when the chat header is tapped, like the Chats tab does).
+    function openChatWith(threadId, name, avatar, localAvatar) {
+        addContactSheet.close();
+        var page = contactsChatDef.createObject();
+        if (!page) return;
+        page.threadId   = threadId;
+        page.threadName = name;
+        page.isGroup    = false;
+        page.avatarUrl  = (localAvatar && localAvatar.length > 0) ? localAvatar : avatar;
+        page.selfName   = contactsNav.selfName;
+        page.startChat();
+        addContactChatConn.target = page;
+        contactsNav.push(page);
+    }
+
     function resetPending() {
         contactAppendTimer.stop();
         AvatarHub.reset("contacts");
@@ -127,6 +153,8 @@ NavigationPane {
             onProfileClicked: contactsNav.myProfileRequested()
             addIcon: "asset:///images/ContactsTab/ic_add_contact.png"
             addDialogTitle: "Add Contact"
+            addHandled: true
+            onAddClicked: addContactSheet.openSheet()
         }
 
         shortcuts: [
@@ -147,12 +175,7 @@ NavigationPane {
                     if (contactsNav.refreshCooldown) return;
                     contactsNav.refreshCooldown = true;
                     refreshCooldownTimer.restart();
-                    contactsNav.resetPending()
-                    contactsPage.populated = false
-                    contactModel.clear()
-                    AvatarHub.invalidate("contacts")
-                    zService.fetchFriends()
-                    contactsLoading.visible = true
+                    contactsNav.refreshFriends();
                 }
             }
         ]
@@ -318,6 +341,37 @@ NavigationPane {
             ComponentDefinition {
                 id: contactsProfileDef
                 source: "asset:///ProfileView.qml"
+            },
+            ComponentDefinition {
+                id: contactsChatDef
+                source: "asset:///ChatView.qml"
+            },
+            AddContactSheet {
+                id: addContactSheet
+                isDark: contactsNav.isDark
+                onChatRequested: contactsNav.openChatWith(threadId, name, avatar, localAvatar)
+                onFriendsChanged: { if (!contactsNav.refreshCooldown) contactsNav.refreshFriends(); }
+            },
+            Connections {
+                // The chat opened from the Add Contact sheet: tapping its header shows that person's profile.
+                id: addContactChatConn
+                target: null
+                onProfileRequestedChanged: {
+                    var cp = addContactChatConn.target;
+                    if (!cp || !cp.profileRequested) return;
+                    cp.profileRequested = false;
+                    var pp = contactsProfileDef.createObject();
+                    if (!pp) return;
+                    var av = cp.avatarUrl || "";
+                    pp.fromChat       = true;
+                    pp.contactId      = cp.threadId;
+                    pp.contactName    = cp.threadName;
+                    if (av.indexOf("http") === 0) pp.avatarUrl = av;
+                    else if (av.indexOf("asset:") !== 0) pp.avatarPath = av;
+                    pp.selfName       = contactsNav.selfName;
+                    pp.navigationPane = contactsNav;
+                    contactsNav.push(pp);
+                }
             },
             Timer {
                 id: contactAppendTimer

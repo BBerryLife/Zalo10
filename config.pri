@@ -38,6 +38,7 @@ config_pri_assets {
     OTHER_FILES += \
         $$quote($$BASEDIR/assets/AboutSheet.qml) \
         $$quote($$BASEDIR/assets/ActiveFrameCover.qml) \
+        $$quote($$BASEDIR/assets/AddContactSheet.qml) \
         $$quote($$BASEDIR/assets/AttachPickerSheet.qml) \
         $$quote($$BASEDIR/assets/CallScreen.qml) \
         $$quote($$BASEDIR/assets/CaptureDot.qml) \
