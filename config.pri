@@ -330,6 +330,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatsTab/edit.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_ select_more.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_chat_multiperson.png) \
+        $$quote($$BASEDIR/assets/images/ChatsTab/ic_cloud.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_cloud_sync.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_delete.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_mark_opened.png) \

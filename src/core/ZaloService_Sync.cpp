@@ -49,7 +49,18 @@ void ZaloService::onPinConversationsDone()
 
     QVariantMap root = jsonToMap(raw);
     if (root["error_code"].toInt() != 0) {
-        qWarning() << "[Sync] fetchPinConversations:" << root["error_message"].toString();
+        const QString em = root["error_message"].toString();
+        qWarning() << "[Sync] fetchPinConversations:" << em;
+        // "zpw_sek missing or incorrect": the session key is dead. Zalo allows one web session per account, so
+        // scanning the QR on another device kills this one's key; every request then fails and the WebSocket is
+        // closed by the server right after each upgrade. Treat it like ec=600 so the reconnect loop stops
+        // (the service goes idle, the app asks for the QR again) instead of retrying forever.
+        if (em.contains("zpw_sek") && m_loggedIn) {
+            qWarning() << "[Sync] session key rejected (account signed in on another device?), emitting sessionExpired";
+            m_loggedIn = false;
+            emit loggedInChanged();
+            emit sessionExpired();
+        }
         return;
     }
 

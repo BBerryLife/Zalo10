@@ -1,5 +1,5 @@
 1
-381
+382
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -69,6 +69,7 @@ images/ChatsTab/desktop.ini
 images/ChatsTab/edit.png
 images/ChatsTab/ic_ select_more.png
 images/ChatsTab/ic_chat_multiperson.png
+images/ChatsTab/ic_cloud.png
 images/ChatsTab/ic_cloud_sync.png
 images/ChatsTab/ic_delete.png
 images/ChatsTab/ic_mark_opened.png
