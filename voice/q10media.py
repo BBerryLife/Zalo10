@@ -398,7 +398,9 @@ class Audio:
             self.lib.q10_audio_open_type.restype=C.c_int
             self.audio_type=4 if video else 0
             result=-1
-            if capture and not video:
+            if capture:
+                # Video calls use this clean path too (it used to be voice-only): through audio_manager (type 4) the mic
+                # had the ~10 ms holes below, which turned "Xin chao" into "Xin cha ao o" on video calls.
                 # Z12: the microphone opened through audio_manager is gated by the phone's voice processing
                 # (~10 ms holes every ~20 ms, mic test 24/11). Open the hardware capture device directly instead.
                 # Device name from Documents/zalo10/mic_device.txt (default pcmC0D0c; "off" = old way).

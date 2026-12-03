@@ -125,6 +125,13 @@ private:
     void *m_udsHandle;
     bool  m_ready;
     bool  m_initAttempted;
+    // A failed init() is retried (throttled) instead of being final: the headless service starts at boot, when UDS
+    // may not be up yet, and then runs for weeks. m_initFailures counts consecutive account failures (the account is
+    // only deleted and re-created after several, see init()); m_retrying guards the one re-post after a reconnect.
+    qint64 m_lastInitAttemptMs;
+    int    m_initFailures;
+    bool   m_retrying;
+    void dropConnection();   // closes the UDS handle so the next init() starts clean
 
     // threadId -> unread_count shown on the item, so upsertThreadItem() accumulates instead of
     // resetting to 1.

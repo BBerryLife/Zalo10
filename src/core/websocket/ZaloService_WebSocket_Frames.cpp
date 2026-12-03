@@ -148,6 +148,12 @@ bool ZaloService::parseWsHandshakeResponse(const QByteArray &data, int &headerEn
 void ZaloService::handleWsFrame(int opcode, const QByteArray &payload)
 {
     if (opcode == 0x8) {
+        // Close frame: first two bytes = status code. 3000 means Zalo opened another connection for the same account
+        // elsewhere (a second phone, Zalo Web) and closed this one; two devices on one account then take the socket
+        // from each other at every reconnect.
+        const int closeCode = payload.size() >= 2 ? (((quint8)payload[0] << 8) | (quint8)payload[1]) : 0;
+        qWarning() << "[WS] closed by server, code=" << closeCode
+                   << "reason=" << QString::fromLatin1(payload.mid(2, 80).constData(), qMin(80, qMax(0, payload.size() - 2)));
         onWsDisconnected();
         return;
     }

@@ -125,7 +125,8 @@ const char *HubIntegration::iconFor(const QString &threadId, bool unread, int ou
 }
 
 HubIntegration::HubIntegration(QObject *parent)
-    : QObject(parent), m_feedsReady(false), m_accountUnread(false), m_disabled(false), m_udsHandle(0), m_ready(false), m_initAttempted(false)
+    : QObject(parent), m_feedsReady(false), m_accountUnread(false), m_disabled(false), m_udsHandle(0), m_ready(false), m_initAttempted(false),
+      m_lastInitAttemptMs(0), m_initFailures(0), m_retrying(false)
 {
 }
 
@@ -169,6 +170,18 @@ QUrl HubIntegration::hubIconUrl()
     return QUrl::fromLocalFile(publicAssetPath() + QLatin1String(HUB_ICON_FILE));
 }
 
+void HubIntegration::dropConnection()
+{
+    if (m_udsHandle) {
+        uds_context_t h = static_cast<uds_context_t>(m_udsHandle);
+        uds_close(&h);
+        m_udsHandle = 0;
+    }
+    m_ready = false;
+    m_feedsReady = false;
+    m_accountUnread = false;   // init() pushes the normal account icon again
+}
+
 // Always remove-before-add on startup. Tried and dropped: (a) caching assetPath in a file under
 // homePath to detect changes (useless: each build variant, testDev/testRel, has its own sandbox);
 // (b) update-first without removing (did not fix single-tap and the blank icon came back).
@@ -179,8 +192,13 @@ bool HubIntegration::init()
 {
     if (m_disabled) return false;
     if (m_ready) return true;
-    if (m_initAttempted) return false;
+    // Used to be one-shot: a single failure (UDS not up yet right after boot, Hub restarted) left this process
+    // without a Hub until the next reboot. Retry, at most every 15 s.
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (m_initAttempted && nowMs - m_lastInitAttemptMs < 15000) return false;
     m_initAttempted = true;
+    m_lastInitAttemptMs = nowMs;
+    dropConnection();   // a handle left over from a failed attempt
 
     uds_context_t handle = 0;
     int rc = uds_init(&handle, false );
@@ -230,32 +248,45 @@ bool HubIntegration::init()
     // so IM is kept.
     uds_account_data_set_type(account, UDS_ACCOUNT_TYPE_IM);
 
-    // Update the existing account instead of deleting and re-adding it on every start: a re-created account
-    // lost its alert settings, so the Hub alert fell back to the system tone ("essential") although the app's
-    // notification settings still showed "present". Only when there is no account to update is it added.
+    // Update the existing account; never delete it just because the update failed. Deleting wipes the alert settings
+    // (tone) and every item, which is what made the Hub alert fall back to the system tone ("essential") although the
+    // app's notification settings said "present". The headless service runs this at boot too, so a transient UDS
+    // failure there used to re-create the account on every boot. Order: update -> add -> (only after repeated
+    // failures) remove + add.
+    bool accountCreated = false;
     rc = uds_account_updated(m_udsHandle, account);
     qDebug() << "[Hub] account update rc=" << rc;
     if (rc != UDS_SUCCESS) {
+        rc = uds_account_added(m_udsHandle, account);
+        qDebug() << "[Hub] account add rc=" << rc;
+        if (rc == UDS_SUCCESS) accountCreated = true;
+    }
+    if (rc != UDS_SUCCESS && ++m_initFailures >= 3) {
         int removeRc = uds_account_removed(m_udsHandle, ACCOUNT_ID);
         rc = uds_account_added(m_udsHandle, account);
-        qDebug() << "[Hub] account re-created, remove rc=" << removeRc;
+        qDebug() << "[Hub] account re-created after" << m_initFailures << "failures, remove rc=" << removeRc << "add rc=" << rc;
+        if (rc == UDS_SUCCESS) accountCreated = true;
     }
     uds_account_data_destroy(account);
-    qDebug() << "[Hub] account add rc=" << rc << "id=" << ACCOUNT_ID;
 
     if (rc != UDS_SUCCESS) {
-        qWarning() << "[Hub] account add failed, rc=" << rc;
+        qWarning() << "[Hub] account setup failed, rc=" << rc << "(will retry)";
+        dropConnection();
         return false;
     }
+    m_initFailures = 0;
 
     qDebug() << "[Hub] account registered";
     m_ready = true;
 
-    // The account was just re-created, so Hub has no items any more: drop the saved item state too, or a stale
-    // "unread" would keep the account icon on its unread variant.
-    {
+    // Only a newly created account starts without items: drop the saved item state then, or a stale "unread" would keep
+    // the account icon on its unread variant. After a plain update the Hub items still exist, so their saved state
+    // (shared with the other process) must stay.
+    if (accountCreated) {
         QSettings stale("BerryLife", "Zalo10");
         stale.remove("hubItems");
+    } else if (anyUnread()) {
+        setAccountUnread(true);   // init() just pushed the normal icon; unread items from an earlier run still exist
     }
 
     // uds_category_added() must run after account_added() and before any uds_item_added() that
@@ -366,9 +397,11 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query
     // API to check whether the item exists from an earlier one.
     int rc = uds_item_updated(m_udsHandle, item);
+    const int updateRc = rc;
     if (rc != UDS_SUCCESS) {
         rc = uds_item_added(m_udsHandle, item);
     }
+    qDebug() << "[Hub] notify thread=" << threadId << "unread=" << unread << "update rc=" << updateRc << "final rc=" << rc;
     if (rc == UDS_SUCCESS) {
         m_knownThreadIds.insert(threadId);
         // Keep the full state sent: uds_item_updated() replaces the whole record, so markThreadRead()
@@ -389,6 +422,15 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     if (rc != UDS_SUCCESS) {
         qWarning() << "[Hub] upsertThreadItem failed for thread" << threadId
                   << "isGroup=" << isGroup << "rc=" << rc;
+        // The UDS connection can be dead (Hub restarted while this long-lived process kept running): reconnect and
+        // post once more, otherwise every later alert of this process is lost silently.
+        if (!m_retrying) {
+            m_retrying = true;
+            dropConnection();
+            m_initAttempted = false;
+            upsertThreadItemN(threadId, isGroup, title, preview, timestampMs, addUnread);
+            m_retrying = false;
+        }
     }
 }
 
