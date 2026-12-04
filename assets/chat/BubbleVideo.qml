@@ -11,10 +11,8 @@ Container {
     layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
     maxWidth: rowRoot.bubbleMaxW
 
-    // Use plain functions with ListItemData.content passed explicitly, not IIFE bindings
-    // ((function(){...})()): the dependency on ListItemData.content inside the closure wasn't always
-    // tracked, so a bubble created just as the message arrived could keep stale content (garbled
-    // filename/href).
+    // Plain functions with ListItemData.content passed explicitly, not IIFE bindings: the dependency inside the
+    // closure is not always tracked, so a bubble created as the message arrives could keep stale content.
     function extractJsonStringField(content, key) {
         var c = content || "";
         if (c.length === 0 || c.charCodeAt(0) !== 123) return "";

@@ -33,12 +33,10 @@ inline QString pendingCallPath() { return QDir::homePath() + "/zalo10_pending_ca
 // Local socket the service listens on; the UI writes "open_ui" to it when an incoming call needs the app in front.
 inline QString cmdSocketPath() { return QDir::homePath() + "/zalo10_svc.sock"; }
 
-// Tell the headless service something over its local command socket (the app's own invoke to the service is refused
-// with NoTarget on this device). Fire and forget; false if the service is not listening.
+// Sends a command to the headless service over its local socket; false if it is not listening.
 //   "open_ui"   bring the app to the front for a call
-//   "ui_closed" the app is quitting: take the WebSocket now instead of at the next poll (a call that rings
-//               meanwhile is lost, and the gap was several seconds)
-//   "ui_opened" the app is starting: let go of the WebSocket now
+//   "ui_closed" the app is quitting: take the WebSocket now
+//   "ui_opened" the app is starting: let go of the WebSocket
 inline bool notifyService(const char *cmd)
 {
     QLocalSocket sock;

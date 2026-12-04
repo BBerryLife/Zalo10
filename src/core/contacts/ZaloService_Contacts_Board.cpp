@@ -1,9 +1,7 @@
 #include "core/contacts/ContactsCommon.hpp"
 
-// Group board = pinned message + note + poll in one list (BoardType: Note=1, PinnedMessage=2,
-// Poll=3). board_type=0 fetches everything; the sheet's tabs filter client-side.
-// zpw_service_map_v3 has separate "group_poll" and "group_board" hosts: boards use group_board
-// (using the poll host returned 404 on every fetch); poll actions use the plain group service.
+// Group board = pinned message + note + poll (BoardType: Note=1, PinnedMessage=2, Poll=3); board_type=0
+// fetches all and the sheet filters client-side. Boards use the "group_board" host, poll actions the group service.
 void ZaloService::fetchGroupBoard(const QString &groupId, int page, int count)
 {
     // Always answer: returning silently here left the Group Board spinner running forever.
@@ -190,9 +188,8 @@ void ZaloService::onPinGroupMessageDone()
     QNetworkReply::NetworkError netErr = reply->error();
     reply->deleteLater();
 
-    // Non-2xx HTTP or network errors never reached the API logic: jsonToMap() on an HTML error page
-    // returns an empty map, so error_code silently defaulted to 0 and a 404 was reported as
-    // success. Guard explicitly.
+    // Non-2xx HTTP and network errors must be checked explicitly: jsonToMap() on an HTML error page returns an
+    // empty map, so error_code would default to 0 and a 404 would count as success.
     if (netErr != QNetworkReply::NoError || (httpStatus != 0 && (httpStatus < 200 || httpStatus >= 300))) {
         qWarning() << "[Contacts] pinGroupMessage HTTP failure, status:" << httpStatus << "netErr:" << netErr;
         emit pinMessageDone(false, QString("HTTP %1").arg(httpStatus));

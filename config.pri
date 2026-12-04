@@ -45,6 +45,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/CaptureTextBox.qml) \
         $$quote($$BASEDIR/assets/ChangelogPage.qml) \
         $$quote($$BASEDIR/assets/ChatView.qml) \
+        $$quote($$BASEDIR/assets/ChatsLogic.qml) \
         $$quote($$BASEDIR/assets/ChatsTab.qml) \
         $$quote($$BASEDIR/assets/ConfirmDialog.qml) \
         $$quote($$BASEDIR/assets/ContactsTab.qml) \
@@ -56,7 +57,9 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/ForwardPickerSheet.qml) \
         $$quote($$BASEDIR/assets/GroupBoardSheet.qml) \
         $$quote($$BASEDIR/assets/GroupInfoPage.qml) \
+        $$quote($$BASEDIR/assets/GroupInviteLogic.qml) \
         $$quote($$BASEDIR/assets/GroupInviteSheet.qml) \
+        $$quote($$BASEDIR/assets/GroupsLogic.qml) \
         $$quote($$BASEDIR/assets/GroupsTab.qml) \
         $$quote($$BASEDIR/assets/HubChatSheet.qml) \
         $$quote($$BASEDIR/assets/HubReplyCard.qml) \
@@ -91,14 +94,23 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/BubbleSticker.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleVideo.qml) \
         $$quote($$BASEDIR/assets/chat/ChatAttachPreviewBar.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBoardConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItem.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItemPhoto.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItemText.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatCaptureConnections.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatHistory.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatImagePicker.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatMediaConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatMessageFlowConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatQuickMessageBar.qml) \
         $$quote($$BASEDIR/assets/chat/ChatReplyPreviewBar.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatSearch.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatSending.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatSession.qml) \
         $$quote($$BASEDIR/assets/chat/ChatThreadEventConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatTitleBar.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatVideoPicker.qml) \
         $$quote($$BASEDIR/assets/chat/PollCard.qml) \
         $$quote($$BASEDIR/assets/chat/RowReactions.qml) \
         $$quote($$BASEDIR/assets/emoji/EmojiData.js) \
@@ -398,6 +410,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/lists/GroupsTitleBar.qml) \
         $$quote($$BASEDIR/assets/lists/ProfileTitleBar.qml) \
         $$quote($$BASEDIR/assets/lists/avatarhub.js) \
+        $$quote($$BASEDIR/assets/lists/chatformat.js) \
         $$quote($$BASEDIR/assets/main.qml) \
         $$quote($$BASEDIR/assets/settings/AccountPage.qml) \
         $$quote($$BASEDIR/assets/settings/AppearancePage.qml) \
@@ -423,9 +436,11 @@ config_pri_assets {
 config_pri_source_group1 {
     SOURCES += \
         $$quote($$BASEDIR/src/app/ApplicationUI.cpp) \
+        $$quote($$BASEDIR/src/app/ApplicationUI_Settings.cpp) \
         $$quote($$BASEDIR/src/app/ApplicationUI_Share.cpp) \
         $$quote($$BASEDIR/src/app/ApplicationUI_Update.cpp) \
         $$quote($$BASEDIR/src/core/HubIntegration.cpp) \
+        $$quote($$BASEDIR/src/core/HubIntegration_Init.cpp) \
         $$quote($$BASEDIR/src/core/PhoneSyncCore.cpp) \
         $$quote($$BASEDIR/src/core/ZaloService.cpp) \
         $$quote($$BASEDIR/src/core/ZaloService_ContactPicker.cpp) \
@@ -435,24 +450,33 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/core/auth/ZaloService_Auth_QRFinish.cpp) \
         $$quote($$BASEDIR/src/core/auth/ZaloService_Auth_QRSteps.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Actions.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_AddContact.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Board.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Conversations.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Feeds.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_FeedsDiff.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_FeedsStore.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Friends.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_GroupInfo.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Groups.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Media.cpp) \
+        $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Members.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Polls.cpp) \
         $$quote($$BASEDIR/src/core/contacts/ZaloService_Contacts_Profile.cpp) \
         $$quote($$BASEDIR/src/core/db/ZaloService_Db_Messages.cpp) \
         $$quote($$BASEDIR/src/core/db/ZaloService_Db_Store.cpp) \
+        $$quote($$BASEDIR/src/core/db/ZaloService_Db_Threads.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Actions.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Download.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Fetch.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_FileVideo.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Gif.cpp) \
+        $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Hub.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Notify.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Photo.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_PhotoFetch.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Send.cpp) \
+        $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_Unread.cpp) \
         $$quote($$BASEDIR/src/core/messages/ZaloService_Messages_ZaloSticker.cpp) \
         $$quote($$BASEDIR/src/core/network/ZaloService_Network_Download.cpp) \
         $$quote($$BASEDIR/src/core/network/ZaloService_Network_Request.cpp) \
@@ -461,11 +485,16 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/core/phonesync/ZaloService_PhoneSync_Match.cpp) \
         $$quote($$BASEDIR/src/core/phonesync/ZaloService_PhoneSync_Tick.cpp) \
         $$quote($$BASEDIR/src/core/stickers/StickerManager.cpp) \
+        $$quote($$BASEDIR/src/core/stickers/StickerManager_Catalog.cpp) \
         $$quote($$BASEDIR/src/core/voice/CallAlertDialog.cpp) \
         $$quote($$BASEDIR/src/core/voice/CallEngineHost.cpp) \
+        $$quote($$BASEDIR/src/core/voice/CallEngineHost_Engine.cpp) \
+        $$quote($$BASEDIR/src/core/voice/CallEngineHost_Probe.cpp) \
         $$quote($$BASEDIR/src/core/voice/RingtonePlayer.cpp) \
         $$quote($$BASEDIR/src/core/voice/VideoCallMedia.cpp) \
         $$quote($$BASEDIR/src/core/voice/VoiceCallBridge.cpp) \
+        $$quote($$BASEDIR/src/core/voice/VoiceCallBridge_Engine.cpp) \
+        $$quote($$BASEDIR/src/core/voice/VoiceCallBridge_Video.cpp) \
         $$quote($$BASEDIR/src/core/websocket/ZaloService_WebSocket_Dispatch.cpp) \
         $$quote($$BASEDIR/src/core/websocket/ZaloService_WebSocket_Events.cpp) \
         $$quote($$BASEDIR/src/core/websocket/ZaloService_WebSocket_Frames.cpp) \
@@ -483,6 +512,7 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/app/ApplicationUICommon.hpp) \
         $$quote($$BASEDIR/src/applicationui.hpp) \
         $$quote($$BASEDIR/src/core/HubIntegration.hpp) \
+        $$quote($$BASEDIR/src/core/HubIntegrationInternal.hpp) \
         $$quote($$BASEDIR/src/core/MediaCache.hpp) \
         $$quote($$BASEDIR/src/core/PhoneSyncCore.hpp) \
         $$quote($$BASEDIR/src/core/ServiceHandoff.hpp) \
@@ -490,16 +520,20 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/core/ZaloService.hpp) \
         $$quote($$BASEDIR/src/core/auth/AuthCommon.hpp) \
         $$quote($$BASEDIR/src/core/contacts/ContactsCommon.hpp) \
+        $$quote($$BASEDIR/src/core/contacts/FeedsCommon.hpp) \
         $$quote($$BASEDIR/src/core/db/DbCommon.hpp) \
         $$quote($$BASEDIR/src/core/messages/MessagesCommon.hpp) \
         $$quote($$BASEDIR/src/core/network/NetworkCommon.hpp) \
         $$quote($$BASEDIR/src/core/phonesync/PhoneSyncCommon.hpp) \
         $$quote($$BASEDIR/src/core/stickers/StickerManager.hpp) \
+        $$quote($$BASEDIR/src/core/stickers/StickerManagerInternal.hpp) \
         $$quote($$BASEDIR/src/core/voice/CallAlertDialog.hpp) \
         $$quote($$BASEDIR/src/core/voice/CallEngineHost.hpp) \
+        $$quote($$BASEDIR/src/core/voice/CallEngineHostInternal.hpp) \
         $$quote($$BASEDIR/src/core/voice/RingtonePlayer.hpp) \
         $$quote($$BASEDIR/src/core/voice/VideoCallMedia.hpp) \
         $$quote($$BASEDIR/src/core/voice/VoiceCallBridge.hpp) \
+        $$quote($$BASEDIR/src/core/voice/VoiceCallBridgeInternal.hpp) \
         $$quote($$BASEDIR/src/core/websocket/WebSocketCommon.hpp) \
         $$quote($$BASEDIR/src/third_party/prebuilt/device/openssl/include/openssl/aes.h) \
         $$quote($$BASEDIR/src/third_party/prebuilt/device/openssl/include/openssl/asn1.h) \

@@ -26,9 +26,8 @@ Container {
         return n.length > 0 ? parseInt(n, 10) : 0;
     }
     property int sStickerId: stickerBubble.extractStickerId(ListItemData.content)
-    // stickerLocalPath is patched by applyStickerUpdate() once the async download finishes; this
-    // bubble only reads it. The download starts in C++ (WebSocket/Messages) because QML init
-    // signals (Component.onCompleted, onVisibleChanged) never fired reliably for this nested delegate.
+    // stickerLocalPath is patched by applyStickerUpdate() when the async download finishes. The download starts in
+    // C++ because QML init signals do not fire reliably for this nested delegate.
     property string sLocalPath: ListItemData.stickerLocalPath || ""
 
     ImageView {

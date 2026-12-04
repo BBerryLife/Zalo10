@@ -91,10 +91,8 @@ NavigationPane {
         contactsEmpty.visible = (contactModel.size() === 0);
     }
 
-    // ---- Lite: avatar updates in O(1) instead of scanning the whole grid ----
-    // Avatar requests are paced by this tab's own queue (contactsAvatarTimer); avatarReady lands here.
-    // Cover images ("bg_<id>") are no longer fetched for every friend at
-    // start-up: ProfileView downloads the cover when that profile is opened.
+    // Avatar requests are paced by this tab's own queue (contactsAvatarTimer); avatarReady lands here with an O(1)
+    // row lookup. Cover images ("bg_<id>") are downloaded by ProfileView when a profile is opened.
     function applyAvatar(threadId, localPath) {
         var isBg = (threadId.indexOf("bg_") === 0);
         var id   = isBg ? threadId.substring(3) : threadId;
@@ -127,8 +125,7 @@ NavigationPane {
             onTriggered: contactsNav.refreshCooldown = false
         },
         Timer {
-            // The Chats tab no longer fetches friends, so this tab fetches its own list and retries
-            // (a few times) when the fetch ends without a usable list.
+            // This tab fetches its own friend list and retries a few times when the fetch ends without a usable list.
             id: friendsRetryTimer
             interval: 20000
             repeat: false

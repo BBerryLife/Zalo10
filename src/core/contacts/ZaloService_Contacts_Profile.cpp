@@ -165,7 +165,7 @@ void ZaloService::onSelfProfileDone()
     emit selfProfileReady(avatar, name.isEmpty() ? m_displayName : name);
 }
 
-// ---- Own profile picture (zca-js changeAccountAvatar) ----
+// Own profile picture (zca-js changeAccountAvatar)
 
 static quint32 readUInt(const uchar *p, int bytes, bool littleEndian)
 {

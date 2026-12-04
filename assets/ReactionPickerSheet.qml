@@ -2,10 +2,9 @@ import bb.cascades 1.4
 import bb.system 1.2
 import QtQuick 1.0
 
-// Backed by bb::system::SystemListDialog. The root is a QtObject because the dialog's default
-// property is "buttons", so it can't host a Timer or other children. Rows are text-only
-// (appendItem() has no icon parameter), so each one starts with its system emoji. Needs "import bb.system 1.3" for dismissOnSelection;
-// without it the dialog doesn't auto-close on tap.
+// Backed by bb::system::SystemListDialog. The root is a QtObject because the dialog's default property is
+// "buttons", so it cannot host a Timer or other children. Rows are text-only, so each starts with its system
+// emoji. Needs "import bb.system 1.3" for dismissOnSelection.
 QtObject {
     id: root
 

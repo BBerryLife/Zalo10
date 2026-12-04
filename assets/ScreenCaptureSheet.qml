@@ -2,11 +2,10 @@ import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
 
-// Full-screen editor for a screen capture (ChatView > Capture Screen). Only the picture, a black bar on top
-// (cancel, 4 colour slots, colour picker, pen, text box, bold / italic / underline, done), the movable text boxes
-// and freehand strokes in the active colour (pen mode adds a second row with the brush size and undo).
-// Done hides the bar and the selection, takes the screen once more (the picture is shown 1:1, so that is the
-// edited picture) and hands the file over through imageReady(). With no text box the original capture is used.
+// Full-screen editor for a screen capture (ChatView > Capture Screen): a top bar (cancel, 4 colour slots,
+// colour picker, pen, text box, bold / italic / underline, done), movable text boxes and freehand strokes.
+// Done hides the bar and the selection, captures the screen once more (the picture is shown 1:1) and hands the
+// file over through imageReady(); with no text box the original capture is used.
 Sheet {
     id: capSheet
 
@@ -31,9 +30,8 @@ Sheet {
     property variant boxes: []
     property variant selectedBox: null
 
-    // Freehand drawing: a stroke is a row of CaptureDot images inside its own container (strokeList, in drawing
-    // order, for undo). Adding a dot only re-lays out that stroke's container, and no array of every dot is copied
-    // on each touch move (that made long strokes lag).
+    // Freehand drawing: a stroke is a row of CaptureDot images in its own container (strokeList, in drawing order,
+    // for undo), so a touch move only re-lays out that container.
     property bool    drawMode: false
     property int     brushIdx: 1
     property variant brushPx: [6, 12, 22]
@@ -89,7 +87,7 @@ Sheet {
         drawY = Math.round((stageH - drawH) / 2);
     }
 
-    // ---- colours ----
+    // colours
     function hex2(n) {
         var s = Math.round(n * 255).toString(16);
         return s.length < 2 ? "0" + s : s;
@@ -169,7 +167,7 @@ Sheet {
         pickerOpen = false;
     }
 
-    // ---- text boxes ----
+    // text boxes
     function addTextBox() {
         drawMode = false;
         var b = textBoxDef.createObject();
@@ -244,7 +242,7 @@ Sheet {
         if (selectedBox) selectedBox.underline = curUnderline;
     }
 
-    // ---- freehand drawing ----
+    // freehand drawing
     function toggleDraw() {
         drawMode = !drawMode;
         if (drawMode) {
@@ -321,7 +319,7 @@ Sheet {
         stroking = false;
     }
 
-    // ---- finish ----
+    // finish
     function cancelEdit() {
         if (finalizing) return;
         capSheet.close();

@@ -39,9 +39,8 @@ Container {
     property string lHref:  linkBubble.extractJsonStringField(ListItemData.content, "linkHref")
     property string lThumb: linkBubble.extractJsonStringField(ListItemData.content, "linkThumb")
 
-    // Cascades QML 1.0 ImageView can't load remote https:// URLs ("Unsupported scheme (https)").
-    // ListItemData.localImage is filled asynchronously after downloadImageMessage() ->
-    // imageMsgReady -> applyImageUpdate(); falling back to lThumb is a last resort that won't load.
+    // ImageView cannot load remote https:// URLs. ListItemData.localImage is filled by downloadImageMessage() ->
+    // imageMsgReady -> applyImageUpdate(); falling back to lThumb is a last resort.
     ImageView {
         visible: (ListItemData.localImage && ListItemData.localImage.length > 0)
                  || linkBubble.lThumb.length > 0

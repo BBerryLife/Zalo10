@@ -14,14 +14,9 @@
 #include <QStringList>
 #include <QDebug>
 
-namespace {
-const int kMaxConnectTries = 25;       // 25 * 300 ms: python3.2 + session_probe start slowly
-const int kMaxFrame = 1024 * 1024;
-const int kStaleMs = 60000;            // same limit as callcore.py
-const int kGuardMs = 45000;            // request shown, engine never confirmed it (a call rings for ~45 s)
-const int kAcceptWatchdogMs = 5000;    // accepted, the app should be up by now
-const int kIdleQuitMs = 2500;
-}
+#include "CallEngineHostInternal.hpp"
+
+using namespace callengine;
 
 CallEngineHost::CallEngineHost(QObject *parent)
     : QObject(parent)
@@ -83,7 +78,7 @@ CallEngineHost::~CallEngineHost()
         disconnectEngine(true);
 }
 
-// ---------------------------------------------------------------- paths (same layout rules as VoiceCallBridge)
+// paths (same layout rules as VoiceCallBridge)
 
 QString CallEngineHost::appRoot() const
 {
@@ -119,7 +114,7 @@ QString CallEngineHost::engineDir() const
     return QString();
 }
 
-// ---------------------------------------------------------------- frame helpers
+// frame helpers
 
 QVariantMap CallEngineHost::asMap(const QVariant &v)
 {
@@ -135,7 +130,7 @@ bool CallEngineHost::isStale(const QVariantMap &data)
     return double(QDateTime::currentMSecsSinceEpoch()) - ts > kStaleMs;
 }
 
-// ---------------------------------------------------------------- entry points
+// entry points
 
 void CallEngineHost::control(const QVariantMap &content)
 {
@@ -237,7 +232,7 @@ void CallEngineHost::release()
     m_dialog->close(); m_dialog->stopRinging();
     stopProbe(1500);
 
-    // The UI came up before the engine confirmed the call: hand it the frame the old way so it is not lost.
+    // The UI came up before the engine confirmed the call: hand it the request frame so it is not lost.
     const bool unconfirmed = (m_state == QLatin1String("incoming") && !m_confirmed && !m_requestFrame.isEmpty());
     const QByteArray payload = unconfirmed
         ? QByteArray("zalo10:call|") + variantToJsonCompact(QVariant(m_requestFrame)) : QByteArray();
@@ -253,231 +248,6 @@ void CallEngineHost::release()
     m_accepted = false;
     m_requestFrame.clear();
     if (!payload.isEmpty()) emit fallbackOpenApp(payload);
-}
-
-void CallEngineHost::attachIfRunning()
-{
-    m_released = false;
-    if (m_socket->state() != QLocalSocket::UnconnectedState || m_retry.isActive()) return;
-    if (!QFile::exists(socketPath())) return;
-    qDebug() << "[CallHost] UI is gone -> looking for a running engine";
-    m_attachOnly = true;
-    m_attached = true;
-    m_connectTries = 0;
-    connectEngine();
-}
-
-// ---------------------------------------------------------------- engine lifecycle
-
-void CallEngineHost::ensureEngine()
-{
-    if (m_socket->state() == QLocalSocket::ConnectedState || m_retry.isActive())
-        return;
-    m_attachOnly = false;
-    m_connectTries = 0;
-    connectEngine();
-}
-
-void CallEngineHost::connectEngine()
-{
-    if (m_socket->state() != QLocalSocket::UnconnectedState)
-        return;
-    m_socket->connectToServer(socketPath());
-    if (m_socket->waitForConnected(150))
-        return;
-    m_socket->abort();
-
-    if (m_attachOnly) {            // nothing running: nothing to attach to
-        m_attachOnly = false;
-        m_attached = false;
-        return;
-    }
-    if (m_connectTries == 0) {
-        startEngineProcess();
-        if (engineDir().isEmpty() || !QFile::exists("/usr/bin/python3.2")) {
-            failEngine();
-            return;
-        }
-    }
-    if (++m_connectTries < kMaxConnectTries) {
-        m_retry.start();
-    } else {
-        qDebug() << "[CallHost] engine did not come up; socket=" << socketPath();
-        failEngine();
-    }
-}
-
-void CallEngineHost::startEngineProcess()
-{
-    const QString dir = engineDir();
-    if (dir.isEmpty()) {
-        qDebug() << "[CallHost] engine files not found; cwd=" << QDir::currentPath()
-                 << "appDir=" << QCoreApplication::applicationDirPath() << "root=" << appRoot();
-        return;
-    }
-    if (!QFile::exists("/usr/bin/python3.2")) {
-        qDebug() << "[CallHost] /usr/bin/python3.2 not found";
-        return;
-    }
-    if (m_process && m_process->state() != QProcess::NotRunning)
-        return;
-
-    QSettings s("BerryLife", "Zalo10");
-    s.sync();
-    const QString settings = s.fileName();
-
-    if (!m_process) {
-        m_process = new QProcess(this);
-        m_process->setProcessChannelMode(QProcess::MergedChannels);
-        connect(m_process, SIGNAL(finished(int, QProcess::ExitStatus)), this, SLOT(onProcessFinished()));
-        connect(m_process, SIGNAL(readyRead()), this, SLOT(onProcessOutput()));
-    }
-    // Identical environment to VoiceCallBridge::startEngineProcess().
-    // /bin/sh here has no `tr`, and its ulimit rejects "unlimited": print the limits as they are and try to raise the
-    // soft limits to the hard ones (Python died with PyErr_NoMemory when started from this process).
-    const char *script =
-        "echo limits-before; ulimit -a 2>&1; "
-        "for o in d v m s; do h=$(ulimit -H -$o 2>/dev/null); ulimit -S -$o \"$h\" 2>&1; done; "
-        "echo limits-after; ulimit -a 2>&1; "
-        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" "
-        "PYTHONPATH=\"$1:/usr/lib/python32.zip:/usr/lib/python3.2/lib-dynload\" "
-        "LD_LIBRARY_PATH=/usr/lib/qt4/lib:/base/usr/lib:/base/lib:/base/lib/dll:/proc/boot; "
-        "exec /usr/bin/python3.2 \"$1/phone_engine.py\" --settings \"$2\" --socket \"$3\"";
-    QStringList args;
-    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath();
-    qDebug() << "[CallHost] starting engine, dir=" << dir << "socket=" << socketPath();
-    m_process->start("/bin/sh", args);
-}
-
-void CallEngineHost::onProcessOutput()
-{
-    QByteArray out = m_process->readAll();
-    if (out.size() > 2000) out.truncate(2000);
-    qDebug() << "[CallHost] engine:" << QString::fromUtf8(out.constData(), out.size()).trimmed();
-}
-
-void CallEngineHost::onProcessFinished()
-{
-    qDebug() << "[CallHost] engine process exited, code=" << (m_process ? m_process->exitCode() : -1)
-             << "status=" << (m_process ? (int)m_process->exitStatus() : -1);
-    if (m_state == QLatin1String("incoming") && !m_confirmed && !m_engineDead
-        && m_socket->state() != QLocalSocket::ConnectedState) {
-        m_engineBroken = true;
-        failEngine();
-    }
-}
-
-void CallEngineHost::onConnected()
-{
-    m_buffer.clear();
-    m_retry.stop();
-    m_readyFalse = 0;
-    // First frame, before the engine can see any call: no libbps popups, no auto-open of the app. This class
-    // (and VoiceCallBridge, when the UI is the client) shows the Accept/Decline dialog.
-    QVariantMap nui; nui["action"] = "native_ui"; nui["enabled"] = true;
-    sendFrame(nui);
-    // The service shows no pictures: do not send it the received video (up to ~15 large frames a second).
-    QVariantMap vrx; vrx["action"] = "video_rx"; vrx["enabled"] = false;
-    sendFrame(vrx);
-}
-
-void CallEngineHost::onDisconnected()
-{
-    m_engineReady = false;
-    m_buffer.clear();
-    if (m_released || ServiceHandoff::isUiAlive())
-        return;                         // the UI connected (newest client wins) or is about to
-    if (m_state != QLatin1String("idle")) {
-        qDebug() << "[CallHost] engine connection lost during a call; reconnecting";
-        m_attachOnly = true;            // do not start a second engine: it is there or the call is gone
-        m_connectTries = 1;
-        m_retry.start();
-    }
-}
-
-void CallEngineHost::failEngine()
-{
-    m_retry.stop();
-    m_acceptWatchdog.stop();
-    m_lastFailMs = QDateTime::currentMSecsSinceEpoch();
-    m_pending.clear();
-    if (m_socket->state() != QLocalSocket::UnconnectedState) m_socket->abort();
-
-    const bool ringing = (m_state == QLatin1String("incoming") && !m_confirmed && !m_accepted && !m_requestFrame.isEmpty());
-    if (ringing) {
-        // No engine for this call (it crashed or cannot start in this process). The call itself is still ringing at
-        // the caller: keep the dialog and the banner up; "Accept" starts the app through the OS with the call frame
-        // in its data, and the app runs the call with its own engine. The guard timer removes them if nobody answers.
-        qDebug() << "[CallHost] no engine for this call -> dialog/banner stay, Accept will start the app";
-        m_engineDead = true;
-        m_attachOnly = false;
-        m_attached = false;
-        return;
-    }
-
-    m_guard.stop();
-    m_dialog->close(); m_dialog->stopRinging();
-    m_state = QLatin1String("idle");
-    m_confirmed = false;
-    m_accepted = false;
-    m_attachOnly = false;
-    m_attached = false;
-    m_requestFrame.clear();
-}
-
-void CallEngineHost::disconnectEngine(bool quitEngine)
-{
-    if (m_socket->state() == QLocalSocket::ConnectedState) {
-        if (quitEngine) {
-            QVariantMap q; q["action"] = "quit";
-            sendFrame(q);
-        }
-        m_socket->flush();
-        m_socket->disconnectFromServer();
-    }
-    m_engineReady = false;
-    m_buffer.clear();
-}
-
-// ---------------------------------------------------------------- engine I/O
-
-void CallEngineHost::sendFrame(const QVariantMap &frame)
-{
-    if (m_socket->state() != QLocalSocket::ConnectedState)
-        return;
-    QByteArray line = variantToJsonCompact(QVariant(frame));
-    line.append('\n');
-    m_socket->write(line);
-}
-
-void CallEngineHost::queueFrame(const QVariantMap &frame)
-{
-    m_pending.append(frame);
-    flushPending();
-}
-
-void CallEngineHost::flushPending()
-{
-    while (!m_pending.isEmpty() && m_engineReady && m_socket->state() == QLocalSocket::ConnectedState)
-        sendFrame(m_pending.takeFirst());
-}
-
-void CallEngineHost::onData()
-{
-    m_buffer.append(m_socket->readAll());
-    int nl;
-    while ((nl = m_buffer.indexOf('\n')) >= 0) {
-        QByteArray line = m_buffer.left(nl);
-        m_buffer.remove(0, nl + 1);
-        if (line.isEmpty()) continue;
-        // Received video arrives as huge "remote_video" lines. Nobody is looking at them here.
-        if (line.startsWith("{\"data\": \"") && line.indexOf("\"event\": \"remote_video\"") >= 0) continue;
-        applyEvent(jsonToMap(line));
-    }
-    if (m_buffer.size() > kMaxFrame) {
-        m_buffer.clear();
-        m_socket->abort();
-    }
 }
 
 void CallEngineHost::applyEvent(const QVariantMap &event)
@@ -553,7 +323,7 @@ void CallEngineHost::applyState(const QVariantMap &event)
     }
 }
 
-// ---------------------------------------------------------------- dialog choices
+// dialog choices
 
 void CallEngineHost::onAccepted()
 {
@@ -629,9 +399,9 @@ void CallEngineHost::onGuard()
     m_idleQuit.start();
 }
 
-// ---------------------------------------------------------------- decline without the app / without Python
+// decline without the app / without Python
 
-// ---------------------------------------------------------------- the call for the app to pick up
+// the call for the app to pick up
 
 void CallEngineHost::writePendingCall(bool accepted)
 {
@@ -648,7 +418,7 @@ void CallEngineHost::clearPendingCall()
     QFile::remove(ServiceHandoff::pendingCallPath());
 }
 
-// ---------------------------------------------------------------- the native helper (session_probe)
+// the native helper (session_probe)
 
 bool CallEngineHost::callInfo(qlonglong &id, QString &peer, QString &session) const
 {
@@ -661,114 +431,3 @@ bool CallEngineHost::callInfo(qlonglong &id, QString &peer, QString &session) co
     return !session.isEmpty() && id > 0 && !peer.isEmpty();
 }
 
-// One helper per call, started at once and left running until the call is over: Zalo's caller gives up after 15 s
-// without the ringing ack, so there is no time to start it when it is needed. Frames wait until it has started.
-void CallEngineHost::probeSend(int command, const QVariantMap &data)
-{
-    if (!m_probe) {
-        const QString dir = engineDir();
-        if (dir.isEmpty()) { qDebug() << "[CallHost] native helper: voice files not found"; return; }
-        QSettings s("BerryLife", "Zalo10");
-        s.sync();
-        m_probe = new QProcess(this);
-        m_probeStarted = false;
-        m_probe->setProcessChannelMode(QProcess::MergedChannels);
-        connect(m_probe, SIGNAL(started()), this, SLOT(onProbeStarted()));
-        connect(m_probe, SIGNAL(readyRead()), this, SLOT(onProbeOutput()));
-        connect(m_probe, SIGNAL(finished(int, QProcess::ExitStatus)), this, SLOT(onProbeDone()));
-        const char *script =
-            "export Q10_CA_FILE=\"$1/q10-ca.pem\" LD_LIBRARY_PATH=/usr/lib/qt4/lib:/base/usr/lib:/base/lib; "
-            "exec \"$1/session_probe\" \"$2\" --serve";
-        QStringList args;
-        args << "-c" << QString::fromLatin1(script) << "sh" << dir << s.fileName();
-        qDebug() << "[CallHost] starting the native helper";
-        m_probe->start("/bin/sh", args);
-    }
-    QVariantMap frame;
-    frame["id"] = ++m_probeSeq;
-    frame["command"] = command;
-    frame["data"] = data;
-    QByteArray line = variantToJsonCompact(QVariant(frame));
-    line.append('\n');
-    qDebug() << "[CallHost] native helper: request" << command << "id" << m_probeSeq;
-    if (m_probeStarted) m_probe->write(line);
-    else m_probeQueue.append(line);
-}
-
-void CallEngineHost::onProbeStarted()
-{
-    m_probeStarted = true;
-    qDebug() << "[CallHost] native helper started, queued requests:" << m_probeQueue.size();
-    while (!m_probeQueue.isEmpty() && m_probe)
-        m_probe->write(m_probeQueue.takeFirst());
-}
-
-void CallEngineHost::onProbeOutput()
-{
-    if (!m_probe) return;
-    const QByteArray out = m_probe->readAll();
-    int pos = 0;
-    while (pos < out.size()) {      // one JSON answer per line: log only whether it worked
-        int nl = out.indexOf('\n', pos);
-        if (nl < 0) nl = out.size();
-        const QByteArray line = out.mid(pos, nl - pos).trimmed();
-        pos = nl + 1;
-        if (line.isEmpty()) continue;
-        const QVariantMap r = jsonToMap(line);
-        if (r.contains("ok"))
-            qDebug() << "[CallHost] native helper: answer id" << r.value("id").toInt()
-                     << "ok=" << r.value("ok").toBool() << "error_code=" << r.value("error_code").toInt();
-        else
-            qDebug() << "[CallHost] native helper:" << QString::fromUtf8(line.left(160).constData(), qMin(160, line.size()));
-    }
-}
-
-void CallEngineHost::onProbeDone()
-{
-    m_probeTimer.stop();
-    if (!m_probe) return;
-    QProcess *p = m_probe;
-    m_probe = 0;
-    m_probeStarted = false;
-    m_probeQueue.clear();
-    qDebug() << "[CallHost] native helper ended, exit code" << p->exitCode() << "status" << (int)p->exitStatus();
-    p->disconnect(this);
-    if (p->state() != QProcess::NotRunning) p->kill();
-    p->deleteLater();
-}
-
-void CallEngineHost::stopProbe(int afterMs)
-{
-    if (!m_probe) return;
-    if (afterMs <= 0) { onProbeDone(); return; }
-    m_probe->closeWriteChannel();         // the helper ends at end of input; the timer is the safety net
-    m_probeTimer.start(afterMs);
-}
-
-void CallEngineHost::ackRinging()
-{
-    qlonglong id; QString peer, session;
-    if (!callInfo(id, peer, session)) { qDebug() << "[CallHost] cannot ack ringing: call data incomplete"; return; }
-    QVariantMap data;
-    data["callId"] = id;
-    data["callerId"] = peer;
-    probeSend(407, data);
-}
-
-// What CallCore.finish() sends for an incoming call: 402 with status 3 (declined).
-void CallEngineHost::declineViaProbe()
-{
-    qlonglong id; QString peer, session;
-    if (!callInfo(id, peer, session)) { qDebug() << "[CallHost] cannot decline: call data incomplete"; return; }
-    QVariantMap data;
-    data["callId"] = id;
-    data["callerId"] = peer;
-    data["status"] = 3;
-    data["codec"] = QString::fromLatin1("[]\n");
-    data["extendData"] = QString::fromLatin1("{}\n");
-    data["rtcpAddress"] = QString();
-    data["rtpAddress"] = QString();
-    data["session"] = session;
-    probeSend(402, data);
-    stopProbe(4000);                      // leave time for the answer
-}

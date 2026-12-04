@@ -9,47 +9,7 @@
 #include <QStringList>
 #include <QSettings>
 #include <QDateTime>
-
-// Account icon (Hub tab). Must live in the asset dir passed to uds_register_client()
-// (see publicAssetPath()) and be declared public="true" in bar-descriptor.xml.
-static const char *HUB_ICON_FILE = "ic_hub.png";
-// Account icon while something is unread (see setAccountUnread()).
-static const char *HUB_ICON_UNREAD_FILE = "ic_hub_unread.png";
-// The Zalo10 Feeds item has its own read / unread icons (the updates arrows, recoloured like ic_hub_*).
-static const char *HUB_ICON_FEEDS_UNREAD_FILE = "ic_hub_feeds_unread.png";
-static const char *HUB_ICON_FEEDS_READ_FILE   = "ic_hub_feeds_read.png";
-// Per-item message state icons, identical to the chat list's message_states/*.png (yellow/grey pellet, sending, sent,
-// delivered, read, failed); also need public="true" in bar-descriptor.xml, otherwise Hub silently shows an empty icon.
-static const char *HUB_ICON_IN_UNREAD_FILE     = "ii_bbm_in_unread.png";
-static const char *HUB_ICON_IN_READ_FILE       = "ii_bbm_in_read.png";
-static const char *HUB_ICON_OUT_SENDING_FILE   = "ii_bbm_out_sending.png";
-static const char *HUB_ICON_OUT_SENT_FILE      = "ii_bbm_out_sent.png";
-static const char *HUB_ICON_OUT_DELIVERED_FILE = "ii_bbm_out_delivered.png";
-static const char *HUB_ICON_OUT_READ_FILE      = "ii_bbm_out_read.png";
-static const char *HUB_ICON_OUT_FAILED_FILE    = "ii_bbm_out_failed.png";
-static const char *HUB_ICON_REPLY_FILE         = "ic_reply.png";
-static const char *HUB_ICON_MARK_OPENED_FILE   = "ic_mark_opened.png";
-static const char *HUB_ICON_MARK_UNOPENED_FILE = "ic_mark_unopened.png";
-static const char *HUB_SERVICE_TARGET = "com.BerryLife.Zalo10.service";
-static const char *HUB_SERVICE_URL = "com.BerryLife.Zalo10.hub";
-
-// Short-tap on Hub items needs Hub to match the item to the <invoke-target> (a generic mime type
-// and a filter without "uris" broke this). Setup used by BBCord/Beeper10: (1) app-specific mime
-// type shared by items, item context actions and the <filter> in bar-descriptor.xml; (2) <filter>
-// with <property var="uris" value="pim:<mime type>"/>; (3) item action UDS_PLACEMENT_DEFAULT and
-// account target_name = the invoke-target id (not the app id).
-static const char *HUB_INVOKE_TARGET = "com.BerryLife.Zalo10.invoke";
-// card.composer target (bar-descriptor.xml): the Hub "Reply" action opens it as a card over the Hub, in a second
-// process of this app (InvokeCard startup, ApplicationUI loads HubReplyCard.qml).
-static const char *HUB_REPLY_TARGET  = "com.BerryLife.Zalo10.reply";
-// Must match bar-descriptor.xml (<mime-type> and pim: uris).
-static const char *HUB_MIME_TYPE_MESSAGE = "application/vnd.zalo10.hub.chat";
-
-// Context state bit; must match the context_mask of the "Reply" (open thread) action. Without
-// uds_inbox_item_data_set_context_state() Hub finds no action for the item (suspected cause of
-// taps doing nothing).
-static const unsigned int HUB_CONTEXT_STATE_READ   = 0x01;
-static const unsigned int HUB_CONTEXT_STATE_UNREAD = 0x02;
+#include "core/HubIntegrationInternal.hpp"
 
 // Action names Hub sends to the invoke-target; must match <action> in bar-descriptor.xml.
 const char *HubIntegration::ACTION_OPEN        = "bb.action.OPEN";
@@ -70,32 +30,6 @@ unsigned int HubIntegration::contextStateFor(bool unread)
     return unread ? HUB_CONTEXT_STATE_UNREAD : HUB_CONTEXT_STATE_READ;
 }
 
-static int registerItemAction(void *udsHandle, long long accountId, const char *action,
-                              const char *target, const char *icon,
-                              const char *title, unsigned int contextMask,
-                              uds_placement_type_t placement)
-{
-    uds_item_action_data_t *a = uds_item_action_data_create();
-    uds_item_action_data_set_action(a, action);
-    uds_item_action_data_set_target(a, target);
-    uds_item_action_data_set_type(a, "service");
-    uds_item_action_data_set_title(a, title);
-    uds_item_action_data_set_image_source(a, icon);
-    uds_item_action_data_set_mime_type(a, HUB_MIME_TYPE_MESSAGE);
-    uds_item_action_data_set_placement(a, placement);
-    uds_item_action_data_set_context_mask(a, contextMask);
-    int rc = uds_register_item_context_action(static_cast<uds_context_t>(udsHandle), accountId, a);
-    qDebug() << "[Hub] item action" << action << "rc=" << rc;
-    uds_item_action_data_destroy(a);
-    return rc;
-}
-
-// category_id = 1 (a single category for all items). It was the only field missing compared to
-// the official sample; a guess, NOT a confirmed cause of the short-tap bug.
-static const long long HUB_CATEGORY_ID = 1;
-// Own category for feed items (same account as chats).
-static const long long HUB_CATEGORY_FEEDS_ID = 2;
-
 const char *HubIntegration::FEED_ITEM_ID = "feed:updates";
 
 bool HubIntegration::isFeedId(const QString &id)
@@ -114,9 +48,8 @@ long long HubIntegration::categoryIdFor(const QString &threadId)
     return isFeedId(threadId) ? HUB_CATEGORY_FEEDS_ID : HUB_CATEGORY_ID;
 }
 
-// Use branded ic_hub_unread / ic_hub_read icons instead of the per-state ii_bbm_* pellets.
-// The message-state tracking logic (outState, advanceOutgoingState, noteOutgoing) is kept intact
-// so the Hub item state remains correct; only the visual icon switches between two states.
+// The item icon switches between the branded ic_hub_unread / ic_hub_read pair; the per-message state tracking
+// (outState, advanceOutgoingState, noteOutgoing) is kept so the Hub item state stays correct.
 const char *HubIntegration::iconFor(const QString &threadId, bool unread, int outState)
 {
     Q_UNUSED(outState);
@@ -139,9 +72,8 @@ HubIntegration::~HubIntegration()
     }
 }
 
-// Why not __progname: it is the entry point name ("Zalo10.so" in .bar builds), not the real app
-// id, so the asset path pointed to a non-existent /apps/Zalo10.so/public/res_hub/ and the icon
-// stayed blank (not a Hub cache problem).
+// Not __progname: in .bar builds it is the entry point name ("Zalo10.so"), not the app id, so the asset path
+// would point to a missing /apps/Zalo10.so/public/res_hub/.
 extern char *__progname;
 
 // The app id comes from QDir::homePath() ("/accounts/1000/appdata/<app-id>/data"), which matches
@@ -159,189 +91,14 @@ static QString appIdFromHomePath()
 
 QString HubIntegration::publicAssetPath()
 {
-    // "res_hub" must match the dest in bar-descriptor.xml. The name must not start with "assets":
-    // Momentics (NDK 10.3.1) blocks names prefixed like the "assets" rule (even a top-level
-    // "assets-public").
+    // "res_hub" must match the dest in bar-descriptor.xml and must not start with "assets" (Momentics NDK 10.3.1
+    // blocks such names).
     return QString("/apps/%1/public/res_hub/").arg(appIdFromHomePath());
 }
 
 QUrl HubIntegration::hubIconUrl()
 {
     return QUrl::fromLocalFile(publicAssetPath() + QLatin1String(HUB_ICON_FILE));
-}
-
-void HubIntegration::dropConnection()
-{
-    if (m_udsHandle) {
-        uds_context_t h = static_cast<uds_context_t>(m_udsHandle);
-        uds_close(&h);
-        m_udsHandle = 0;
-    }
-    m_ready = false;
-    m_feedsReady = false;
-    m_accountUnread = false;   // init() pushes the normal account icon again
-}
-
-// Always remove-before-add on startup. Tried and dropped: (a) caching assetPath in a file under
-// homePath to detect changes (useless: each build variant, testDev/testRel, has its own sandbox);
-// (b) update-first without removing (did not fix single-tap and the blank icon came back).
-// The theory that remove-before-add breaks single-tap has no evidence: single-tap fails either
-// way, so it is probably an independent bug.
-
-bool HubIntegration::init()
-{
-    if (m_disabled) return false;
-    if (m_ready) return true;
-    // Used to be one-shot: a single failure (UDS not up yet right after boot, Hub restarted) left this process
-    // without a Hub until the next reboot. Retry, at most every 15 s.
-    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
-    if (m_initAttempted && nowMs - m_lastInitAttemptMs < 15000) return false;
-    m_initAttempted = true;
-    m_lastInitAttemptMs = nowMs;
-    dropConnection();   // a handle left over from a failed attempt
-
-    uds_context_t handle = 0;
-    int rc = uds_init(&handle, false );
-    if (rc != UDS_SUCCESS || !handle) {
-        qWarning() << "[Hub] init failed, rc=" << rc << "(using plain notifications)";
-        return false;
-    }
-    m_udsHandle = handle;
-
-    QString assetPath = publicAssetPath();
-
-    rc = uds_register_client(m_udsHandle, HUB_SERVICE_URL, "" ,
-                              assetPath.toUtf8().constData());
-    if (rc != UDS_SUCCESS) {
-        qWarning() << "[Hub] register client failed, rc=" << rc;
-        uds_context_t h = static_cast<uds_context_t>(m_udsHandle);
-        uds_close(&h);
-        m_udsHandle = 0;
-        return false;
-    }
-
-    int regStatus = uds_get_service_status(m_udsHandle);
-    int serviceId = uds_get_service_id(m_udsHandle);
-    qDebug() << "[Hub] service status=" << regStatus << "serviceId=" << serviceId << "target=" << HUB_SERVICE_TARGET;
-    // Compare serviceId/status across runs: if register_client always returns NEW with a changing
-    // serviceId, Hub treats every build as a new service (see ACCOUNT_ID in the header).
-
-    // Keep the 72x72 icons: the 81x81 recommended in the UDS header looked off-size on device.
-
-    // Hub keeps its own database (it survives uninstall/reinstall), including the cached account icon. The
-    // account id was bumped to get a clean record; the earlier ids are removed so they do not linger as
-    // duplicate "Zalo10" accounts.
-    int oldRemoved = 0, oldNotRemoved = 0;
-    for (long long oldId = 424242001LL; oldId < ACCOUNT_ID; ++oldId) {
-        if (uds_account_removed(m_udsHandle, oldId) == UDS_SUCCESS) ++oldRemoved; else ++oldNotRemoved;
-    }
-    qDebug() << "[Hub] old accounts removed=" << oldRemoved << "not removable=" << oldNotRemoved;
-
-    uds_account_data_t *account = uds_account_data_create();
-    uds_account_data_set_id(account, ACCOUNT_ID);
-    uds_account_data_set_name(account, "Zalo10");
-    uds_account_data_set_description(account, "");
-    uds_account_data_set_icon(account, HUB_ICON_FILE);
-    uds_account_data_set_target_name(account, HUB_INVOKE_TARGET);   // per the setup note at the top: the invoke-target id
-    uds_account_data_set_supports_compose(account, false);
-    // Tried UDS_ACCOUNT_TYPE_TEXT_MESSAGE: it did not fix tapping and changed the Hub sort order,
-    // so IM is kept.
-    uds_account_data_set_type(account, UDS_ACCOUNT_TYPE_IM);
-
-    // Update the existing account; never delete it just because the update failed. Deleting wipes the alert settings
-    // (tone) and every item, which is what made the Hub alert fall back to the system tone ("essential") although the
-    // app's notification settings said "present". The headless service runs this at boot too, so a transient UDS
-    // failure there used to re-create the account on every boot. Order: update -> add -> (only after repeated
-    // failures) remove + add.
-    bool accountCreated = false;
-    rc = uds_account_updated(m_udsHandle, account);
-    qDebug() << "[Hub] account update rc=" << rc;
-    if (rc != UDS_SUCCESS) {
-        rc = uds_account_added(m_udsHandle, account);
-        qDebug() << "[Hub] account add rc=" << rc;
-        if (rc == UDS_SUCCESS) accountCreated = true;
-    }
-    if (rc != UDS_SUCCESS && ++m_initFailures >= 3) {
-        int removeRc = uds_account_removed(m_udsHandle, ACCOUNT_ID);
-        rc = uds_account_added(m_udsHandle, account);
-        qDebug() << "[Hub] account re-created after" << m_initFailures << "failures, remove rc=" << removeRc << "add rc=" << rc;
-        if (rc == UDS_SUCCESS) accountCreated = true;
-    }
-    uds_account_data_destroy(account);
-
-    if (rc != UDS_SUCCESS) {
-        qWarning() << "[Hub] account setup failed, rc=" << rc << "(will retry)";
-        dropConnection();
-        return false;
-    }
-    m_initFailures = 0;
-
-    qDebug() << "[Hub] account registered";
-    m_ready = true;
-
-    // Only a newly created account starts without items: drop the saved item state then, or a stale "unread" would keep
-    // the account icon on its unread variant. After a plain update the Hub items still exist, so their saved state
-    // (shared with the other process) must stay.
-    if (accountCreated) {
-        QSettings stale("BerryLife", "Zalo10");
-        stale.remove("hubItems");
-    } else if (anyUnread()) {
-        setAccountUnread(true);   // init() just pushed the normal icon; unread items from an earlier run still exist
-    }
-
-    // uds_category_added() must run after account_added() and before any uds_item_added() that
-    // uses this category_id.
-    {
-        uds_category_data_t *category = uds_category_data_create();
-        uds_category_data_set_id(category, HUB_CATEGORY_ID);
-        uds_category_data_set_account_id(category, ACCOUNT_ID);
-        uds_category_data_set_name(category, "Zalo10");
-        int categoryRc = uds_category_added(m_udsHandle, category);
-        if (categoryRc != UDS_SUCCESS) categoryRc = uds_category_updated(m_udsHandle, category);
-        qDebug() << "[Hub] category 1 rc=" << categoryRc;
-        uds_category_data_destroy(category);
-    }
-
-    // "Reply" item context action (long-press), registered once for the account.
-    // Mime type/placement/target must follow the setup described at the top of this file.
-    // "Open in Zalo10" is intentionally omitted from the long-press menu; a short tap opens the chat.
-    int replyRc = registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_REPLY, HUB_REPLY_TARGET,
-                                     HUB_ICON_REPLY_FILE, "Reply",
-                                     HUB_CONTEXT_STATE_READ | HUB_CONTEXT_STATE_UNREAD, UDS_PLACEMENT_DEFAULT);
-    qDebug() << "[Hub] reply card action rc=" << replyRc;
-
-    registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_MARK_READ, HUB_SERVICE_TARGET,
-                       HUB_ICON_MARK_OPENED_FILE, "Mark Read",
-                       HUB_CONTEXT_STATE_UNREAD, UDS_PLACEMENT_DEFAULT);
-    registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_MARK_UNREAD, HUB_SERVICE_TARGET,
-                       HUB_ICON_MARK_UNOPENED_FILE, "Mark Unread",
-                       HUB_CONTEXT_STATE_READ, UDS_PLACEMENT_DEFAULT);
-
-    // Never fatal: a problem here must not take the chat account down with it.
-    initFeedsAccount();
-
-    return true;
-}
-
-// Feed notifications live in the same Hub account as chats, in their own category. The item
-// context actions registered for the account (Reply, Mark Read/Unread) apply to them too.
-bool HubIntegration::initFeedsAccount()
-{
-    if (m_feedsReady) return true;
-    if (!m_udsHandle) return false;
-
-    uds_category_data_t *category = uds_category_data_create();
-    uds_category_data_set_id(category, HUB_CATEGORY_FEEDS_ID);
-    uds_category_data_set_account_id(category, ACCOUNT_ID);
-    uds_category_data_set_name(category, "Zalo10 Feeds");
-    int rc = uds_category_added(m_udsHandle, category);
-    if (rc != UDS_SUCCESS) rc = uds_category_updated(m_udsHandle, category);
-    uds_category_data_destroy(category);
-    qDebug() << "[Hub] feeds category rc=" << rc;
-    if (rc != UDS_SUCCESS) qWarning() << "[Hub] feeds category failed, rc=" << rc;
-
-    m_feedsReady = true;
-    return true;
 }
 
 void HubIntegration::upsertFeedItem(const QString &preview, qint64 timestampMs, int addCount)
@@ -389,9 +146,8 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     uds_inbox_item_data_set_unread_count(item, unread);
     uds_inbox_item_data_set_total_count(item, unread);
     uds_inbox_item_data_set_context_state(item, contextStateFor(true));
-    // true: this item is the ONLY source of the Hub row and of the alert (banner/sound/instant
-    // preview). A parallel Notification::notify() duplicated rows, and notification_state doesn't
-    // control row visibility, only the alert.
+    // true: this item is the only source of the Hub row and of the alert (banner/sound/preview). A parallel
+    // Notification::notify() duplicates rows; notification_state controls the alert, not row visibility.
     uds_inbox_item_data_set_notification_state(item, true);
 
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query

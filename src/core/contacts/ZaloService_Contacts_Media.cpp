@@ -25,8 +25,8 @@ void ZaloService::downloadSticker(const QString &stickerIdStr)
     if (m_stickerFailedAt.contains(stickerId) && nowMs - m_stickerFailedAt.value(stickerId) < 60000) return;
     m_pendingStickers.insert(stickerId);
 
-    // The https->http downgrade for *.zadn.vn is a workaround for an SSL/cert issue in this NDK's
-    // OpenSSL build, not a Zalo requirement (same as downloadAvatar()).
+    // The https->http downgrade for *.zadn.vn works around an SSL/cert issue in this NDK's OpenSSL build (as in
+    // downloadAvatar()); Zalo does not require it.
     QString url = QString("http://zalo-api.zadn.vn/api/emoticon/sticker/webpc?eid=%1&size=130&version=4")
                       .arg(stickerId);
     QUrl stickerQUrl(url);
@@ -210,8 +210,8 @@ void ZaloService::downloadAvatar(const QString &threadId, const QString &request
     m_pendingAvatarWaiters[baseUrl].clear();
     m_pendingAvatarWaiters[baseUrl].insert(threadId);
 
-    // Lite: never more than MAX_AVATAR_DOWNLOADS requests at once. The entry is already registered as
-    // pending above, so duplicates keep joining its waiters while it waits for a free slot.
+    // At most MAX_AVATAR_DOWNLOADS requests at once. The entry is already registered as pending, so duplicates
+    // keep joining its waiters while it waits for a free slot.
     if (m_activeAvatarDownloads >= MAX_AVATAR_DOWNLOADS) {
         m_avatarWaitQueue.append(qMakePair(threadId, url));
         return;
@@ -282,10 +282,8 @@ void ZaloService::onAvatarDownloaded()
         return;
     }
 
-    // File name is per person AND per picture (md5 of threadId + the first 8 hex of md5 of the link
-    // without its query): a CDN link with a new token still maps to the same file, but a really new
-    // picture gets a new path. Overwriting one fixed path left the path string unchanged, so the
-    // lists compared "same path" and never reloaded the image.
+    // The file name is per person and per picture (md5 of threadId + md5 of the link without its query): a new
+    // CDN token keeps the path, a new picture gets a new one, so lists reload the image.
     QString fname = "/tmp/avatar_" + md5Hex(threadId) + "_" + md5Hex(baseUrl).left(8) + ".jpg";
     QFile f(fname);
     if (f.open(QIODevice::WriteOnly)) {
@@ -304,7 +302,6 @@ void ZaloService::onAvatarDownloaded()
     if (!waiters.contains(threadId))
         emit avatarReady(threadId, localPath);
 
-    // Lite: the old "second friendsReady" (full list once every avatar finished) is gone. Every avatar
-    // already reaches the UI through avatarReady, and re-emitting made the Chats tab throw away and
-    // rebuild the whole list, then request every avatar again.
+    // avatarReady already delivers every avatar to the UI; a second friendsReady after the downloads would make
+    // the Chats tab rebuild the list and request every avatar again, so it is not emitted.
 }

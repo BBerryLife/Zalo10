@@ -2,11 +2,10 @@ import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
 
-// Group information, opened by tapping the group name / picture in a group chat's header. Laid out like My Profile
-// (picture flush in the top-left corner, name beside it, then label/value rows) but without a cover or a black
-// layer, since groups have no cover; the title bar is the plain blue one of the sticker pages. The member list follows.
-// One ListView with a row kind per block (hero / section / field / member / more / status) so the whole
-// page scrolls as one list. Data: zService.fetchGroupInfo / fetchGroupMemberProfiles / fetchGroupLink.
+// Group information, opened by tapping the group name / picture in a group chat's header. Laid out like My
+// Profile (picture top-left, name beside it, label/value rows) without a cover. One ListView with a row kind
+// per block (hero / section / field / member / more / status) so the page scrolls as one list.
+// Data: zService.fetchGroupInfo / fetchGroupMemberProfiles / fetchGroupLink.
 Page {
     id: infoPage
 
@@ -61,7 +60,7 @@ Page {
     onGroupIdChanged: loadTimer.restart()
     onCreationCompleted: loadTimer.restart()
 
-    // ---- rows ----
+    // rows
     function field(label, value, copy) {
         return { kind: "field", label: label, value: value, copy: copy === true };
     }

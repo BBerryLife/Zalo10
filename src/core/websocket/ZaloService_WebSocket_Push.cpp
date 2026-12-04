@@ -143,11 +143,10 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
             mt = 2;
         else if (mtStr.contains("share.file") || mtStr.contains("sharefile"))
             mt = 3;
-        // chat.recommended covers two bubble kinds, told apart by content.action (confirmed on device,
-        // not in zca-js): "recommened.calltime"/"recommened.misscall" = call log (params JSON with
-        // duration/calltype/isCaller), "recommened.link" = link share (title/description/href/thumb).
-        // Read the action BEFORE setting mt, or link shares show up as voice calls.
-        // Call logs are normalized to {callResult, callKind, duration}.
+        // chat.recommended covers two bubble kinds, told apart by content.action: "recommened.calltime" /
+        // "recommened.misscall" = call log (params JSON with duration/calltype/isCaller), "recommened.link" = link
+        // share (title/description/href/thumb). Read the action before setting mt. Call logs are normalized to
+        // {callResult, callKind, duration}.
         else if (mtStr.contains("chat.recommended"))
         {
             QVariantMap peekMap = m["content"].toMap();
@@ -386,10 +385,8 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
             if (!caption.isEmpty()) rawContent += QString(",\"caption\":\"%1\"").arg(caption);
             rawContent += "}";
 
-            // Self-echo of our own photo: reuse the local cached file. Fetching the CDN copy right after
-            // upload races (can 404/be empty) and left our own photos as permanent grey boxes. The file
-            // was copied to the persistent "/tmp" cache at pick time (cacheLocalImage()) and is only
-            // removed by clearCache().
+            // Self-echo of our own photo: reuse the cached local file, because fetching the CDN copy right after upload
+            // can 404. The file was cached at pick time (cacheLocalImage()) and is removed only by clearCache().
             if (haveSentInfo) {
                 QString localP = sentInfo.value("localPath").toString();
                 QString fsPath = localP.startsWith("file://") ? localP.mid(7) : localP;

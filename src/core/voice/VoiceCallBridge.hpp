@@ -1,12 +1,10 @@
 #ifndef VOICECALLBRIDGE_HPP
 #define VOICECALLBRIDGE_HPP
 
-// UI-side bridge between QML (context property "voice") and the voice engine (voice/phone_engine.py).
-//
-// Transport: JSON lines over a private unix socket (QLocalSocket). The engine owns call signalling
-// state (callcore.py), UDP/Opus media and the system ringtone; this class only (a) starts it,
-// (b) relays Zalo "voip" control frames from the WebSocket into it, and (c) mirrors its state as
-// QML properties. 1:1 calls; for video calls VideoCallMedia adds the camera and the decoded pictures.
+// UI-side bridge between QML (context property "voice") and the voice engine (voice/phone_engine.py), over
+// JSON lines on a private unix socket. The engine owns call state (callcore.py), media and the ringtone; this
+// class starts it, relays Zalo "voip" control frames into it and mirrors its state as QML properties.
+// 1:1 calls only; VideoCallMedia adds the camera and decoded pictures for video.
 
 #include <QObject>
 #include <QString>

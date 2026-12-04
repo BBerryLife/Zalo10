@@ -78,10 +78,8 @@ void ServiceController::onInvoked(const bb::system::InvokeRequest &request)
     }
     if (request.action() == QLatin1String("bb.action.OPEN")
         || request.action() == QLatin1String("bb.action.VIEW")) {
-        // Hub tap. The service has no window, so it cannot show the reply card itself: it always hands the tap to the
-        // app (OPEN on the app target, which also declares VIEW). With "Reply Card in Hub" on (Zalo10 Settings >
-        // Notifications, default on) the app then opens the reply card for a chat item (ApplicationUI::onInvoked());
-        // with it off, and for the Feeds item, the app goes straight to the chat / the Feeds tab.
+        // Hub tap: the service has no window, so it always hands the tap to the app (OPEN on the app target).
+        // The app then opens the reply card (ApplicationUI::onInvoked()), or the chat / Feeds tab when the card is off.
         qDebug() << "[Service] Hub tap action=" << request.action() << "-> forwarding to the app";
 
         bb::system::InvokeRequest fwd;
@@ -112,7 +110,7 @@ void ServiceController::onVoiceCallControl(const QVariantMap &content)
     m_call->control(content);
 }
 
-// The engine could not be started on this device: the old behaviour, hand the call frame to the app.
+// The engine could not be started on this device: hand the call frame to the app.
 void ServiceController::onCallFallbackOpenApp(const QByteArray &data)
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -130,12 +128,9 @@ void ServiceController::onCallOpenAppRequested(const QByteArray &data)
     openAppForCall(data);
 }
 
-// Opens the app on the call screen. Three request shapes are tried in turn (the next only if Navigator rejects
-// the previous one): mime + the pim: uri of the target's filter, mime only (the Hub-tap forward above), and a
-// bare OPEN. Each result is logged with its attempt number.
-// Attempts with InvokeTarget::Self answered BadRequest (Self is for target queries only), so it is not used. 0 and 1
-// name the target type Application; 2..4 are the old shapes, which answer NoTarget on this device. 0 uses the target id
-// as the system lists it for this application (queryAppTargets()), when that differs from the declared one.
+// Opens the app on the call screen. Request shapes are tried in turn until Navigator accepts one:
+// target type Application (shapes 0 and 1), then mime + pim: uri, mime only, and a bare OPEN.
+// Shape 0 uses the target id the system lists for this app (queryAppTargets()) when it differs from the declared one.
 void ServiceController::openAppForCall(const QByteArray &data, int attempt)
 {
     bb::system::InvokeRequest req;

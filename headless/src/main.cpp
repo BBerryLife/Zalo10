@@ -1,8 +1,5 @@
-// Headless service: keeps the Zalo WebSocket alive while the UI app is closed and pushes
-// messages to BlackBerry Hub, reusing ZaloService.
-// Safeguards: bb::Application (not QCoreApplication); notify() wrapped in try/catch so a slot
-// exception (e.g. bad_alloc) doesn't terminate the process; fcntl singleton lock so two
-// services never share a session.
+// Headless service: keeps the Zalo WebSocket alive while the UI app is closed and pushes messages to Hub.
+// A bb::Application drives it, notify() catches slot exceptions, and an fcntl lock allows one service per session.
 #include "core/ServiceController.hpp"
 #include "utils/ZaloServiceUtils.hpp"
 #include "utils/LogSanitizer.hpp"

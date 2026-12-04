@@ -16,11 +16,9 @@
 
 #include "core/PhoneSyncCore.hpp"
 
-// BB10's Qt SSL stack fails the TLS handshake with some Zalo API hosts (SslHandshakeFailedError)
-// while the bundled OpenSSL (TLS 1.2/1.3) connects fine. Requests to *.zalo.me and *.zaloapp.com
-// go through Qt first; when the handshake fails the request is replayed over OpenSSL and the host
-// is remembered, so later requests to it skip Qt and go straight to OpenSSL. Callers keep using
-// the normal QNetworkReply API.
+// BB10's Qt SSL stack fails the TLS handshake with some Zalo hosts while the bundled OpenSSL connects fine.
+// Requests to *.zalo.me and *.zaloapp.com go through Qt first; on handshake failure they are replayed over
+// OpenSSL and the host is remembered. Callers keep using the normal QNetworkReply API.
 
 class ZaloRawHttpsThread : public QThread {
 public:

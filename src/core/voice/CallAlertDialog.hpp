@@ -1,22 +1,13 @@
 #ifndef CALLALERTDIALOG_HPP
 #define CALLALERTDIALOG_HPP
 
-// What the user sees for a call that rings while the call screen cannot be seen (app minimized / screen off / app
-// closed). Shared by the UI (VoiceCallBridge) and the headless service (CallEngineHost).
-//
-//   1. a banner notification (bb::platform::Notification), posted FIRST and posted again every few seconds while the
-//      call rings: each post makes the system light the screen and play the sound, so the screen is already on when
-//      the user picks the phone up. Tapping it opens the app (OS-side invoke, see setAcceptData()).
-//   2. ONE system dialog [Decline] [Accept] (bb::platform::NotificationDialog, plain buttons), shown once.
-//
-// What was measured on the device (logs of 2026-11-30): a NotificationDialog whose button carries an InvokeRequest is
-// never displayed; libbps system dialogs answer EACCES; SystemDialog with global modality needs elevated permissions.
-// A plain NotificationDialog is displayed and reports the button. So "Accept" cannot start the app by itself: the
-// owner gets openAppRequested() and starts it (the banner stays, retitled, as the way in if that fails).
-//
-// Texts are English; Vietnamese when the app language is Vietnamese (setting "language", or the device language
-// when it is "system"), the same rule as the app's translator.
-// close() removes everything from outside and never emits a signal.
+// Alerts for a call that rings while the call screen is not visible (minimized, screen off, app closed).
+// Shared by VoiceCallBridge (UI) and CallEngineHost (headless).
+//   1. a banner notification, posted first and re-posted every few seconds while ringing so the screen
+//      turns on and the sound plays; tapping it opens the app.
+//   2. one system dialog [Decline] [Accept] (NotificationDialog, plain buttons).
+// A NotificationDialog button cannot carry an InvokeRequest, so Accept emits openAppRequested() and the owner
+// starts the app. Texts follow the app language (English or Vietnamese). close() removes everything silently.
 
 #include <QObject>
 #include <QString>

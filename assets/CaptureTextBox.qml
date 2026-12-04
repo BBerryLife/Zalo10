@@ -1,8 +1,7 @@
 import bb.cascades 1.4
 
-// One text box on a screen capture (created by ScreenCaptureSheet). While it is selected a small bar on top lets
-// the user drag it (move handle) or delete it. The style properties are set by the sheet; `owner` is the sheet.
-// Created dynamically, so it calls back into the owner instead of emitting signals.
+// One text box on a screen capture (created dynamically by ScreenCaptureSheet, so it calls back into `owner`
+// instead of emitting signals). While selected, a bar on top lets the user move or delete it.
 Container {
     id: box
 

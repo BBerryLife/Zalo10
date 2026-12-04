@@ -58,7 +58,7 @@ void *resolve(void *lib, const char *name, QStringList &missing)
 }
 }
 
-// ---------------------------------------------------------------- VideoCallMedia
+// VideoCallMedia
 
 VideoCallMedia::VideoCallMedia(QObject *parent)
     : QObject(parent)
@@ -173,7 +173,7 @@ QString VideoCallMedia::counters()
         + " preview_dec[" + (m_preview ? m_preview->counters() : QString()) + "]";
 }
 
-// ---------------------------------------------------------------- remote stream
+// remote stream
 
 void VideoCallMedia::pushRemote(bool key, const QByteArray &h264)
 {
@@ -221,15 +221,14 @@ void VideoCallMedia::onDecodeError(int which)
     }
 }
 
-// ---------------------------------------------------------------- camera
+// camera
 
 bool VideoCallMedia::startCamera(bool front)
 {
     if (m_cam) return true;
     if (!m_camOpen || !m_camRead || !m_camClose) return false;
-    // Tuning files (same place as the audio ones): the third argument of q10_camera_open is not documented, so it can
-    // be changed here to find out what it does (e.g. whether 0 sends the picture the right way round); the preview
-    // can be flipped. Missing/invalid files = the old behaviour.
+    // Tuning files (next to the audio ones): the third argument of q10_camera_open is undocumented, so it can be
+    // changed here, and the preview can be flipped. Missing or invalid files keep the defaults.
     m_camMode = 1;
     m_previewMirror = false;
     {
@@ -351,7 +350,7 @@ void VideoCallMedia::pollCamera()
     }
 }
 
-// ---------------------------------------------------------------- decode thread
+// decode thread
 
 VideoDecodeThread::VideoDecodeThread(int which, int maxQueue, DecOpenFn open, DecFrameFn frame, DecCloseFn close,
                                      QObject *parent)

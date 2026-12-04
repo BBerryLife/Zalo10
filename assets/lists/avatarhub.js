@@ -1,35 +1,22 @@
 .pragma library
 
-// Zalo10 "Lite" (L1 + L2): shared avatar bookkeeping for the Chats / Contacts / Groups tabs.
+// Shared avatar bookkeeping for the Chats / Contacts / Groups tabs.
 //
-// Why this exists
-// ---------------
-// zService.downloadAvatar() answers synchronously (avatarReady) for every avatar that is already
-// on disk. Each of the three tabs used to answer by scanning its WHOLE model with
-// ArrayDataModel.value(i) (every call copies a row into a JS object). With N friends that is
-// N requests x 3 tabs x up to N rows = O(N^2) work, all on the UI thread.
+// zService.downloadAvatar() answers synchronously (avatarReady) for avatars already on disk, so every tab
+// would otherwise scan its whole model per request (O(N^2) on the UI thread). This module provides:
+//  1. A row index, threadId -> row, so avatarReady is an O(1) lookup. A miss is answered at once; a hit is
+//     verified against the row, so reordering the list is safe (a stale hit triggers one rebuild).
+//  2. A paced request queue: MAX_PER_TICK avatars every TICK_MS and at most MAX_INFLIGHT network downloads.
 //
-// What it does
-// ------------
-//  1. Row index (L2): threadId -> row, so avatarReady is an O(1) lookup instead of a scan.
-//     A miss is answered instantly (group avatars never touch the friends tab, cover images never
-//     touch the group tab, ...). A hit is verified against the row, so reordering the list
-//     (new message moves a chat to the top) is safe: a stale hit just triggers one rebuild.
-//  2. Request queue (L1 + L2): avatars are requested at a steady pace (MAX_PER_TICK every
-//     TICK_MS, also for avatars that are already cached) and never more than MAX_INFLIGHT
-//     network downloads at once, instead of everything in one blocking burst.
-//
-// This file is a .pragma library: ONE instance is shared by every QML file that imports it, so
-// state is shared. It cannot see QML ids or zService; callers pass what it needs.
+// This is a .pragma library: one instance is shared by every importing file, so state is shared. It cannot
+// see QML ids or zService; callers pass what it needs.
 
 var TICK_MS       = 300;    // pacing interval of the owner's Timer
 var MAX_PER_TICK  = 24;     // avatar requests handed to zService per tick
 var MAX_INFLIGHT  = 6;      // simultaneous network downloads per list
 var INFLIGHT_TTL  = 5000;   // ms before a request that never answered (failed download) is forgotten
 
-// ---------------------------------------------------------------------------------------------
 // Row index
-// ---------------------------------------------------------------------------------------------
 
 var indexes = {};
 
@@ -84,9 +71,7 @@ function find(name, model, id) {
     return (rowKey(row) === id) ? { i: i, row: row } : null;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Paced request queue
-// ---------------------------------------------------------------------------------------------
 
 var queues = {};
 

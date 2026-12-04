@@ -134,10 +134,8 @@ public:
     Q_INVOKABLE QString cacheLocalImage(const QString &sourcePath);
     Q_INVOKABLE void sendFile(const QString &threadId, const QString &localFilePath, bool isGroup);
     Q_INVOKABLE void deleteLocalFile(const QString &path);
-    // Opens the ContactPicker and builds a hand-written VCF 3.0 (the BB10 SDK has no vCard export),
-    // then emits contactVcfReady(threadId, path) or contactPickError.
-    // threadId is required in both signals: every live ChatView page listens to zService, and
-    // without it each page would send the file (this caused triple .vcf sends).
+    // Opens the ContactPicker and builds a VCF 3.0, then emits contactVcfReady(threadId, path) or
+    // contactPickError. threadId is required: every live ChatView listens to zService.
     Q_INVOKABLE void pickContact(const QString &threadId);
     Q_INVOKABLE void sendVideo(const QString &threadId, const QString &localFilePath, bool isGroup);
     void handleFileUploadDone(const QString &fileId, const QString &fileUrl);
@@ -226,10 +224,9 @@ public:
     Q_INVOKABLE void startPhoneSync();
     Q_INVOKABLE void cancelPhoneSync();
     Q_INVOKABLE bool isPhoneSyncing() const;
-    // Phone-sync conversations that could not be matched automatically (part files kept in
-    // ~/phonesync_pending, summaries in phone_sync_pending_meta):
+    // Phone-sync conversations that could not be matched automatically (part files in ~/phonesync_pending):
     // [{kind "u"/"g", shortId, isGroup, count, lastTs, preview}]. phoneSyncAssign() maps one to a friend or
-    // group, imports its rows and returns how many were imported (-1 on error).
+    // group, imports its rows and returns the count (-1 on error).
     Q_INVOKABLE QVariantList phoneSyncUnmatched();
     Q_INVOKABLE QVariantList phoneSyncCandidates(bool isGroup) const;
     Q_INVOKABLE int phoneSyncAssign(const QString &kind, const QString &shortId, const QString &threadId);
@@ -287,7 +284,7 @@ signals:
     void friendsReady(const QVariantList &friends);
     void memberNamesResolved();           // new group member names are known: refresh name labels
     void feedEventsChanged(int unseen);   // feed list changed; unseen = events not yet seen
-    void friendsFetchFailed();   // Lite: fetchFriends ended without a usable list (429 / error / empty / network)
+    void friendsFetchFailed();   // fetchFriends ended without a usable list (429 / error / empty / network)
     void profileDetailsReady(const QString &uid, const QVariantMap &profile);
     void selfProfileReady(const QString &avatarUrl, const QString &displayName);
     void selfProfileDetails(const QVariantMap &profile);   // whole me-v2 profile (zca-js fetchAccountInfo)
@@ -476,7 +473,7 @@ private slots:
     void onPollMsgDone();
     void onGroupCloudMsgDone();
     void onAvatarDownloaded();
-    void onAvatarTimeout();   // Lite: aborts an avatar download that hung (QNetworkReply::abort is not a slot in Qt4)
+    void onAvatarTimeout();   // aborts an avatar download that hung (QNetworkReply::abort is not a slot in Qt4)
     void onStickerDownloaded();
     void onZaloStickerReply();
     void onZaloStickerSent();
@@ -528,10 +525,8 @@ private:
     void startImageMsgRequest(const QString &msgId, const QString &url, const QString &threadId,
                               int attempt, const QStringList &tried);
     QStringList photoUrlCandidates(const QString &msgId) const;
-    // Makes a message row loaded from the database ready for the bubbles: drops a localImage whose file
-    // is gone (the bubble then downloads it again), re-points a legacy /tmp path to the persistent
-    // media cache and fills stickerLocalPath for stickers. stickerBudget caps the sticker downloads
-    // started by one load.
+    // Prepares a stored message row for the bubbles: drops a missing localImage, re-points legacy /tmp paths to
+    // the media cache and fills stickerLocalPath. stickerBudget caps sticker downloads per load.
     void enrichMessageMedia(QVariantMap &m, int &stickerBudget);
     void sendGif(const QString &threadId, const QString &localPath, bool isGroup);
     void markMessageRecalled(const QString &threadId, const QString &msgId);
@@ -779,7 +774,7 @@ private:
     QMap<QString, QString> m_avatarLatestUrl;
     QSet<QString> m_pendingAvatars;
     QMap<QString, QSet<QString> > m_pendingAvatarWaiters;
-    // Lite: at most MAX_AVATAR_DOWNLOADS avatar HTTP requests in flight; the rest wait here.
+    // At most MAX_AVATAR_DOWNLOADS avatar HTTP requests in flight; the rest wait here.
     int m_activeAvatarDownloads;
     QList<QPair<QString, QString> > m_avatarWaitQueue;
     static const int MAX_AVATAR_DOWNLOADS = 6;
@@ -796,7 +791,7 @@ private:
     QNetworkReply *m_updateReply;
     QString        m_updateDestPath;
 
-    // ---- Scale: friends fetched page by page, groups in chunks (see Contacts_Friends/Conversations) ----
+    // Scale: friends fetched page by page, groups in chunks (see Contacts_Friends/Conversations)
     QVariantList m_friendsAccum;
     QSet<QString> m_friendsSeen;
     int  m_friendsPage;
@@ -815,7 +810,7 @@ private:
     void finishGroups(bool complete);
     void saveGroupCache(const QVariantList &threads);
 
-    // ---- Feeds ----
+    // Feeds
     QTimer  *m_feedTimer;
     QTimer  *m_feedWatchdog;
     QNetworkReply *m_feedReply;

@@ -2,11 +2,10 @@ import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
 
-// "Add Contact" sheet of the Contacts tab. The user types a phone number; the person is looked up
-// (zca-js findUser) and shown with two choices: send a friend request (zca-js sendFriendRequest) or
-// start a chat straight away. The friend-request state is read first (zca-js getFriendRequestStatus),
-// so the first button adapts: already friends -> hidden, they asked you first -> Accept
-// (acceptFriendRequest), you already asked -> Cancel request (undoFriendRequest).
+// "Add Contact" sheet of the Contacts tab. The user types a phone number; the person is looked up (zca-js
+// findUser) and shown with two choices: send a friend request or start a chat. The friend-request state
+// (getFriendRequestStatus) adapts the first button: already friends -> hidden, they asked you first ->
+// Accept, you already asked -> Cancel request.
 Sheet {
     id: acSheet
 

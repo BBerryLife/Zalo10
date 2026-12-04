@@ -1,0 +1,177 @@
+#include "core/HubIntegration.hpp"
+
+#include <bb/pim/unified/unified_data_source.h>
+
+#include <QDebug>
+#include <QByteArray>
+#include <QLatin1String>
+#include <QDir>
+#include <QStringList>
+#include <QSettings>
+#include <QDateTime>
+#include "core/HubIntegrationInternal.hpp"
+
+void HubIntegration::dropConnection()
+{
+    if (m_udsHandle) {
+        uds_context_t h = static_cast<uds_context_t>(m_udsHandle);
+        uds_close(&h);
+        m_udsHandle = 0;
+    }
+    m_ready = false;
+    m_feedsReady = false;
+    m_accountUnread = false;   // init() pushes the normal account icon again
+}
+
+// The account is always removed before it is added on startup; caching the asset path or updating in place
+// did not fix the blank icon.
+
+bool HubIntegration::init()
+{
+    if (m_disabled) return false;
+    if (m_ready) return true;
+    // Used to be one-shot: a single failure (UDS not up yet right after boot, Hub restarted) left this process
+    // without a Hub until the next reboot. Retry, at most every 15 s.
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (m_initAttempted && nowMs - m_lastInitAttemptMs < 15000) return false;
+    m_initAttempted = true;
+    m_lastInitAttemptMs = nowMs;
+    dropConnection();   // a handle left over from a failed attempt
+
+    uds_context_t handle = 0;
+    int rc = uds_init(&handle, false );
+    if (rc != UDS_SUCCESS || !handle) {
+        qWarning() << "[Hub] init failed, rc=" << rc << "(using plain notifications)";
+        return false;
+    }
+    m_udsHandle = handle;
+
+    QString assetPath = publicAssetPath();
+
+    rc = uds_register_client(m_udsHandle, HUB_SERVICE_URL, "" ,
+                              assetPath.toUtf8().constData());
+    if (rc != UDS_SUCCESS) {
+        qWarning() << "[Hub] register client failed, rc=" << rc;
+        uds_context_t h = static_cast<uds_context_t>(m_udsHandle);
+        uds_close(&h);
+        m_udsHandle = 0;
+        return false;
+    }
+
+    int regStatus = uds_get_service_status(m_udsHandle);
+    int serviceId = uds_get_service_id(m_udsHandle);
+    qDebug() << "[Hub] service status=" << regStatus << "serviceId=" << serviceId << "target=" << HUB_SERVICE_TARGET;
+    // Compare serviceId/status across runs: if register_client always returns NEW with a changing
+    // serviceId, Hub treats every build as a new service (see ACCOUNT_ID in the header).
+
+    // Keep the 72x72 icons: the 81x81 recommended in the UDS header looked off-size on device.
+
+    // Hub keeps its own database across uninstall/reinstall, including the cached account icon. The account id
+    // changes to get a clean record, and earlier ids are removed so they do not linger as duplicate accounts.
+    int oldRemoved = 0, oldNotRemoved = 0;
+    for (long long oldId = 424242001LL; oldId < ACCOUNT_ID; ++oldId) {
+        if (uds_account_removed(m_udsHandle, oldId) == UDS_SUCCESS) ++oldRemoved; else ++oldNotRemoved;
+    }
+    qDebug() << "[Hub] old accounts removed=" << oldRemoved << "not removable=" << oldNotRemoved;
+
+    uds_account_data_t *account = uds_account_data_create();
+    uds_account_data_set_id(account, ACCOUNT_ID);
+    uds_account_data_set_name(account, "Zalo10");
+    uds_account_data_set_description(account, "");
+    uds_account_data_set_icon(account, HUB_ICON_FILE);
+    uds_account_data_set_target_name(account, HUB_INVOKE_TARGET);   // per the setup note at the top: the invoke-target id
+    uds_account_data_set_supports_compose(account, false);
+    // Tried UDS_ACCOUNT_TYPE_TEXT_MESSAGE: it did not fix tapping and changed the Hub sort order,
+    // so IM is kept.
+    uds_account_data_set_type(account, UDS_ACCOUNT_TYPE_IM);
+
+    // Update the existing account and never delete it because the update failed: deleting wipes the alert
+    // settings and every item. Order: update, add, and only after repeated failures remove + add.
+    bool accountCreated = false;
+    rc = uds_account_updated(m_udsHandle, account);
+    qDebug() << "[Hub] account update rc=" << rc;
+    if (rc != UDS_SUCCESS) {
+        rc = uds_account_added(m_udsHandle, account);
+        qDebug() << "[Hub] account add rc=" << rc;
+        if (rc == UDS_SUCCESS) accountCreated = true;
+    }
+    if (rc != UDS_SUCCESS && ++m_initFailures >= 3) {
+        int removeRc = uds_account_removed(m_udsHandle, ACCOUNT_ID);
+        rc = uds_account_added(m_udsHandle, account);
+        qDebug() << "[Hub] account re-created after" << m_initFailures << "failures, remove rc=" << removeRc << "add rc=" << rc;
+        if (rc == UDS_SUCCESS) accountCreated = true;
+    }
+    uds_account_data_destroy(account);
+
+    if (rc != UDS_SUCCESS) {
+        qWarning() << "[Hub] account setup failed, rc=" << rc << "(will retry)";
+        dropConnection();
+        return false;
+    }
+    m_initFailures = 0;
+
+    qDebug() << "[Hub] account registered";
+    m_ready = true;
+
+    // Only a newly created account starts without items: its saved item state is dropped so a stale "unread"
+    // cannot keep the unread icon. After a plain update the items still exist, so their state is kept.
+    if (accountCreated) {
+        QSettings stale("BerryLife", "Zalo10");
+        stale.remove("hubItems");
+    } else if (anyUnread()) {
+        setAccountUnread(true);   // init() just pushed the normal icon; unread items from an earlier run still exist
+    }
+
+    // uds_category_added() must run after account_added() and before any uds_item_added() that
+    // uses this category_id.
+    {
+        uds_category_data_t *category = uds_category_data_create();
+        uds_category_data_set_id(category, HUB_CATEGORY_ID);
+        uds_category_data_set_account_id(category, ACCOUNT_ID);
+        uds_category_data_set_name(category, "Zalo10");
+        int categoryRc = uds_category_added(m_udsHandle, category);
+        if (categoryRc != UDS_SUCCESS) categoryRc = uds_category_updated(m_udsHandle, category);
+        qDebug() << "[Hub] category 1 rc=" << categoryRc;
+        uds_category_data_destroy(category);
+    }
+
+    // "Reply" item context action (long-press), registered once per account; mime type, placement and target
+    // follow HubIntegrationInternal.hpp. "Open in Zalo10" is omitted: a short tap opens the chat.
+    int replyRc = registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_REPLY, HUB_REPLY_TARGET,
+                                     HUB_ICON_REPLY_FILE, "Reply",
+                                     HUB_CONTEXT_STATE_READ | HUB_CONTEXT_STATE_UNREAD, UDS_PLACEMENT_DEFAULT);
+    qDebug() << "[Hub] reply card action rc=" << replyRc;
+
+    registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_MARK_READ, HUB_SERVICE_TARGET,
+                       HUB_ICON_MARK_OPENED_FILE, "Mark Read",
+                       HUB_CONTEXT_STATE_UNREAD, UDS_PLACEMENT_DEFAULT);
+    registerItemAction(m_udsHandle, ACCOUNT_ID, ACTION_MARK_UNREAD, HUB_SERVICE_TARGET,
+                       HUB_ICON_MARK_UNOPENED_FILE, "Mark Unread",
+                       HUB_CONTEXT_STATE_READ, UDS_PLACEMENT_DEFAULT);
+
+    // Never fatal: a problem here must not take the chat account down with it.
+    initFeedsAccount();
+
+    return true;
+}
+
+// Feed notifications live in the same Hub account as chats, in their own category. The item
+// context actions registered for the account (Reply, Mark Read/Unread) apply to them too.
+bool HubIntegration::initFeedsAccount()
+{
+    if (m_feedsReady) return true;
+    if (!m_udsHandle) return false;
+
+    uds_category_data_t *category = uds_category_data_create();
+    uds_category_data_set_id(category, HUB_CATEGORY_FEEDS_ID);
+    uds_category_data_set_account_id(category, ACCOUNT_ID);
+    uds_category_data_set_name(category, "Zalo10 Feeds");
+    int rc = uds_category_added(m_udsHandle, category);
+    if (rc != UDS_SUCCESS) rc = uds_category_updated(m_udsHandle, category);
+    uds_category_data_destroy(category);
+    qDebug() << "[Hub] feeds category rc=" << rc;
+    if (rc != UDS_SUCCESS) qWarning() << "[Hub] feeds category failed, rc=" << rc;
+
+    m_feedsReady = true;
+    return true;
+}

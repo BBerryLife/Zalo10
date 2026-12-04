@@ -24,9 +24,8 @@ Page {
         zService.fetchGroupBoard(groupBoardPage.groupId, 1, 50);
     }
 
-    // The tabs create this page with createObject() and set groupId AFTER it. onCreationCompleted
-    // therefore ran reload() with an empty id, returned early and left the spinner on forever. Load
-    // as soon as the id arrives instead.
+    // The tabs create this page with createObject() and set groupId afterwards, so loading starts when the id
+    // arrives, not in onCreationCompleted.
     onGroupIdChanged: {
         if (groupBoardPage.groupId.length > 0) groupBoardPage.reload();
     }
@@ -174,9 +173,7 @@ Page {
 
                 dataModel: ArrayDataModel { id: boardModel }
 
-                // Row delegates cannot resolve ids outside their ListItemComponent (ReferenceError),
-                // which made the Vote button and the other taps do nothing. Rows call these through
-                // ListItem.view instead.
+                // Row delegates cannot resolve ids outside their ListItemComponent, so rows call these through ListItem.view.
                 property bool isDark: app.getDarkTheme()
                 property int namesVersion: groupBoardPage.namesVersion
                 function creatorLabel(creatorId)   { var nv = boardListView.namesVersion; return groupBoardPage.creatorLabel(creatorId); }

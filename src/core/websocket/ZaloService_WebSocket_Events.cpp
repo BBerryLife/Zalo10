@@ -205,9 +205,8 @@ void ZaloService::handleWsGroupHistoryReply(const QByteArray &data)
     saveGroupBuckets(rawMsgs, openGid);
 }
 
-    // cmd=601 subCmd=0: group_event (pin/note/poll board activity from any member, plus unrelated
-    // membership/settings changes). Envelope is { controls: [...] }; relevant entries have
-    // content.act_type == "group", content.act names the event and content.data is per-type
+    // cmd=601 subCmd=0: group_event (board activity and membership/settings changes). Envelope { controls: [...] };
+    // relevant entries have content.act_type == "group", content.act names the event and content.data is per-type
     // (sometimes JSON nested in a string). Not yet confirmed against the real server.
 void ZaloService::handleWsGroupEvent(const QByteArray &data)
 {
@@ -404,11 +403,9 @@ void ZaloService::handleWsReceipts(qint32 cmd, const QByteArray &data)
     }
 }
 
-    // cmd=612: realtime reactions on their own channel (not "chat.reaction" inside cmd=501/521,
-    // which was an unconfirmed guess). The envelope has parallel lists "reacts" (1-1) and
-    // "reactGroups" (group). Each entry's "content" is a JSON string:
-    // { rMsg: [{gMsgID, cMsgID, msgType}], rIcon, rType, source }.
-    // uidFrom == "0" means our own reaction echoed from another logged-in device.
+    // cmd=612: realtime reactions, with parallel lists "reacts" (1-1) and "reactGroups" (group). Each entry's
+    // "content" is a JSON string { rMsg: [{gMsgID, cMsgID, msgType}], rIcon, rType, source };
+    // uidFrom == "0" is our own reaction echoed from another device.
 void ZaloService::handleWsReactions(const QByteArray &data)
 {
     QVariantMap outer = jsonToMap(data);

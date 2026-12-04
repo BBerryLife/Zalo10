@@ -9,10 +9,9 @@ CustomListItem {
     highlightAppearance: HighlightAppearance.None
     dividerVisible: false
 
-    // Helper functions for bindings: block-body bindings ({ var x; ...; return x; }) are a
-    // parse-time error on this QtQuick1/Cascades engine ("Expected token `numeric literal'").
-    // Every multi-statement binding in this delegate must go through a named function.
-    // Zalo refuses to recall a message older than 24 h: the Recall action is disabled after that.
+    // Multi-statement bindings must go through named functions: block-body bindings ({ var x; ...; return x; })
+    // are a parse error on this QtQuick1/Cascades engine.
+    // Zalo refuses to recall a message older than 24 h, so the Recall action is disabled after that.
     function canRecall(ts) {
         if (!ts) return true;
         var n = ts * 1;
@@ -73,15 +72,14 @@ CustomListItem {
         return mine ? "Picture sent" : "Photo";
     }
 
-    // Do NOT set preferredHeight on rowRoot (even bound to a child's layoutFrame.height, or -1): it
-    // is self-referential, locks the first measured height and clips later wrapped lines.
-    // CustomListItem also has no padding or background property; the divider/highlight gap is
-    // cancelled with a fixed negative bottomMargin on rowContentRoot.
+    // Do not set preferredHeight on rowRoot (even bound to a child's layoutFrame.height or -1): it is
+    // self-referential, locks the first measured height and clips later wrapped lines. CustomListItem has no
+    // padding or background property; the divider gap is cancelled by a fixed negative bottomMargin on
+    // rowContentRoot.
 
-    // ActionItem/DeleteActionItem has no "visible" property (it extends UIObject, not Control):
-    // build two full ActionSets (member vs admin/owner) and pick one. A failed bubble gets its own
-    // set with "Resend" under "Reaction".
-    // The Hub reply card (HubReplyCard.qml) shares this item but has its own, shorter menu (ListView.cardMode).
+    // ActionItem has no "visible" property (it extends UIObject, not Control), so two full ActionSets are built
+    // (member vs admin/owner) and one is picked; a failed bubble gets its own set with "Resend". The Hub reply
+    // card (HubReplyCard.qml) shares this item but has a shorter menu (ListView.cardMode).
     contextActions: [
         ListItem.view.cardMode === true ? bubbleActionsCard
             : (rowRoot.sendFailed ? bubbleActionsFailed
@@ -172,9 +170,8 @@ CustomListItem {
         id: rowContentRoot
         horizontalAlignment: HorizontalAlignment.Fill
         layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
-        // Constant offsets cancelling CustomListItem's invisible divider gap. They must be plain
-        // constants, not bindings to a measured height (that clipped long messages). Tuned per
-        // bubblePos ("bottom" and "middle" rows measure differently).
+        // Constant offsets cancelling CustomListItem's invisible divider gap, tuned per bubblePos. They must be plain
+        // constants: bindings to a measured height clip long messages.
         property int gapCompensation:
             rowRoot.bubblePos === "middle" ? -6 : -12
         bottomMargin: rowRoot.kind === "message" ? gapCompensation : 0
@@ -258,9 +255,8 @@ CustomListItem {
             horizontalAlignment: HorizontalAlignment.Fill
             topMargin: 0; bottomMargin: 0
 
-            // State icon: incoming = grey pellet; outgoing = sending -> sent -> delivered (D) -> read (R).
-            // One ImageView per state toggled via visible: rebinding imageSource on a replaced row is
-            // unreliable on this Cascades version (see applyImageUpdate).
+            // State icon: incoming = grey pellet; outgoing = sending, sent, delivered (D), read (R). One ImageView per state
+            // toggled via visible, because rebinding imageSource on a replaced row is unreliable (see applyImageUpdate).
             Container {
                 visible: !rowRoot.recalled
                 verticalAlignment: VerticalAlignment.Top
@@ -460,9 +456,8 @@ Container {
         }
     }
 
-        // Accent strip on the bubble's bottom edge (gray = mine, blue = theirs), only on the last bubble
-        // of a group or a standalone one. Height 0 instead of visible: false, which doesn't reliably
-        // release the Container's layout space.
+        // Accent strip on the bubble's bottom edge (gray = mine, blue = theirs), only on the last bubble of a group
+        // or a standalone one. Height 0 instead of visible: false, which does not release the layout space.
         Container {
             horizontalAlignment: HorizontalAlignment.Fill
             property bool showStrip: rowRoot.bubblePos === "bottom" || rowRoot.bubblePos === "full"

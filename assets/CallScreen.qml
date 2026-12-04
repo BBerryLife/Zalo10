@@ -69,7 +69,7 @@ Sheet {
                 imageSource: "asset:///images/ChatView/call/audio_bg.png"
             }
 
-            // ── INCOMING CALL layout ──────────────────────────────────────────
+            // Incoming call layout
             // Square avatar (centre), name + "Incoming Zalo call" below, accept/decline at the bottom.
             Container {
                 visible: voice.incoming
@@ -229,7 +229,7 @@ Sheet {
                 }
             }
 
-            // ── ACTIVE / CONNECTING CALL layout ──────────────────────────────
+            // Active / connecting call layout
             // Caller name and state, left-aligned, the name in big text.
             Container {
                 visible: !voice.incoming && !(voice.video && voice.hasRemoteVideo)

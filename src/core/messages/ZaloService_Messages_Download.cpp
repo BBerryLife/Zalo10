@@ -328,9 +328,8 @@ void ZaloService::downloadImageMessage(const QString &msgId, const QString &url,
     startImageMsgRequest(msgId, url, threadId, 0, QStringList());
 }
 
-// One HTTP request for a message picture. A hung connection (network lost mid-download) used to keep the
-// URL in m_pendingAvatars forever, so the photo stayed a grey box until the app was restarted: the timer
-// aborts the request (onAvatarTimeout() aborts the parent reply) and the failure path below releases it.
+// One HTTP request for a message picture. A timer aborts a hung request (onAvatarTimeout() aborts the parent
+// reply) and the failure path below releases the URL from m_pendingAvatars so the photo can be retried.
 void ZaloService::startImageMsgRequest(const QString &msgId, const QString &url, const QString &threadId,
                                        int attempt, const QStringList &tried)
 {
@@ -400,8 +399,7 @@ void ZaloService::onImageMsgDownloaded()
     reply->deleteLater();
     m_pendingAvatars.remove(url);
 
-    // Qt 4's QNetworkAccessManager does not follow redirects by itself: a CDN answering 301/302 used to end as
-    // an empty body, silently, and the photo never appeared.
+    // Qt 4's QNetworkAccessManager does not follow redirects: a CDN 301/302 would end as an empty body.
     if (redirect.isValid() && !redirect.toUrl().isEmpty() && attempt < 6) {
         QUrl target = redirect.toUrl();
         if (target.isRelative()) target = reqUrl.resolved(target);

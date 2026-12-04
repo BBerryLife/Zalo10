@@ -18,7 +18,7 @@ Connections {
     }
 
     onAvatarReady: {
-        // Lite: O(1) row lookup (see lists/avatarhub.js) instead of scanning the whole list.
+        // O(1) row lookup (see lists/avatarhub.js) instead of scanning the whole list.
         chatsNav.applyAvatar(threadId, localPath);
     }
 

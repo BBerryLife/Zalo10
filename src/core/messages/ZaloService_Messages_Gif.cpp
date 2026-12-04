@@ -5,15 +5,12 @@
 #include <QImage>
 #include <QFileInfo>
 
-// Sticker sending. Stickers in the Shop packs are plain image files, not Zalo catalog stickers, so
-// they go out as attachments: jpg through the existing photo path, everything else through the `gif`
-// endpoint exactly like zca-js sendMessage() does (upthumb for the preview image, then
-// POST <file service>/api/{message|group}/gif with the md5 checksum).
+// Sticker sending: Shop stickers are plain image files, so they go out as attachments (jpg via the photo
+// path, everything else via the `gif` endpoint as in zca-js: upthumb preview, then POST .../gif with md5).
 
-// A static sticker (PNG/WebP) is sent through the `gif` endpoint to keep its transparency, but that endpoint
-// stores the bytes as they are: Zalo PC shows a PNG sent that way, iOS does not (empty blue box). So static
-// pictures are first wrapped into a real one-frame GIF. Returns that GIF's path, or an empty string when the
-// file already is a GIF or cannot be converted (the caller then sends the original, as before).
+// Wraps a static sticker (PNG/WebP) into a one-frame GIF, because the `gif` endpoint stores bytes as they are
+// and iOS only decodes real GIFs. Returns the GIF path, or empty when the file already is a GIF or cannot be
+// converted (the caller then sends the original).
 static QString staticStickerToGif(const QString &path)
 {
     QFile f(path);
@@ -90,10 +87,8 @@ void ZaloService::sendSticker(const QString &threadId, const QString &localFileP
         emit messageSent(false, threadId);
         return;
     }
-    // photo_original re-encodes everything to JPEG, which turns transparent PNG/WebP stickers into
-    // white boxes. The `gif` endpoint stores the file as it is, so every format that can carry
-    // transparency goes through it; only JPEG (no alpha anyway) keeps the normal photo path. Static pictures
-    // are wrapped into a real GIF first (see staticStickerToGif).
+    // photo_original re-encodes to JPEG and loses transparency, so formats that can carry alpha go through the
+    // `gif` endpoint (static pictures wrapped first, see staticStickerToGif); only JPEG keeps the photo path.
     QString lower = path.toLower();
     if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
         sendPhoto(threadId, path, isGroup, QString());

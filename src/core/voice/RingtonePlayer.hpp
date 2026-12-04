@@ -1,15 +1,10 @@
 #ifndef RINGTONEPLAYER_HPP
 #define RINGTONEPLAYER_HPP
 
-// Plays a short WAV in a loop with bb::multimedia::MediaPlayer: the incoming-call ringtone (res_hub/ringtone.wav) and
-// the ringback of an outgoing call (res_hub/ringback.wav). It goes through the media player, the clean path, not
-// through the notification profile (a silent/denied notification mode must not silence a ringing call) and not through
-// the engine's raw PCM writes (they crackled).
-//
-// Everything that can go wrong is logged ("[Ringtone] ..."), and failed() is emitted when the player reports an error
-// or does not start within a few seconds, so the owner can fall back to something else.
-//
-// Files must be PCM 16-bit WAV: a 32-bit float WAV (the first ringback.wav) is not played by the media player.
+// Plays a short WAV in a loop with bb::multimedia::MediaPlayer: the incoming-call ringtone and the outgoing
+// ringback (res_hub/). It bypasses the notification profile, so a silent mode cannot silence a ringing call.
+// Errors are logged ("[Ringtone] ...") and failed() is emitted if the player errors or does not start in a few
+// seconds. Files must be 16-bit PCM WAV; 32-bit float WAV is not played.
 
 #include <QObject>
 #include <QString>

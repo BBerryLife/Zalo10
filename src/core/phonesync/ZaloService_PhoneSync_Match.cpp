@@ -1,9 +1,8 @@
 #include "core/phonesync/PhoneSyncCommon.hpp"
 
-// Manual matching for phone-sync conversations that could not be mapped automatically.
-// onPhoneSyncTick() keeps their part files in psPendingDir() with a summary in phone_sync_pending_meta;
-// the user picks the friend or group they belong to (settings/PhoneSyncMatchPage.qml), phoneSyncAssign()
-// stores the mapping in phone_sync_alias (so later syncs match it automatically) and imports the rows.
+// Manual matching for phone-sync conversations that could not be mapped automatically: the user picks the
+// friend or group (settings/PhoneSyncMatchPage.qml), phoneSyncAssign() stores the mapping in phone_sync_alias
+// and imports the rows.
 
 namespace {
 

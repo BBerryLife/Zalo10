@@ -1,8 +1,7 @@
 #include "core/messages/MessagesCommon.hpp"
 
-// Uses the chunked pipeline like sendVideo(): a single POST of a large file (e.g. 30MB) timed out
-// or was rejected, and chunks give real progress. isFile=true routes progress to
-// fileUploadProgress.
+// Uses the chunked pipeline like sendVideo(): a single POST of a large file times out or is rejected, and
+// chunks give real progress. isFile=true routes progress to fileUploadProgress.
 void ZaloService::sendFile(const QString &threadId, const QString &localFilePath, bool isGroup)
 {
     if (!m_loggedIn) return;
@@ -67,9 +66,8 @@ void ZaloService::sendVideo(const QString &threadId, const QString &localFilePat
     // asyncfile/msg (error_code=0) but never created the message.
     QString md5Checksum = QCryptographicHash::hash(fileData, QCryptographicHash::Md5).toHex();
 
-    // The server rejects any chunk over 512K (error_code 201). Upload <=512K chunks sequentially
-    // via sendVideoChunk(); each success also gives a progress percentage. (The old single POST
-    // silently failed for nearly every video.)
+    // The server rejects chunks over 512K (error_code 201), so <=512K chunks are uploaded sequentially via
+    // sendVideoChunk(); each success also yields a progress percentage.
     const qint64 CHUNK_SIZE = 512 * 1024;
     int totalChunks = (int)((fileData.size() + CHUNK_SIZE - 1) / CHUNK_SIZE);
     if (totalChunks < 1) totalChunks = 1;
@@ -225,8 +223,8 @@ void ZaloService::onSendVideoChunkUploadDone()
     m_pendingVideoChunkUpload.remove(clientId);
     qDebug() << "[Msg]" << (isFile ? "sendFile" : "sendVideo") << "uploaded, waiting for WS file_done (fileId len"
              << fileId.size() << ")";
-    // The URL only arrives with WS file_done; if it never comes the bubble used to stay on "Sending..."
-    // forever. The watchdog fails it after FILE_DONE_TIMEOUT_MS so the user can resend.
+    // The URL only arrives with WS file_done; the watchdog fails the bubble after FILE_DONE_TIMEOUT_MS so the user
+    // can resend.
     QTimer::singleShot(15000, this, SLOT(onFileDoneWatchdog()));
 }
 
@@ -342,10 +340,8 @@ void ZaloService::onSendVideoMsgDone()
     qint64 msgIdInt = data["msgId"].toLongLong();
 
     if (msgIdInt == 0) {
-        // msgId==0 is treated as a failure: a fabricated "sent" claimed success while the server never
-        // created the message (later cmd=510 polls returned nothing). Failing cleans up the
-        // local_video_/local_file_ placeholder (onMessageSent in ChatView.qml) so the user can retry.
-        // The root cause is not fully understood.
+        // msgId==0 is a failure: the server never created the message. This cleans up the local_video_/local_file_
+        // placeholder (onMessageSent in ChatView.qml) so the user can retry.
         qWarning() << "[Msg]" << (isFile ? "sendFile" : "sendVideo") << "no msgId in response, reporting failure";
         emit messageSent(false, tid);
         return;

@@ -94,7 +94,7 @@ TabbedPane {
     Tab {
         id: chatsTab
         title: qsTr("Chats")
-        // Subtitle like the old BBM list: "N Active Chats" (singular for 1).
+        // Subtitle: "N Active Chats" (singular for 1).
         description: chatsTabContent.onlineChatCount + (chatsTabContent.onlineChatCount === 1 ? qsTr(" Active Chat") : qsTr(" Active Chats"))
         imageSource: "asset:///images/ic_bbm.png"
         // Native red spark on the tab: right in the menu AND on the navigation bar (a custom icon

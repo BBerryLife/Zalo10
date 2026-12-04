@@ -1,17 +1,15 @@
 #include "core/messages/MessagesCommon.hpp"
 #include "utils/json/ZaloMessageJson.hpp"
 
-// Zalo's own stickers (the ones the phone app shows), as opposed to StickerManager's image packs.
-// Endpoints as in zca-js (src/apis/getStickerCategories, getStickerCategoryInfo,
-// getStickerCategoryDetail, searchSticker, sendSticker), all on zpwServiceMap.sticker except sending:
-//   GET  <sticker>/api/message/sticker/category/list/v2            {}           the account's categories
-//   GET  <sticker>/api/message/sticker/category/detail             {cid}        name / count of one
-//   GET  <sticker>/api/message/sticker/category/sticker_detail     {cid}        its stickers
-//   GET  <sticker>/api/message/sticker/search                      {keyword, limit, srcType, imei}
-//   POST <chat>/api/message/sticker | <group>/api/group/sticker    {stickerId, cateId, type, ...}
-// The picture of any sticker comes from downloadSticker(id) (the same one used for received stickers).
-// The exact shape of some answers is not documented, so parsing is lenient and the first answer of
-// each kind logs its field names (never values) to help adjust it from a device log.
+// Zalo's own stickers (as in the phone app), not StickerManager's image packs. Endpoints as in zca-js, all on
+// zpwServiceMap.sticker except sending:
+//   GET  <sticker>/api/message/sticker/category/list/v2           the account's categories
+//   GET  <sticker>/api/message/sticker/category/detail            {cid} name / count
+//   GET  <sticker>/api/message/sticker/category/sticker_detail    {cid} its stickers
+//   GET  <sticker>/api/message/sticker/search                     {keyword, limit, srcType, imei}
+//   POST <chat>/api/message/sticker | <group>/api/group/sticker   {stickerId, cateId, type, ...}
+// Pictures come from downloadSticker(id). Answer shapes are not documented, so parsing is lenient and the
+// first answer of each kind logs its field names (never values).
 
 namespace {
 
@@ -309,7 +307,7 @@ void ZaloService::zaloStickerCategoriesDone()
     emit zaloStickerCategoriesReady(cats, cats.isEmpty() ? QString("No sticker packs found") : QString());
 }
 
-// ---------------------------------------------------------------- sending
+// sending
 
 void ZaloService::sendZaloSticker(const QString &threadId, int stickerId, int cateId, int type, bool isGroup)
 {

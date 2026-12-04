@@ -3,12 +3,10 @@ import QtQuick 1.0
 import bb.system 1.0
 import "chat"
 
-// The Hub "Reply" card (card.composer): a small ChatView. Same bubbles (ChatBubbleItem), same background and input
-// row as the chat, but only reading and replying: no attachments, stickers, search, board or long-press menu.
-// The Hub opens it over its own screen; ApplicationUI loads this file instead of main.qml when the app is started
-// in InvokeCard mode. This process has no WebSocket and no Hub account: it reads the conversation from the local
-// database (the main app keeps it up to date), sends over HTTP and looks at the database every few seconds.
-// Cancel closes the card, Open hands the conversation to the main app.
+// The Hub "Reply" card (card.composer): a small ChatView with the same bubbles, background and input row, but
+// only reading and replying. ApplicationUI loads it instead of main.qml in InvokeCard mode. This process has no
+// WebSocket and no Hub account: it reads the local database, sends over HTTP and re-reads the database every
+// few seconds. Cancel closes the card, Open hands the conversation to the main app.
 Page {
     id: card
 
@@ -107,8 +105,8 @@ Page {
         var rows = zService.dbLoadMessagesPage(threadId, "", 20);
         var n = rows ? rows.length : 0;
         var sig = n + ":";
-        // The picture state is part of the signature: when a download finishes only localImage /
-        // stickerLocalPath change, and the card used to see "nothing new" and keep the grey boxes.
+        // The picture state is part of the signature: when a download finishes only localImage / stickerLocalPath
+        // change, and the card must still see something new.
         for (var si = 0; si < n; si++)
             sig += String(rows[si].msgId) + "/" + String(rows[si].msgType) + "/"
                    + ((rows[si].localImage && rows[si].localImage.length > 0) ? "i" : "-")

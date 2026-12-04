@@ -241,7 +241,7 @@ def unwrap_relay(packet):
     return result
 
 
-DECODER_GAIN_Z4=-1536   # Z4: -6 dB
+DECODER_GAIN_Z4=-1536   # -6 dB
 
 
 class Opus:
@@ -270,7 +270,7 @@ class Opus:
         if not self.decoder or error.value:
             self.close()
             raise RuntimeError("Opus decoder creation failed")
-        # Z4: the call log showed the received speech at full scale (32767) almost all the time, i.e. clipped:
+        # The call log showed the received speech at full scale (32767) almost all the time, i.e. clipped:
         # play it 6 dB quieter (OPUS_SET_GAIN, in 1/256 dB). Not fatal if the library refuses.
         try:
             self.lib.opus_decoder_ctl.argtypes=[C.c_void_p,C.c_int,C.c_int]
@@ -311,8 +311,8 @@ class Opus:
             self.decoder = None
 
 
-# Z20: earpiece devices, opened as a voice call at 16 kHz (48 kHz on this route stalls: Z19 log 24/11)
-# earpiece test 24/11: voicep -6 dB best, pcmC1D0p -6 dB next, handsetp crackled
+# Earpiece devices, opened as a voice call at 16 kHz (48 kHz stalls on this route)
+# Earpiece test: voicep -6 dB sounded best, pcmC1D0p -6 dB next, handsetp crackled
 EAR_Z20=[('pcmC1D0p',0),('voicep',0),('handsetp',0)]
 RING_Z25='ring48'
 
@@ -352,8 +352,8 @@ class VoiceDSP:
 
 
 class Audio:
-    # Z2: video=True opens the speaker/microphone as a video chat (loudspeaker); a voice call opens them as a
-    # voice call (earpiece) - needs the Z2 libq10audio.so (q10_audio_open_type); older library: as before.
+    # Video=True opens the speaker/microphone as a video chat (loudspeaker); a voice call opens them as a
+    # Voice call (earpiece) - needs a libq10audio.so with q10_audio_open_type; an older library keeps the previous behaviour.
     def __init__(self, path, capture=False, ringtone=False, video=False, speaker=False, ring_mode=None):
         self.lib = C.CDLL(path)
         self.lib.q10_audio_open.argtypes = [C.POINTER(C.c_void_p),C.c_int]
@@ -365,10 +365,10 @@ class Audio:
         self.lib.q10_audio_close.argtypes = [C.c_void_p]
         self.handle = C.c_void_p()
         if ringtone:
-            # Z25: the ringtone crackled (Z24, anh 24/11): it went to the loudspeaker at 16 kHz, the path that crackled
+            # The ringtone crackled when it went to the loudspeaker at 16 kHz, the path that crackled
             # in the speaker tests. Play it at 48 kHz through our own filter, like the clean Loa button.
             # RING_Z25 'ring48' = phone ringtone route at 48 kHz; 'spk' = the Loa button device (handsetp 48 kHz).
-            # Override in Documents/zalo10/ring_device.txt: ring48, spk or off (= Z24 way, 16 kHz).
+            # Override in Documents/zalo10/ring_device.txt: ring48, spk or off (16 kHz, the previous route).
             mode=RING_Z25
             try:
                 with open('/accounts/1000/shared/documents/zalo10/ring_device.txt') as f:
@@ -401,11 +401,11 @@ class Audio:
             if capture:
                 # Video calls use this clean path too (it used to be voice-only): through audio_manager (type 4) the mic
                 # had the ~10 ms holes below, which turned "Xin chao" into "Xin cha ao o" on video calls.
-                # Z12: the microphone opened through audio_manager is gated by the phone's voice processing
-                # (~10 ms holes every ~20 ms, mic test 24/11). Open the hardware capture device directly instead.
+                # The microphone opened through audio_manager is gated by the phone's voice processing
+                # (~10 ms holes every ~20 ms). Open the hardware capture device directly instead.
                 # Device name from Documents/zalo10/mic_device.txt (default pcmC0D0c; "off" = old way).
-                # Z14: mic test 24/11: voicec and pcmC1D0c give clean sound (no 16-sample block errors, like
-                # Voice Notes); pcmC0D0c (Z12/Z13) has them. Try voicec first, then pcmC1D0c, then pcmC0D0c.
+                # Mic test: voicec and pcmC1D0c give clean sound (no 16-sample block errors, like
+                # Voice Notes); pcmC0D0c has them. Try voicec first, then pcmC1D0c, then pcmC0D0c.
                 names=['voicec','pcmC1D0c','pcmC0D0c']
                 try:
                     with open('/accounts/1000/shared/documents/zalo10/mic_device.txt') as f:
@@ -422,10 +422,10 @@ class Audio:
                             self.audio_type='dev:'+name
                             break
             if not capture and not video and not speaker and hasattr(self.lib,'q10_audio_open_voice_name_rate'):
-                # Z19: earpiece by default. The same clean device as Z17b (handsetp, 48 kHz with our filter), but
+                # Earpiece by default. The same clean device as the loudspeaker button (handsetp, 48 kHz with our filter), but
                 # registered with the audio manager as a voice call, which the phone routes to the earpiece.
-                # Z17b opened it without the audio manager and it played on the loudspeaker (anh, 24/11).
-                # If none opens, the old voice route below (Z14, also earpiece) is used.
+                # Earlier opened it without the audio manager and it played on the loudspeaker .
+                # If none opens, the voice route below (also earpiece) is used.
                 self.lib.q10_audio_open_voice_name_rate.argtypes=[C.POINTER(C.c_void_p),C.c_char_p,C.c_int]
                 self.lib.q10_audio_open_voice_name_rate.restype=C.c_int
                 for name,t48 in EAR_Z20:
@@ -434,10 +434,10 @@ class Audio:
                         self.audio_type='ear:'+name
                         break
             if not capture and not video and speaker and hasattr(self.lib,'q10_audio_open_name_rate'):
-                # Z19: loudspeaker button = the Z17b way (device opened directly)
-                # Z15: speaker test 24/11: pcmC1D0p (48 kHz, our own filter) and voicep (16 kHz) sounded best.
+                # Loudspeaker button: the device is opened directly.
+                # Speaker test: pcmC1D0p (48 kHz, our own filter) and voicep (16 kHz) sounded best.
                 # Override in Documents/zalo10/spk_device.txt: "name:48", "name:16" or "off" (old way).
-                # Z16: handsetp = earpiece (Z15b voicep went to the loudspeaker)
+                # handsetp = earpiece (voicep goes to the loudspeaker)
                 spk=[('handsetp',1),('handsetp',0),('voicep',0)]
                 try:
                     with open('/accounts/1000/shared/documents/zalo10/spk_device.txt') as f:
@@ -460,7 +460,7 @@ class Audio:
         if result < 0:
             raise AudioOpenError(result,self.lib.q10_audio_last_stage())
         if not capture and not video and not ringtone and hasattr(self.lib,'q10_audio_set_eq'):
-            # Z17: warm EQ for the earpiece (low-mid lift, treble cut). Level 0 = off, 1 light, 2 medium, 3 strong.
+            # Warm EQ for the earpiece (low-mid lift, treble cut). Level 0 = off, 1 light, 2 medium, 3 strong.
             # Override in Documents/zalo10/eq_level.txt
             lv=2
             try:
@@ -473,7 +473,7 @@ class Audio:
             if self.lib.q10_audio_set_eq(self.handle,lv)==0:
                 self.audio_type='%s+eq%d'%(self.audio_type,lv)
             if not speaker and hasattr(self.lib,'q10_audio_set_gain'):
-                # Z20: earpiece 6 dB lower (earpiece test 24/11: the earpiece path crackles on loud speech)
+                # Earpiece 6 dB lower (the earpiece path crackles on loud speech)
                 self.lib.q10_audio_set_gain.argtypes=[C.c_void_p,C.c_int]
                 self.lib.q10_audio_set_gain.restype=C.c_int
                 if self.lib.q10_audio_set_gain(self.handle,8192)==0:
@@ -493,21 +493,21 @@ class Audio:
         return self.lib.q10_audio_state(self.handle)
 
     def diag(self,what):
-        # Z13: counts from the audio library (4 bad microphone block runs bridged, 5 lone jumps smoothed)
+        # Counts from the audio library (4 bad microphone block runs bridged, 5 lone jumps smoothed)
         if not hasattr(self.lib,'q10_audio_diag'):return -1
         self.lib.q10_audio_diag.argtypes=[C.c_void_p,C.c_int]
         self.lib.q10_audio_diag.restype=C.c_int
         return self.lib.q10_audio_diag(self.handle,what)
 
     def rate(self):
-        # Z15: sample rate the device runs at now (48000 while our own filter is used)
+        # Sample rate the device runs at now (48000 while our own filter is used)
         if not hasattr(self.lib,'q10_audio_rate'):return 16000
         self.lib.q10_audio_rate.argtypes=[C.c_void_p]
         self.lib.q10_audio_rate.restype=C.c_int
         return self.lib.q10_audio_rate(self.handle)
 
     def queued(self):
-        # Z3: bytes waiting in the device buffer; None with an older library
+        # Bytes waiting in the device buffer; None with an older library
         if not hasattr(self.lib,'q10_audio_queued'):return None
         self.lib.q10_audio_queued.argtypes=[C.c_void_p]
         self.lib.q10_audio_queued.restype=C.c_int

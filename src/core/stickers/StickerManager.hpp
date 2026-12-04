@@ -13,11 +13,9 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-// Sticker packs hosted in BBerryLife.github.io (Data/Zalo10/<pack>/*, listed by
-// Data/Zalo10-stickers.json). The Shop downloads a pack to <home>/stickers/<pack>/; the chat sticker
-// bar only ever reads those local files. Exposed to QML as "stickerManager".
-//
-// Qt4 / C++03 on purpose (same as the rest of the app): no lambdas, no range-for.
+// Sticker packs hosted in BBerryLife.github.io (Data/Zalo10/<pack>/*, listed by Data/Zalo10-stickers.json).
+// The Shop downloads a pack to <home>/stickers/<pack>/ and the sticker bar reads only local files.
+// Exposed to QML as "stickerManager". Qt4 / C++03: no lambdas, no range-for.
 class StickerManager : public QObject
 {
     Q_OBJECT

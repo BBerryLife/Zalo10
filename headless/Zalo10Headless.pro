@@ -80,6 +80,9 @@ SOURCES += \
     $$UI_SRC/third_party/xz/xz_dec_stream.c \
     $$UI_SRC/third_party/xz/xz_dec_lzma2.c \
     $$UI_SRC/core/HubIntegration.cpp \
+    $$UI_SRC/core/HubIntegration_Init.cpp \
     $$UI_SRC/core/voice/CallAlertDialog.cpp \
     $$UI_SRC/core/voice/RingtonePlayer.cpp \
-    $$UI_SRC/core/voice/CallEngineHost.cpp
+    $$UI_SRC/core/voice/CallEngineHost.cpp \
+    $$UI_SRC/core/voice/CallEngineHost_Engine.cpp \
+    $$UI_SRC/core/voice/CallEngineHost_Probe.cpp

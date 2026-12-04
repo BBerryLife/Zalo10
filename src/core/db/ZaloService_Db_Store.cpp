@@ -35,7 +35,7 @@ QString ZaloService::localAvatarFor(const QString &threadId) const
 void ZaloService::avatarMetaUpsert(const QString &threadId, const QString &urlHash, const QString &localPath)
 {
     if (!m_db || threadId.isEmpty()) return;
-    // UPDATE-then-INSERT like dbSaveMessage() (old bundled SQLite lacks ON CONFLICT DO UPDATE).
+    // UPDATE-then-INSERT like dbSaveMessage() (the bundled SQLite lacks ON CONFLICT DO UPDATE).
     const char *sqlUpdate = "UPDATE avatar_meta SET urlHash=?, localPath=?, updatedAt=? WHERE threadId=?";
     sqlite3_stmt *upd = 0;
     bool updated = false;

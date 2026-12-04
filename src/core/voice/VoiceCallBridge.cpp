@@ -23,26 +23,9 @@
 #include <QTimer>
 #include <QDebug>
 
-namespace {
-const int kMaxFrame = 1024 * 1024;     // engine frames are small; bound the buffer anyway
-const int kMaxConnectTries = 25;       // 25 * 300 ms: python3.2 + session_probe start slowly
+#include "VoiceCallBridgeInternal.hpp"
 
-// BB10 app layout: <appdata>/<id>/{app/native, data, tmp}. Depending on how the app was started the
-// working directory is either <id> (seen on device) or <id>/app/native, so don't assume one.
-QString appRoot()
-{
-    QString cwd = QDir::cleanPath(QDir::currentPath());
-    if (QFile::exists(cwd + "/app/native"))
-        return cwd;
-    const QString tail = "/app/native";
-    if (cwd.endsWith(tail))
-        return cwd.left(cwd.size() - tail.size());
-    QString exe = QDir::cleanPath(QCoreApplication::applicationDirPath());   // .../app/native
-    if (exe.endsWith(tail))
-        return exe.left(exe.size() - tail.size());
-    return cwd;
-}
-}
+using namespace voicebridge;
 
 VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     : QObject(parent)
@@ -84,8 +67,8 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     // screen off, locked). "Accept" also carries an OS-side invoke that brings the app to the front.
     m_provTimer.setSingleShot(true);
     connect(&m_provTimer, SIGNAL(timeout()), this, SLOT(onProvisionalTimeout()));
-    // The engine no longer rings (its raw PCM path crackled). Incoming ring = banner sound from res_hub/ringtone.wav,
-    // exactly what the headless service plays while the app is closed.
+    // Incoming ring = banner sound from res_hub/ringtone.wav, as in the headless service (the engine's raw PCM
+    // path crackled).
     m_dialog->setBannerRingtone(true);
     connect(m_dialog, SIGNAL(accepted()),         this, SLOT(onDialogAccepted()));
     connect(m_dialog, SIGNAL(declined()),         this, SLOT(onDialogDeclined()));
@@ -128,331 +111,6 @@ VoiceCallBridge::~VoiceCallBridge()
         QVariantMap quit; quit["action"] = "quit";
         sendFrame(quit);
         m_socket->flush();
-    }
-}
-
-// ---------------------------------------------------------------- paths
-
-QString VoiceCallBridge::socketPath() const
-{
-    // The engine only accepts <appdata>/com.BerryLife.Zalo10.*/data/zaloone-engine.sock.
-    return appRoot() + "/data/zaloone-engine.sock";
-}
-
-QString VoiceCallBridge::peerAvatar() const
-{
-    return m_service ? m_service->localAvatarFor(m_peerId) : QString();
-}
-
-// The caller's avatar may finish downloading while the call screen is already up.
-void VoiceCallBridge::onAvatarReady(const QString &threadId, const QString &localPath)
-{
-    Q_UNUSED(localPath);
-    if (!m_peerId.isEmpty() && threadId == m_peerId) emit changed();
-}
-
-QString VoiceCallBridge::engineDir() const
-{
-    const QString root = appRoot();
-    const QString candidates[] = {
-        root + "/app/native/voice",
-        QDir::cleanPath(QCoreApplication::applicationDirPath()) + "/voice",
-        QDir::cleanPath(QDir::currentPath()) + "/voice"
-    };
-    for (int i = 0; i < 3; ++i)
-        if (QFile::exists(candidates[i] + "/phone_engine.py"))
-            return candidates[i];
-    return QString();
-}
-
-// ---------------------------------------------------------------- engine lifecycle
-
-void VoiceCallBridge::ensureRunning() { startEngine(true); }
-
-// force: user-initiated (dial). Background triggers (incoming control frames) respect a 30 s
-// back-off after a failed start, so a missing/broken engine can't spin or spam the UI.
-void VoiceCallBridge::startEngine(bool force)
-{
-    if (m_socket->state() == QLocalSocket::ConnectedState || m_retry.isActive())
-        return;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (!force && m_lastFailMs > 0 && now - m_lastFailMs < 30000)
-        return;
-    m_attachOnly = false;
-    m_connectTries = 0;
-    connectEngine();
-}
-
-void VoiceCallBridge::attachIfRunning()
-{
-    if (m_socket->state() != QLocalSocket::UnconnectedState || m_retry.isActive())
-        return;
-    if (!QFile::exists(socketPath()))
-        return;
-    qDebug() << "[Voice] attaching to a running engine";
-    m_attachOnly = true;
-    m_connectTries = 0;
-    connectEngine();
-}
-
-void VoiceCallBridge::connectEngine()
-{
-    if (m_socket->state() != QLocalSocket::UnconnectedState)
-        return;
-    m_socket->connectToServer(socketPath());
-    if (!m_socket->waitForConnected(150)) {
-        m_socket->abort();
-        if (m_attachOnly) {          // nothing is running: nothing to attach to, and no engine is started for this
-            m_attachOnly = false;
-            return;
-        }
-        if (m_connectTries == 0) {
-            startEngineProcess();
-            // Nothing to wait for if the engine can't even be launched on this device.
-            if (engineDir().isEmpty() || !QFile::exists("/usr/bin/python3.2")) {
-                m_lastFailMs = QDateTime::currentMSecsSinceEpoch();
-                failDial("engine_error");
-                return;
-            }
-        }
-        if (++m_connectTries < kMaxConnectTries) {
-            m_retry.start();
-        } else {
-            m_engineReady = false;
-            m_lastFailMs = QDateTime::currentMSecsSinceEpoch();
-            qDebug() << "[Voice] engine did not come up; socket=" << socketPath()
-                     << "dir=" << engineDir() << "sockErr=" << m_socket->errorString();
-            failDial("engine_error");   // also drops queued frames so a stale dial can't fire later
-        }
-    }
-}
-
-void VoiceCallBridge::startEngineProcess()
-{
-    QString dir = engineDir();
-    if (dir.isEmpty()) {
-        qDebug() << "[Voice] engine files not found; cwd=" << QDir::currentPath()
-                 << "appDir=" << QCoreApplication::applicationDirPath() << "root=" << appRoot();
-        return;
-    }
-    if (!QFile::exists("/usr/bin/python3.2")) {
-        qDebug() << "[Voice] /usr/bin/python3.2 not found";
-        return;
-    }
-    if (m_process && m_process->state() != QProcess::NotRunning)
-        return;
-
-    QSettings s("BerryLife", "Zalo10");
-    s.sync();
-    const QString settings = s.fileName();
-
-    if (!m_process) {
-        m_process = new QProcess(this);
-        m_process->setProcessChannelMode(QProcess::MergedChannels);
-        connect(m_process, SIGNAL(finished(int, QProcess::ExitStatus)), this, SLOT(onProcessFinished()));
-        connect(m_process, SIGNAL(error(QProcess::ProcessError)), this, SLOT(onProcessError()));
-        connect(m_process, SIGNAL(readyRead()), this, SLOT(onProcessOutput()));
-    }
-    // Same environment as the reference build: Python 3.2 from the OS image, engine dir on the path.
-    const char *script =
-        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" "
-        "PYTHONPATH=\"$1:/usr/lib/python32.zip:/usr/lib/python3.2/lib-dynload\" "
-        "LD_LIBRARY_PATH=/usr/lib/qt4/lib:/base/usr/lib:/base/lib:/base/lib/dll:/proc/boot; "
-        "exec /usr/bin/python3.2 \"$1/phone_engine.py\" --settings \"$2\" --socket \"$3\"";
-    QStringList args;
-    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath();
-    qDebug() << "[Voice] starting engine, dir=" << dir << "socket=" << socketPath();
-    m_process->start("/bin/sh", args);
-}
-
-void VoiceCallBridge::onProcessError()
-{
-    qDebug() << "[Voice] engine process error:" << m_process->errorString();
-}
-
-void VoiceCallBridge::onProcessOutput()
-{
-    // Python tracebacks etc. Never contains call media/session data (engine logs none).
-    QByteArray out = m_process->readAll();
-    if (out.size() > 600) out.truncate(600);
-    qDebug() << "[Voice] engine:" << QString::fromUtf8(out.constData(), out.size()).trimmed();
-}
-
-void VoiceCallBridge::onProcessFinished()
-{
-    qDebug() << "[Voice] engine process exited, code=" << (m_process ? m_process->exitCode() : -1);
-    logEngineTrace();
-}
-
-void VoiceCallBridge::onEngineConnected()
-{
-    m_buffer.clear();
-    m_retry.stop();
-    m_attachOnly = false;
-    // First frame: the Accept/Decline dialog is shown from this side (CallAlertDialog); the engine keeps the
-    // ringtone but opens no libbps popup and does not try to launch the app by itself.
-    QVariantMap nui; nui["action"] = "native_ui"; nui["enabled"] = true;
-    sendFrame(nui);
-    if (m_sheetOpen && m_appVisible) pushForeground();
-}
-
-void VoiceCallBridge::onEngineDisconnected()
-{
-    m_engineReady = false;
-    m_buffer.clear();
-    if (m_state != "idle") {
-        // Usually the engine is still running the call (it drops a client that stops reading).
-        // Reconnect: on connect it replays its current state, which keeps or ends the call screen.
-        // If it really is gone, connectEngine() gives up after its retries and failDial() ends the call.
-        qDebug() << "[Voice] engine connection lost during a call; reconnecting";
-        m_connectTries = 1;           // the process is (most likely) still there: don't start another
-        m_retry.start();
-        return;
-    }
-    emit changed();
-}
-
-// ---------------------------------------------------------------- engine I/O
-
-void VoiceCallBridge::sendFrame(const QVariantMap &frame)
-{
-    if (m_socket->state() != QLocalSocket::ConnectedState)
-        return;
-    // variantToJsonCompact (recursive, single line). Not mapToJson(): that one is flat and turns
-    // nested maps such as the call "content" into "", which crashed the engine mid-call.
-    QByteArray line = variantToJsonCompact(QVariant(frame));
-    line.append('\n');
-    m_socket->write(line);
-}
-
-void VoiceCallBridge::flushPending()
-{
-    while (!m_pending.isEmpty() && m_engineReady)
-        sendFrame(m_pending.takeFirst());
-}
-
-void VoiceCallBridge::onEngineData()
-{
-    m_buffer.append(m_socket->readAll());
-    int nl;
-    while ((nl = m_buffer.indexOf('\n')) >= 0) {
-        QByteArray line = m_buffer.left(nl);
-        m_buffer.remove(0, nl + 1);
-        if (line.isEmpty()) continue;
-        if (handleRemoteVideoLine(line)) continue;
-        applyEvent(jsonToMap(line));
-    }
-    // Checked after splitting: several video frames can arrive in one read. Only an unfinished
-    // line this large is malformed.
-    if (m_buffer.size() > kMaxFrame) {
-        m_buffer.clear();
-        m_socket->abort();
-    }
-}
-
-// Received video arrives up to ~15 times a second as {"data": "<base64>", "event": "remote_video", "key": b}
-// (the engine writes sorted keys). It is read here directly: a general JSON parse of a 20-300 KB
-// line per frame would cost more than decoding the picture.
-bool VoiceCallBridge::handleRemoteVideoLine(const QByteArray &line)
-{
-    static const QByteArray head("{\"data\": \"");
-    if (!line.startsWith(head) || line.indexOf("\"event\": \"remote_video\"") < 0)
-        return false;
-    const int end = line.indexOf('"', head.size());
-    if (end < 0) return true;
-    if (m_video && m_videoRunning) {
-        const bool key = line.endsWith("\"key\": true}");
-        m_videoMedia->pushRemote(key, QByteArray::fromBase64(line.mid(head.size(), end - head.size())));
-    }
-    return true;
-}
-
-void VoiceCallBridge::onLocalVideo(bool key, const QByteArray &h264)
-{
-    if (!m_video || m_state != "connected" || !m_cameraWanted) return;
-    if (m_socket->state() != QLocalSocket::ConnectedState) return;
-    // The engine accepts at most 350000 base64 characters per frame.
-    QByteArray b64 = h264.toBase64();
-    if (b64.size() > 350000) return;
-    // Built by hand for the same reason as handleRemoteVideoLine().
-    QByteArray line;
-    line.reserve(b64.size() + 64);
-    line.append("{\"action\":\"video_frame\",\"key\":");
-    line.append(key ? "true" : "false");
-    line.append(",\"data\":\"");
-    line.append(b64);
-    line.append("\"}\n");
-    m_socket->write(line);
-}
-
-void VoiceCallBridge::onKeyframeNeeded()
-{
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - m_lastKeyReqMs < 1000) return;       // the engine also limits PLIs to one a second
-    m_lastKeyReqMs = now;
-    QVariantMap f; f["action"] = "video_keyframe";
-    sendFrame(f);
-}
-
-// Camera and decoding run only while a video call is connected.
-void VoiceCallBridge::updateVideoMedia()
-{
-    const bool want = m_video && m_state == "connected";
-    if (want && !m_videoRunning) {
-        if (!m_videoMedia->load(engineDir())) {
-            qDebug() << "[Video] video libraries unavailable; continuing as a voice call";
-            return;
-        }
-        m_videoRunning = true;
-        m_videoMedia->start();
-        if (m_cameraWanted && !m_videoMedia->startCamera(true) && !m_videoMedia->startCamera(false)) {
-            m_cameraWanted = false;
-            QVariantMap f; f["action"] = "camera_off";
-            sendFrame(f);
-        }
-        onKeyframeNeeded();
-        emit cameraChanged();
-    } else if (!want && m_videoRunning) {
-        qDebug() << "[Video] call counters:" << m_videoMedia->counters();
-        m_videoRunning = false;
-        m_videoMedia->stop();
-        emit cameraChanged();
-    }
-}
-
-bool VoiceCallBridge::cameraOn() const { return m_videoRunning && m_videoMedia->cameraOn(); }
-bool VoiceCallBridge::frontCamera() const { return m_videoMedia->frontCamera(); }
-bool VoiceCallBridge::hasRemoteVideo() const { return m_videoRunning && m_videoMedia->hasRemote(); }
-QVariant VoiceCallBridge::remoteFrame() const { return m_videoMedia->remoteImage(); }
-QVariant VoiceCallBridge::localFrame() const { return m_videoMedia->localImage(); }
-bool VoiceCallBridge::previewMirror() const { return m_videoMedia->previewMirror(); }
-
-void VoiceCallBridge::setCameraOn(bool on)
-{
-    if (!m_video) return;
-    m_cameraWanted = on;
-    if (!m_videoRunning) { emit cameraChanged(); return; }
-    if (on) {
-        if (!m_videoMedia->startCamera(m_videoMedia->frontCamera())) {
-            m_cameraWanted = false;
-            emit cameraChanged();
-        }
-    } else {
-        m_videoMedia->stopCamera();
-        QVariantMap f; f["action"] = "camera_off";
-        sendFrame(f);
-    }
-}
-
-void VoiceCallBridge::switchCamera()
-{
-    if (!m_videoRunning || !m_videoMedia->cameraOn()) return;
-    const bool front = !m_videoMedia->frontCamera();
-    m_videoMedia->stopCamera();
-    if (!m_videoMedia->startCamera(front) && !m_videoMedia->startCamera(!front)) {
-        m_cameraWanted = false;
-        QVariantMap f; f["action"] = "camera_off";
-        sendFrame(f);
     }
 }
 
@@ -669,7 +327,7 @@ void VoiceCallBridge::failDial(const QString &reason)
     }
 }
 
-// ---------------------------------------------------------------- QML API
+// QML API
 
 void VoiceCallBridge::dial(const QString &peer, const QString &name) { startDial(peer, name, false); }
 void VoiceCallBridge::dialVideo(const QString &peer, const QString &name) { startDial(peer, name, true); }
@@ -878,7 +536,7 @@ void VoiceCallBridge::tryBringToFront()
     QTimer::singleShot(1500, this, SLOT(tryBringToFront()));
 }
 
-// ---------------------------------------------------------------- presentation
+// presentation
 
 QString VoiceCallBridge::reasonText(const QString &r)
 {
@@ -910,3 +568,4 @@ QString VoiceCallBridge::duration() const
     if (s < 0) s = 0;
     return QString::number(s / 60) + ":" + QString("%1").arg(s % 60, 2, 10, QLatin1Char('0'));
 }
+

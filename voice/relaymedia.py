@@ -143,7 +143,7 @@ class Feedback:
         return struct.pack('!BBH',0x80+(1 if blocks else 0),200,len(body)//4)+body
 
 
-# Z2 (playout tuning for the Q10, see the notes in audio_tick)
+# Earlier (playout tuning for the Q10, see the notes in audio_tick)
 # E1: loudspeaker echo. The echo canceller (libq10dsp) is fed the playback frames when they are WRITTEN to the device, but
 # at 48 kHz the device holds 160 ms or more, so the reference reaches it that much earlier than the sound reaches the
 # microphone and it cannot cancel. While the other side is audible on the loudspeaker the microphone is attenuated
@@ -154,12 +154,12 @@ DUCK_HOLD=0.30           # seconds the microphone stays attenuated after the las
 DUCK_GAIN=0.25           # microphone gain while the other side is heard (about -12 dB)
 DUCK_DOUBLETALK=2.0      # local voice this many times louder than the (decaying) playback level: let it through
 DUCK_TALK_MIN=900        # ... and at least this loud
-DEVICE_TARGET_Z3=640*3    # Z3: speaker buffer kept at about 60 ms
+DEVICE_TARGET_Z3=640*3    # Speaker buffer kept at about 60 ms
 PEAK_Z3=True
 PLAYOUT_DELAY_Z2=0.16     # was 0.10
 CATCHUP_AFTER_Z2=0.35     # was 0.12
 STATS_DIR_Z2='/accounts/1000/shared/documents/zalo10/log'
-REC_ENABLED_Z9=False      # Z9 call recorder disabled: never record call audio to disk
+REC_ENABLED_Z9=False      # Earlier call recorder disabled: never record call audio to disk
 REC_SECONDS_Z9=15
 
 
@@ -171,7 +171,7 @@ class RelayMedia:
         self.call=None;self.active=False;self.candidates={};self.replies={};self.chosen=None
         self.video_frame=video_frame or (lambda key,data:None)
         self.muted=False
-        self.speaker_z19=False   # Z19: False = earpiece (default each call), True = loudspeaker
+        self.speaker_z19=False   # False = earpiece (default each call), True = loudspeaker
         self.far_until=0.0;self.far_rms=0.0;self.duck_gain=1.0   # E1
         self.duck_on=True;self.duck_target=DUCK_GAIN;self.duck_hold=DUCK_HOLD
         self.stats={'video_input':0,'video_key_input':0,'video_no_key':0,'video_queue_drop':0,'video_sent':0,'udp_errors':0,"sent_audio_packets":0,"received_audio_packets":0,"dropped_auth_packets":0,"concealed_frames":0,"dropped_capture_frames":0}
@@ -208,7 +208,7 @@ class RelayMedia:
         self.packet=init_packet(call['local_uid'],call['peer_uid'],call['id'],call['session'],call['role']=='caller')
         self.attempts=0;self.next_init=0;self.ready_at=None
         self.capture_buffer=b'';self.playback_buffer=b'';self.jitter={};self.expected=None;self.play_at=None
-        self.rec_done_z9=False;self.rec_t0_z9=None;self.rec_z9_parts=None;self.rx_idx_z9=None   # Z9
+        self.rec_done_z9=False;self.rec_t0_z9=None;self.rec_z9_parts=None;self.rx_idx_z9=None   # Earlier
         self.rx_frames=0;self.rx_interval=0;self.last_rx=self.clock();self.last_stats=self.clock()
         self.sent_octets=0;self.next_ping=self.next_status=self.next_report=self.next_twcc=0
         self.sequence=(49152+struct.unpack('!H',os.urandom(2))[0]%4096) if call.get('video') else struct.unpack('!H',os.urandom(2))[0]
@@ -266,7 +266,7 @@ class RelayMedia:
                 if self.expected is None:
                     self.expected=self.rx.last_index;self.play_at=now+PLAYOUT_DELAY_Z2
                 if self.rx.last_index<self.expected and not self.jitter and self.expected-self.rx.last_index<3000:
-                    # Z3: the other phone paused sending (silence) while the play-out clock ran on; follow its
+                    # The other phone paused sending (silence) while the play-out clock ran on; follow its
                     # numbers again instead of dropping every later packet as "too old" (was: all concealed)
                     self.stats['resyncs']=self.stats.get('resyncs',0)+1
                     self.expected=self.rx.last_index;self.play_at=now+0.04
@@ -351,22 +351,22 @@ class RelayMedia:
         if self.play_at is not None and now-self.play_at>CATCHUP_AFTER_Z2:
             # A delayed process must catch up to current speech, not play an
             # ever-growing tail of old packets after a scheduling pause.
-            # Z2: only after a long pause (was 0.12 s); keep 5 frames (was 3).
+            # Only after a long pause (was 0.12 s); keep 5 frames (was 3).
             self.stats['catchups']=self.stats.get('catchups',0)+1
             self.expected=max(self.expected,self.rx.highest-5)
             self.jitter=dict((index,value) for index,value in self.jitter.items() if index>=self.expected)
             self.play_at=now-0.04
-        # Z3: too much waiting speech (more than 12 frames = 240 ms behind) -> jump to 6 frames behind once
+        # Too much waiting speech (more than 12 frames = 240 ms behind) -> jump to 6 frames behind once
         if self.expected is not None and self.rx.highest-self.expected>12:
             self.stats['catchups']=self.stats.get('catchups',0)+1
             self.expected=self.rx.highest-6
             self.jitter=dict((index,value) for index,value in self.jitter.items() if index>=self.expected)
-        for _ in range(6):   # Z2: was 3
+        for _ in range(6):   # Was 3
             if self.play_at is None or now<self.play_at:
                 break
             packet=self.jitter.pop(self.expected,None)
             if packet is None and self.rx.highest<self.expected:
-                # Z3: nothing newer has arrived (the other phone is silent or late): fill this 20 ms but keep
+                # Nothing newer has arrived (the other phone is silent or late): fill this 20 ms but keep
                 # waiting for the same number; short gaps get Opus concealment, longer ones plain silence
                 self.stats['waits']=self.stats.get('waits',0)+1
                 self.wait_run_z3=getattr(self,'wait_run_z3',0)+1
@@ -390,16 +390,16 @@ class RelayMedia:
             hi,lo=(12,8) if (self.playback and self.playback.rate()!=48000) else (24,14)
             n_z=len(self.playback_buffer)//640
             if n_z>self.stats.get('buffer_max',0):self.stats['buffer_max']=n_z
-            if len(self.playback_buffer)>640*hi:   # Z2: was 6 -> 4 (cut speech every short pause)
+            if len(self.playback_buffer)>640*hi:   # Was 6 -> 4 (cut speech every short pause)
                 self.stats['trimmed_frames']=self.stats.get('trimmed_frames',0)+(len(self.playback_buffer)//640-lo)
                 self.stats['trim_events']=self.stats.get('trim_events',0)+1
                 self.playback_buffer=self.playback_buffer[-640*lo:]
         if self.playback_buffer:
-            # Z3: keep the speaker buffer shallow (about 60 ms) so the echo canceller stays in step;
+            # Keep the speaker buffer shallow (about 60 ms) so the echo canceller stays in step;
             # the larger device buffer only absorbs pauses
             room=3840
             q=self.playback.queued()
-            if q is not None and self.playback.rate()==48000:q=None   # Z15: no 60 ms cap at 48 kHz (the device starts after 160 ms)
+            if q is not None and self.playback.rate()==48000:q=None   # No 60 ms cap at 48 kHz (the device starts after 160 ms)
             if q is not None:
                 room=max(0,DEVICE_TARGET_Z3-q)
                 if q>getattr(self,'queued_max_z3',0):self.queued_max_z3=q
@@ -472,17 +472,17 @@ class RelayMedia:
             return frame
 
     def peak_z3(self,key,pcm):
-        # Z3: loudest sample of a 20 ms frame (32767 = clipping), every 5th frame
+        # Loudest sample of a 20 ms frame (32767 = clipping), every 5th frame
         try:
             a=array.array('h');a.frombytes(pcm[:640])
             m=max(max(a),-min(a)) if len(a) else 0
-            if m>=32700:self.stats['clip_'+key]=self.stats.get('clip_'+key,0)+1   # Z9: frames at full scale
+            if m>=32700:self.stats['clip_'+key]=self.stats.get('clip_'+key,0)+1   # Frames at full scale
             if m>self.stats.get(key,0):self.stats[key]=m
         except Exception:
             pass
 
     def rx_meta_z9(self,rtp,index,payload,now):
-        # Z9: how the other phone stamps its packets (RTP clock step per 20 ms) and what Opus mode it sends (counts only)
+        # How the other phone stamps its packets (RTP clock step per 20 ms) and what Opus mode it sends (counts only)
         try:
             ts=struct.unpack_from('!I',rtp,4)[0]
             if getattr(self,'rx_idx_z9',None) is not None and index==self.rx_idx_z9+1:
@@ -499,7 +499,7 @@ class RelayMedia:
             pass
 
     def rec_z9(self,tag,data,now):
-        # Z9 test build only: the first REC_SECONDS_Z9 s of the call (microphone, sent and received audio) for analysis
+        # Earlier test build only: the first REC_SECONDS_Z9 s of the call (microphone, sent and received audio) for analysis
         if not REC_ENABLED_Z9:return
         try:
             if getattr(self,'rec_done_z9',False):return
@@ -634,7 +634,7 @@ class RelayMedia:
             self.twseq=(self.twseq+1)&65535;self.next_video=now+.012
 
     def set_speaker_z19(self,on):
-        # Z19: switch the call between earpiece and loudspeaker; returns the state really in use
+        # Switch the call between earpiece and loudspeaker; returns the state really in use
         on=bool(on)
         if on==self.speaker_z19:return on
         if not self.active or not self.playback or not self.call:

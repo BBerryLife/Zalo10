@@ -27,9 +27,8 @@ Connections {
         var existing = chatViewPage.buildExistingIds();
         var added = false;
 
-        // Windowed history: a cloud fetch can return far more than the window holds. Anything older
-        // than the oldest loaded row belongs to an older page (already in SQLite) and must not be
-        // appended after newer rows.
+        // Windowed history: a cloud fetch can return more than the window holds. Anything older than the oldest loaded
+        // row belongs to an older page (already in SQLite) and must not be appended after newer rows.
         var winOldest = chatViewPage.windowOldestRow();
         var oldestMs = winOldest ? chatViewPage.msgTsMs(winOldest.ts) : 0;
         var candidates = [];
@@ -191,9 +190,8 @@ Connections {
                     }
                 }
             } else if (msg.msgType === 3 || msg.msgType === "3") {
-                // Video counterpart of the photo dedup block: without it the confirmed video didn't match the
-                // placeholder (empty href/fileSize:0), was appended as a second row, and the "local_video_..."
-                // row stayed on "Sending..." forever.
+                // Video counterpart of the photo dedup: match the confirmed video to its placeholder (empty href/fileSize:0)
+                // instead of appending a second row.
 
                 if (msg.msgId) {
                     for (var vdi0 = 0; vdi0 < msgModel.size(); vdi0++) {
@@ -218,10 +216,9 @@ Connections {
                     handledInPlace = true;
                 }
             } else if (msg.msgType === 6 || msg.msgType === "6") {
-                // Link-share counterpart: the plain-text "local_..." placeholder (content = the raw URL) never
-                // matches the WS echo, whose content the server rewrites to {linkTitle, linkHref} JSON (mt==6),
-                // so a duplicate row was appended. Replace the newest plain-text "local_" placeholder in place
-                // (by recency, not string equality).
+                // Link-share counterpart: the plain-text "local_..." placeholder never equals the WS echo, whose content the
+                // server rewrites to {linkTitle, linkHref} JSON (mt==6). Replace the newest plain-text "local_" placeholder in
+                // place (by recency, not string equality).
 
                 if (msg.msgId) {
                     for (var ldi0 = 0; ldi0 < msgModel.size(); ldi0++) {
@@ -278,9 +275,8 @@ Connections {
                     zService.downloadImageMessage(msg.msgId, photoUrl3, chatViewPage.threadId);
             }
         } else if (msg.msgType === 6 || msg.msgType === "6") {
-            // Link thumbnail: ImageView can't load remote https:// URLs, so reuse downloadImageMessage()
-            // (-> imageMsgReady -> applyImageUpdate() -> msg.localImage) instead of binding linkThumb to
-            // imageSource.
+            // Link thumbnail: ImageView cannot load remote https:// URLs, so reuse downloadImageMessage() (-> imageMsgReady
+            // -> applyImageUpdate() -> msg.localImage) instead of binding linkThumb to imageSource.
             if (!msg.localImage || msg.localImage.length === 0) {
                 var linkThumbUrl3 = chatViewPage.extractJsonField(msg.content || "", "linkThumb");
                 if (linkThumbUrl3.length > 0)

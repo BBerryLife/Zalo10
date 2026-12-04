@@ -10,10 +10,8 @@
 // Forward-declared as void*: unified_data_source.h is a plain C API and would leak into every
 // file that includes this header.
 
-// Wraps BB10's UDS (Unified Data Source) library so Zalo10 gets its own account/tab in
-// BlackBerry Hub (instant previews are only enabled for apps with a Hub account). Each thread
-// (DM or group) is one inbox item with source_id = threadId, updated in place on new messages.
-// UDS calls are synchronous but cheap IPC, so running them on the main thread is acceptable.
+// Wraps the BB10 UDS (Unified Data Source) library: Zalo10 gets its own Hub account, and each thread is one
+// inbox item (source_id = threadId) updated in place. The IPC is cheap, so UDS calls run on the main thread.
 class HubIntegration : public QObject
 {
     Q_OBJECT
@@ -21,9 +19,8 @@ public:
     explicit HubIntegration(QObject *parent = 0);
     virtual ~HubIntegration();
 
-    // Opens the UDS connection and registers the account; safe to call repeatedly. Returns false if
-    // UDS is unavailable (e.g. Simulator). Every other method no-ops when not ready, so a Hub
-    // problem never blocks notifications.
+    // Opens the UDS connection and registers the account; safe to call repeatedly. Returns false when UDS is
+    // unavailable (e.g. Simulator); every other method is then a no-op, so Hub problems never block notifications.
     bool init();
 
     // The card process (InvokeCard startup, see ApplicationUI) must never touch the Hub: init() re-creates the
@@ -36,21 +33,18 @@ public:
 
     void markThreadRead(const QString &threadId);
 
-    // Feeds: ONE item per account ("Zalo10 Feeds", id FEED_ITEM_ID) in its own category of the Zalo10 account, updated
-    // in place; unread grows by addCount each time. Ids starting with "feed:" are routed to that
-    // category by every method below (mark read/unread/remove), so no caller needs to care.
+    // Feeds: one item ("Zalo10 Feeds", id FEED_ITEM_ID) in its own category of the Zalo10 account, updated in place;
+    // unread grows by addCount. Ids starting with "feed:" are routed to that category by every method below.
     static const char *FEED_ITEM_ID;
     static bool isFeedId(const QString &id);
     void upsertFeedItem(const QString &preview, qint64 timestampMs, int addCount);
 
     void removeThreadItem(const QString &threadId);
 
-    // Message state icon of the item, the same as the chat list's (ChatsListItem.qml): yellow pellet = unread, grey
-    // pellet = last message is theirs and read, otherwise the state of OUR last message (sending / sent / delivered /
-    // read / failed, the numbers of message_states). Items are only ever updated here, never created.
-    //  noteOutgoing(): our message is now the last of the thread (sent here, or echoed from another device); the
-    //  item shows it as "sent" and counts as read.
-    //  advanceOutgoingState(): a delivered (2) / read (3) receipt for it; ignored when the last message is theirs.
+    // Item state icon, as in the chat list: unread, read-by-them, or the state of our last message
+    // (sending / sent / delivered / read / failed). Items are only updated here, never created.
+    // noteOutgoing(): our message is now the last of the thread (counts as read).
+    // advanceOutgoingState(): delivered (2) / read (3) receipt; ignored when the last message is theirs.
     void noteOutgoing(const QString &threadId, const QString &preview, qint64 timestampMs);
     void advanceOutgoingState(const QString &threadId, int state);
 
@@ -98,9 +92,8 @@ private:
     bool m_accountUnread;
     bool m_disabled;
 
-    // uds_item_updated() REPLACES the whole record: unset fields reset to empty/0 (markThreadRead()
-    // once produced an empty name and a 1970 timestamp). Every update must supply all current
-    // fields, so this struct stores what is needed to rebuild them.
+    // uds_item_updated() replaces the whole record (unset fields reset to empty/0), so every update must supply all
+    // current fields; this struct stores what is needed to rebuild them.
     struct ThreadItemState {
         QString title;
         QString preview;
@@ -113,9 +106,9 @@ private:
     };
     QMap<QString, ThreadItemState> m_threadItemState;
 
-    // Item state is persisted in QSettings("BerryLife","Zalo10") group "hubItems": the UI and the
-    // headless service each have their own HubIntegration, and a Hub action can reach the process
-    // that did not create the item. Returns false if no state exists.
+    // Item state is persisted in QSettings("BerryLife","Zalo10") group "hubItems": the UI and the headless service
+    // each have a HubIntegration, and a Hub action can reach the process that did not create the item.
+    // Returns false if no state exists.
     bool ensureState(const QString &threadId);
     void saveState(const QString &threadId);
     void forgetState(const QString &threadId);
@@ -125,9 +118,9 @@ private:
     void *m_udsHandle;
     bool  m_ready;
     bool  m_initAttempted;
-    // A failed init() is retried (throttled) instead of being final: the headless service starts at boot, when UDS
-    // may not be up yet, and then runs for weeks. m_initFailures counts consecutive account failures (the account is
-    // only deleted and re-created after several, see init()); m_retrying guards the one re-post after a reconnect.
+    // A failed init() is retried (throttled): the headless service starts at boot, when UDS may not be up yet.
+    // m_initFailures counts consecutive account failures (the account is re-created only after several, see
+    // init()); m_retrying guards the single re-post after a reconnect.
     qint64 m_lastInitAttemptMs;
     int    m_initFailures;
     bool   m_retrying;
@@ -138,12 +131,7 @@ private:
     QMap<QString, int> m_unreadCounts;
     QSet<QString> m_knownThreadIds;
 
-    // Changing the ID forces Hub to create a clean record. It was bumped repeatedly (424242001 ->
-    // 006) while debugging: stale state in Hub (survives reinstall), account type experiments
-    // (IM/TEXT_MESSAGE), a newly registered item action, and the theory that the ID is global while
-    // register_client returns a NEW service on every build (taps invoked nothing). If taps still
-    // fail with a fresh ID, that theory is ruled out.
-    // 007 -> 008: the Zalo10 entry survived uninstalling the app (Hub kept the old account), same symptom as before.
+    // Changing the ID forces Hub to create a clean record (Hub keeps stale accounts across reinstalls).
     static const long long ACCOUNT_ID = 424242008LL;
 
 };

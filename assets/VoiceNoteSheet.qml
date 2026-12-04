@@ -10,8 +10,8 @@ Sheet {
 
     property string state: "idle"
     property string outputPath: ""
-    // Creation timestamp used as a unique file name so a leftover .m4a (e.g. after a crash) isn't
-    // overwritten. Declared on the root because AudioRecorder.outputUrl binds to it.
+    // Creation timestamp used as a unique file name so a leftover .m4a (e.g. after a crash) is not overwritten.
+    // Declared on the root because AudioRecorder.outputUrl binds to it.
     property int created: 0
 
     function reset() {

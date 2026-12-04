@@ -227,11 +227,8 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
     return msgs;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Group history from Zalo's cloud message service (zca-js getCloudMessage, PR #397). Zalo removed
-// the old /api/group/history endpoint, so this is the way to page back past what WS cmd=511
-// returns. One call = one page (up to 50 messages), walking back with lastMsgId / isOld.
-// ---------------------------------------------------------------------------------------------
+// Group history from the cloud message service (zca-js getCloudMessage): one call = one page (up to 50
+// messages), walking back with lastMsgId / isOld. The old /api/group/history endpoint is gone.
 namespace {
 bool cloudMsgTsLess(const QVariant &a, const QVariant &b)
 {

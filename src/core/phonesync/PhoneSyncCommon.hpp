@@ -23,15 +23,14 @@
 #include <sqlite3.h>
 #include <string>
 
-// Phone message sync (Zalo's "sync msg to PC"):
-// 1. RSA-2048 keypair (own thread, a few seconds on BB10)
-// 2. GET /api/message/pull_mobile_msg with the public key -> the phone asks the user
-// 3. WS cmd=601 act_type "syncmsgmb": user_confirm -> syncmsg_info (url + encrypted_key)
-// 4. download .db.crypt, RSA-decrypt encrypted_key -> AES key, AES-CBC per 64KB chunk
+// Phone message sync ("sync msg to PC"):
+// 1. RSA-2048 keypair (own thread)
+// 2. GET /api/message/pull_mobile_msg with the public key; the phone asks the user
+// 3. WS cmd=601 act_type "syncmsgmb": user_confirm, then syncmsg_info (url + encrypted_key)
+// 4. download .db.crypt, RSA-decrypt encrypted_key to the AES key, AES-CBC per 64KB chunk
 // 5. ZDB4.0 -> XZ -> SQLite files (own thread, see PhoneSyncCore.cpp)
-// 6. map short phone ids <-> long Zalo10 ids by matching message ids (cached in phone_sync_alias),
-//    then import into `messages` in small time slices to keep the UI responsive.
-// Conversations with no received message can't be mapped yet; the next sync imports them.
+// 6. map short phone ids to Zalo10 ids by matching message ids (cached in phone_sync_alias), then import
+//    into `messages` in small time slices. Conversations with no received message are mapped by the next sync.
 
 namespace {
 
@@ -59,7 +58,7 @@ struct PsPart {
     PsPart() : isGroup(false), apiRows(0) {}
 };
 
-// ---- shared by the automatic import (Tick) and the manual matching (Match) ----
+// shared by the automatic import (Tick) and the manual matching (Match)
 
 inline QString psEsc(const QString &s)
 {
@@ -83,11 +82,9 @@ inline QString psQueryString(sqlite3 *db, const char *sql, const QString &arg)
     return out;
 }
 
-// phone_sync_alias: short phone id -> Zalo10 id.
-// Conversations that could not be matched automatically keep their decoded part file (one SQLite file per
-// conversation, as the phone sends it) in psPendingDir(), plus one summary row in phone_sync_pending_meta,
-// so the user can assign them by hand later (Settings > Data & Backup > Match Conversations). Copying every
-// row into zalo_messages.db instead made a full-history sync take forever on the device.
+// phone_sync_alias: short phone id -> Zalo10 id. Conversations that could not be matched keep their decoded
+// part file in psPendingDir() plus a row in phone_sync_pending_meta, for manual matching later
+// (Settings > Data & Backup > Match Conversations).
 inline void psEnsureTables(sqlite3 *db)
 {
     sqlite3_exec(db,
@@ -130,9 +127,8 @@ inline void psDropPending(sqlite3 *db, const QString &kind, const QString &short
     }
 }
 
-// Reads one field from JSON-like text without a full parse (a full jsonToMap() per row was slow on the
-// device, and the phone's non-text rows are not always strict JSON). Finds "key":"value", "key":123 and the
-// escaped form \"key\":\"value\" used when an object is nested as a string (e.g. "params":"{\"fileSize\":...}").
+// Reads one field from JSON-like text without a full parse (faster on device, and phone rows are not always
+// strict JSON). Handles "key":"value", "key":123 and the escaped form used for nested objects.
 // Returns an empty string when the key is absent.
 inline QString psField(const QString &c, const QString &key)
 {
@@ -219,11 +215,9 @@ inline QString psPhotoJson(const QString &c)
     return QString("{\"normalUrl\":\"%1\",\"thumbUrl\":\"%2\",\"hdUrl\":\"%3\"}").arg(psEsc(n)).arg(psEsc(t)).arg(psEsc(h));
 }
 
-// Converts one phone ChatContent row into the (msgType, content) Zalo10 stores: 0 text, 2 photo,
-// 3 file/video, 4 call, 5 sticker, 6 link. The phone's numeric MsgType values are not documented, so
-// non-text rows are recognised by their content (same field names as the web protocol). Media that
-// Zalo10 cannot show (voice, location, unknown) becomes a short readable label instead of being dropped.
-// Returns false to skip the row.
+// Converts one phone ChatContent row into the (msgType, content) Zalo10 stores: 0 text, 2 photo, 3 file/video,
+// 4 call, 5 sticker, 6 link. The phone's MsgType values are undocumented, so non-text rows are recognised by
+// content; unsupported media becomes a short label. Returns false to skip the row.
 inline bool psConvertRow(int phoneType, const QString &content, int &outType, QString &outContent, qint64 &stickerId)
 {
     stickerId = 0;

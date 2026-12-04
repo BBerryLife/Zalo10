@@ -1,10 +1,8 @@
 #include "core/contacts/ContactsCommon.hpp"
 
-// Friends come page by page (FRIENDS_PAGE_SIZE) so a huge list never needs one giant reply to be
-// decrypted and parsed at once. Whether the server really honours page/count is not known, so the
-// loop adapts: a reply bigger than a page means "count ignored" (done), a page that adds no new
-// uid means "page ignored" (done), page 0 is probed once in case pages start at 0, and a failed
-// first page falls back to the old single request (count 20000).
+// Friends are fetched page by page (FRIENDS_PAGE_SIZE). The loop adapts to the server: a reply larger than a
+// page means "count ignored", a page with no new uid means "page ignored", page 0 is probed once, and a failed
+// first page falls back to one request (count 20000).
 static const int FRIENDS_PAGE_SIZE = 500;
 static const int FRIENDS_MAX_PAGES = 60;
 

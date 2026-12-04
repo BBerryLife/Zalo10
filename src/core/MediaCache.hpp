@@ -7,16 +7,9 @@
 #include <QFileInfo>
 #include <QString>
 
-// Persistent cache for downloaded photos, GIFs, stickers and link thumbnails.
-//
-// Files used to live in the literal "/tmp", which is not guaranteed to survive a device restart
-// (and was the reason photos came back as grey boxes and had to be downloaded again). They now live
-// in the app's data folder (QDir::homePath() + "/media"), the same private, persistent place as the
-// message database: it survives restart, logout and login, and is shared by the UI, the headless
-// service and the Hub reply card (all three use the same home folder).
-//
-// Old "/tmp" files are still found and are copied here the first time they are needed, so images
-// downloaded by earlier versions are not lost either. Only "Clear cache" (Settings) removes them.
+// Persistent cache for downloaded photos, GIFs, stickers and link thumbnails, kept in the app data folder
+// (QDir::homePath() + "/media") so it survives restart, logout and login. The UI, the headless service and
+// the Hub reply card share it. Legacy "/tmp" files are copied in on first use; only "Clear cache" removes them.
 namespace MediaCache {
 
 inline QString dirPath()
@@ -25,7 +18,7 @@ inline QString dirPath()
     if (cached.isEmpty()) {
         QString p = QDir::homePath() + "/media";
         QDir().mkpath(p);
-        // Last resort when the data folder is not writable: keep the old behaviour.
+        // Last resort when the data folder is not writable.
         cached = QDir(p).exists() ? p : QString("/tmp");
     }
     return cached;
@@ -60,11 +53,8 @@ inline QString adoptLegacyFile(const QString &legacyFsPath)
     return QString();
 }
 
-// Turns a stored image path (with or without "file://") into one that exists on disk now:
-//  - the file is still there: returned as is (a legacy "/tmp" file is moved into the cache first);
-//  - the file is gone but the same name exists in the cache or in "/tmp": that one is returned;
-//  - otherwise an empty string, so the caller downloads the picture again.
-// The result keeps the "file://" prefix style of the input.
+// Turns a stored image path (with or without "file://") into one that exists now: the path itself, the same
+// file name in the cache or "/tmp", or an empty string so the caller downloads it again.
 inline QString resolve(const QString &stored)
 {
     if (stored.isEmpty()) return QString();

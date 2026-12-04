@@ -113,7 +113,7 @@ var categories = [
     ]
 ];
 
-// ---- helpers ----
+// helpers
 function fromCp(cp) {
     if (cp > 0xFFFF) {
         var c = cp - 0x10000;
@@ -163,7 +163,7 @@ function moreSet() {
     return out;
 }
 
-// ---- Emoji Explorer (Settings > General > Emoji Explorer, developer tool) ----
+// Emoji Explorer (Settings > General > Emoji Explorer, developer tool)
 // Lists a range of code points, `size` at a time, each with its hex code, so the ones the system font draws as BBM
 // glyphs (or draws at all) can be found on a device. Not part of the normal panel.
 var probePresets = [

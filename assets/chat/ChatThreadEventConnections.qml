@@ -25,9 +25,8 @@ Connections {
         chatViewPage.applyRecall(msgId);
     }
 
-    // Companion to the C++ fix in ZaloService_WebSocket.cpp: after the DB row's local-clock ts is
-    // corrected via the WS echo, patch the loaded in-memory row too or it keeps the stale ts until
-    // the thread is reopened.
+    // After the DB row's local-clock ts is corrected via the WS echo (ZaloService_WebSocket), patch the loaded
+    // in-memory row too, or it keeps the stale ts until the thread is reopened.
     onMessageTsCorrected: {
         if (threadId !== chatViewPage.threadId) return;
         chatViewPage.applyTsCorrection(msgId, newTs);

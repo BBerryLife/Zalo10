@@ -66,34 +66,47 @@ HEADERS += \
 SOURCES += \
     src/main.cpp \
     src/core/voice/VoiceCallBridge.cpp \
+    src/core/voice/VoiceCallBridge_Engine.cpp \
+    src/core/voice/VoiceCallBridge_Video.cpp \
     src/core/voice/VideoCallMedia.cpp \
     src/core/voice/CallAlertDialog.cpp \
     src/core/voice/RingtonePlayer.cpp \
     src/app/ApplicationUI.cpp \
+    src/app/ApplicationUI_Settings.cpp \
     src/app/ApplicationUI_Share.cpp \
     src/app/ApplicationUI_Update.cpp \
     src/core/auth/ZaloService_Auth_Cookie.cpp \
     src/core/auth/ZaloService_Auth_QRFinish.cpp \
     src/core/auth/ZaloService_Auth_QRSteps.cpp \
     src/core/contacts/ZaloService_Contacts_Actions.cpp \
+    src/core/contacts/ZaloService_Contacts_AddContact.cpp \
     src/core/contacts/ZaloService_Contacts_Board.cpp \
     src/core/contacts/ZaloService_Contacts_Conversations.cpp \
     src/core/contacts/ZaloService_Contacts_Friends.cpp \
+    src/core/contacts/ZaloService_Contacts_GroupInfo.cpp \
+    src/core/contacts/ZaloService_Contacts_Groups.cpp \
+    src/core/contacts/ZaloService_Contacts_Members.cpp \
     src/core/contacts/ZaloService_Contacts_Feeds.cpp \
+    src/core/contacts/ZaloService_Contacts_FeedsDiff.cpp \
+    src/core/contacts/ZaloService_Contacts_FeedsStore.cpp \
     src/core/contacts/ZaloService_Contacts_Media.cpp \
     src/core/contacts/ZaloService_Contacts_Polls.cpp \
     src/core/contacts/ZaloService_Contacts_Profile.cpp \
     src/core/db/ZaloService_Db_Messages.cpp \
+    src/core/db/ZaloService_Db_Threads.cpp \
     src/core/db/ZaloService_Db_Store.cpp \
     src/core/messages/ZaloService_Messages_Actions.cpp \
     src/core/messages/ZaloService_Messages_Download.cpp \
     src/core/messages/ZaloService_Messages_Fetch.cpp \
     src/core/messages/ZaloService_Messages_FileVideo.cpp \
     src/core/messages/ZaloService_Messages_Notify.cpp \
+    src/core/messages/ZaloService_Messages_Unread.cpp \
+    src/core/messages/ZaloService_Messages_Hub.cpp \
     src/core/messages/ZaloService_Messages_Photo.cpp \
     src/core/messages/ZaloService_Messages_Gif.cpp \
     src/core/messages/ZaloService_Messages_ZaloSticker.cpp \
     src/core/stickers/StickerManager.cpp \
+    src/core/stickers/StickerManager_Catalog.cpp \
     src/core/messages/ZaloService_Messages_PhotoFetch.cpp \
     src/core/messages/ZaloService_Messages_Send.cpp \
     src/core/network/ZaloService_Network_Download.cpp \
@@ -118,7 +131,8 @@ SOURCES += \
     src/third_party/xz/xz_dec_stream.c \
     src/third_party/xz/xz_dec_lzma2.c \
     src/ui/ActiveFrameCover.cpp \
-    src/core/HubIntegration.cpp
+    src/core/HubIntegration.cpp \
+    src/core/HubIntegration_Init.cpp
 
 OTHER_FILES += \
     bar-descriptor.xml \
@@ -188,6 +202,19 @@ OTHER_FILES += \
     assets/chat/ChatTitleBar.qml \
     assets/chat/RowReactions.qml \
     assets/lists/avatarhub.js \
+    assets/ChatsLogic.qml \
+    assets/GroupsLogic.qml \
+    assets/GroupInviteLogic.qml \
+    assets/chat/ChatBoardConnections.qml \
+    assets/chat/ChatCaptureConnections.qml \
+    assets/chat/ChatHistory.qml \
+    assets/chat/ChatImagePicker.qml \
+    assets/chat/ChatMediaConnections.qml \
+    assets/chat/ChatSearch.qml \
+    assets/chat/ChatSending.qml \
+    assets/chat/ChatSession.qml \
+    assets/chat/ChatVideoPicker.qml \
+    assets/lists/chatformat.js \
     assets/lists/ChatsListItem.qml \
     assets/lists/ChatsServiceConnections.qml \
     assets/lists/ProfileTitleBar.qml \

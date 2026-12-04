@@ -1,21 +1,13 @@
 #ifndef CALLENGINEHOST_HPP
 #define CALLENGINEHOST_HPP
 
-// Runs the voice engine (voice/phone_engine.py) on behalf of the headless service while the UI app is closed.
-//
-// Before this class, a call that arrived with the app closed only made the service launch the app, and the ringtone
-// started once the app had been launched, had started its own engine and had connected to it: nothing at all when the
-// device was locked (an invoke cannot show an app above the lock screen). Now the service itself:
-//   1. starts the engine at once (the engine plays the ringtone/ringback),
+// Runs the voice engine (voice/phone_engine.py) for the headless service while the UI app is closed:
+//   1. starts the engine at once (it plays the ringtone/ringback),
 //   2. shows the system Accept/Decline dialog (CallAlertDialog),
-//   3. on "Accept" sends `answer` to the engine and opens the app (the dialog button's invoke); on "Decline" sends
-//      `hangup` (the engine tells Zalo the call is declined) and nothing else is opened.
-// A voice call that was accepted this way already runs inside the engine without the UI. For a video call the UI is
-// needed for the camera/pictures: it attaches to the running engine (VoiceCallBridge::attachIfRunning()) and takes over.
-//
-// The engine serves one client at a time and the newest wins, so the UI simply connects and the service lets go
-// (release()) when ServiceHandoff says the UI is alive. When the UI goes away in the middle of a call the service
-// attaches again (attachIfRunning()).
+//   3. Accept: sends `answer` and opens the app; Decline: sends `hangup`.
+// An accepted voice call keeps running in the engine without the UI. For video the UI attaches to the running
+// engine (VoiceCallBridge::attachIfRunning()). The engine serves one client and the newest wins, so the
+// service calls release() when ServiceHandoff says the UI is alive, and attaches again if the UI goes away.
 
 #include <QObject>
 #include <QVariantMap>

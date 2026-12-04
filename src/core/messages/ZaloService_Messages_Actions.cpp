@@ -136,10 +136,9 @@ void ZaloService::onRecallMsgDone()
     emit messageRecalledDone(tid, msgId, !hasError, errMsg);
 }
 
-// Reactions: icon -> wire symbol sent as rIcon, rType via reactionIconToRType(). The server needs
-// "react_list" whose entry is a JSON STRING under "message":
-// { rMsg: [{ gMsgID, cMsgID, msgType }], rIcon, rType, source } with gMsgID/cMsgID as real numbers
-// and source=6 (tap on a bubble). The old flat-param payload returned 200 but was never broadcast.
+// Reactions: icon -> wire symbol (rIcon) and rType via reactionIconToRType(). The server wants "react_list"
+// whose entry is a JSON string under "message": { rMsg: [{ gMsgID, cMsgID, msgType }], rIcon, rType, source }
+// with numeric ids and source=6.
 void ZaloService::reactMessage(const QString &threadId, bool isGroup, const QString &msgId,
                                 const QString &cliMsgId, int msgType, int rType, const QString &icon)
 {

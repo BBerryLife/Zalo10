@@ -41,7 +41,7 @@ class PhoneEngine:
         self.broker_alert_id=''
         self.speaker=False;self.spk_server=None
         if args.socket:
-            # Z19: the call screen's loudspeaker button (QML) asks here: GET http://127.0.0.1:47819/spk?on=1|0
+            # The call screen's loudspeaker button (QML) asks here: GET http://127.0.0.1:47819/spk?on=1|0
             try:
                 self.spk_server=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
                 self.spk_server.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
@@ -88,7 +88,7 @@ class PhoneEngine:
         if event.get('event')=='state': self.last_state=dict(event)
         if event.get('event')=='state' and event.get('state')=='idle':
             self.muted=False
-            self.speaker=False   # Z19: every call starts on the earpiece
+            self.speaker=False   # Every call starts on the earpiece
             self.pending_open_ui=False
         if event.get('event')=='state' and self.alert:
             native_alert=event.get('state')=='incoming' and self.broker_alert_id and event.get('callId')==self.broker_alert_id
@@ -279,7 +279,7 @@ class PhoneEngine:
             self.core.finish();self.running=False
 
     def speaker_request(self):
-        # Z19: one tiny HTTP request from the app's call screen; only "/spk", answers the state in use ("1"/"0")
+        # One tiny HTTP request from the app's call screen; only "/spk", answers the state in use ("1"/"0")
         try:
             conn,peer=self.spk_server.accept()
         except (OSError,socket.error):
@@ -291,7 +291,7 @@ class PhoneEngine:
             head=first.decode('latin-1','replace').split('\r\n',1)[0].split(' ')
             path=head[1] if len(head)>1 else ''
             if path.startswith('/grp/') and head[0]=='POST':
-                # Z30-Z32: group functions of the app (create, info, members, polls...); answered from a thread
+                # Group functions of the app (create, info, members, polls...); answered from a thread
                 if self.group_request(conn,first):conn=None
                 return
             if path.startswith('/spk'):
@@ -311,7 +311,7 @@ class PhoneEngine:
             if conn is not None:conn.close()
 
     def group_request(self,conn,first):
-        # Z30: read the whole POST (JSON body: name, members), then create the group on Zalo in a thread
+        # Read the whole POST (JSON body: name, members), then create the group on Zalo in a thread
         data=first
         try:
             conn.settimeout(2)
@@ -339,7 +339,7 @@ class PhoneEngine:
             self.group_answer(conn,{'ok':False,'error':'busy'});return True
         self.group_waiting=getattr(self,'group_waiting',0)+1
         def work():
-            # Z32: one Zalo request at a time (the TLS library keeps one connection state); others wait their turn
+            # One Zalo request at a time (the TLS library keeps one connection state); others wait their turn
             with self.group_lock:
                 try:
                     import groupapi

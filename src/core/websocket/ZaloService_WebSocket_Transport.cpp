@@ -81,10 +81,9 @@ void ZaloService::connectWebSocket()
     int  port   = url.port(useSsl ? 443 : 80);
     m_wsUseSsl  = useSsl;
 
-    // BB10's QSslSocket always fails the handshake (error:1407742E) even with AnyProtocol/
-    // SecureProtocols, while the bundled OpenSSL supports TLS 1.2. The WS therefore uses a plain
-    // QTcpSocket and runs TLS through the OpenSSL C API (wsTlsHandshakeStep(), started from
-    // onWsConnected() and resumed from onWsReadyRead()).
+    // BB10's QSslSocket always fails the handshake while the bundled OpenSSL supports TLS 1.2, so the WS uses a
+    // plain QTcpSocket and runs TLS through the OpenSSL C API (wsTlsHandshakeStep(), started from onWsConnected()
+    // and resumed from onWsReadyRead()).
     m_webSocket->connectToHost(url.host(), port);
 
     m_webSocket->setProperty("wsUrl", url.toString());
@@ -127,8 +126,7 @@ bool ZaloService::wsTlsHandshakeStep()
             return true;
         }
         SSL_CTX_set_min_proto_version(m_wsSslCtx, TLS1_2_VERSION);
-        // TODO: the certificate chain is not verified (same as the old unconditional
-        // ignoreSslErrors()); tighten once the WS is stable.
+        // TODO: the certificate chain is not verified; tighten once the WS is stable.
         SSL_CTX_set_verify(m_wsSslCtx, SSL_VERIFY_NONE, 0);
 
         m_wsSsl = SSL_new(m_wsSslCtx);
@@ -145,10 +143,9 @@ bool ZaloService::wsTlsHandshakeStep()
         QByteArray hostBytes = hostStr.toUtf8();
         SSL_set_tlsext_host_name(m_wsSsl, hostBytes.constData());
 
-        // Memory-BIO pair, NOT SSL_set_fd(): QTcpSocket always drains the fd into its own buffer, so
-        // OpenSSL reading the same fd never sees data and hangs silently in WANT_READ.
-        // onWsReadyRead() readAll()s the socket and BIO_write()s into rbio; wsPumpTlsOutput() drains
-        // wbio into QTcpSocket::write() after every SSL_* call. Only QTcpSocket touches the real fd.
+        // Memory-BIO pair instead of SSL_set_fd(): QTcpSocket drains the fd into its own buffer, so OpenSSL would hang
+        // in WANT_READ. onWsReadyRead() BIO_write()s socket data into rbio; wsPumpTlsOutput() drains wbio into
+        // QTcpSocket::write() after every SSL_* call.
         BIO *rbio = BIO_new(BIO_s_mem());
         BIO *wbio = BIO_new(BIO_s_mem());
         if (!rbio || !wbio) {

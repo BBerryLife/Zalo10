@@ -7,7 +7,7 @@ import ctypes as C,os,time,socket
 from q10media import Audio,AudioOpenError
 
 WAKE_LOG='/accounts/1000/shared/documents/zalo10/wake_log.txt'
-WAKE_SOCK='/var/tmp/zalo-wake.sock'   # Z28: root helper (wake_helper.py)
+WAKE_SOCK='/var/tmp/zalo-wake.sock'   # Root helper (wake_helper.py)
 
 class ScreenWake:
     """Z27 (test): light the screen on an incoming call. The engine runs as root, which may open the QNX Screen
@@ -31,7 +31,7 @@ class ScreenWake:
     def wake(self,why):
         if not self.enabled():self.log(why+' wake=off');return
         out=[why,'euid=%d'%os.geteuid()]
-        # Z28: a helper started with root rights (u_root) may be listening; ask it first
+        # A helper started with root rights (u_root) may be listening; ask it first
         if os.path.exists(WAKE_SOCK):
             try:
                 c=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);c.settimeout(1.5)
@@ -122,8 +122,8 @@ class CallAlert:
         # dialog itself with bb::platform::NotificationDialog; this process keeps only the ringtone/ringback.
         self.native_ui=False
         self.ring_bytes=0
-        self.waker=ScreenWake()   # Z27
-        self.notice=CallNotice(self.lib,self.waker.log)   # Z28
+        self.waker=ScreenWake()   # Earlier
+        self.notice=CallNotice(self.lib,self.waker.log)   # Earlier
         self.lib.dialog_create_alert.argtypes=[C.POINTER(C.c_void_p)]
         for name in ('dialog_show','dialog_cancel','dialog_destroy','dialog_event_get_selected_index'):
             getattr(self.lib,name).argtypes=[C.c_void_p]
@@ -201,7 +201,7 @@ class CallAlert:
         if self.state!=previous or self.state=='idle':self.reopen_at=None
         if self.state!='incoming':self.presented=False;self.popups=0
         if self.state=='incoming':self.name=event.get('name') or 'Zalo'
-        if self.state=='incoming' and previous!='incoming':   # Z27
+        if self.state=='incoming' and previous!='incoming':   # Earlier
             try:self.waker.wake('incoming')
             except Exception as error:self.waker.log('incoming error '+error.__class__.__name__)
         elif self.state!='incoming' and previous=='incoming':
@@ -212,7 +212,7 @@ class CallAlert:
         back=self.state in ('calling','ringing')
         self.ringing((self.state=='incoming' and not native_alert) or back,back)
         if self.state=='incoming' and not native_alert:
-            if self.foreground:self.close_popup()   # Z24: the Zalo call screen is showing
+            if self.foreground:self.close_popup()   # The Zalo call screen is showing
             elif not self.presented:self.present_incoming()
         elif self.state=='connected' and not self.foreground:self.popup('connected')
         else:self.close_popup()
@@ -220,7 +220,7 @@ class CallAlert:
     def set_foreground(self,value):
         if self.foreground==bool(value):return
         self.foreground=bool(value)
-        if self.state=='incoming':   # Z24: popup only while the Zalo screen is not in front
+        if self.state=='incoming':   # Popup only while the Zalo screen is not in front
             if value:self.close_popup()
             else:self.reopen_at=None;self.popup('incoming')
             return

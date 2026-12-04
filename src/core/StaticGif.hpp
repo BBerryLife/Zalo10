@@ -5,12 +5,8 @@
 #include <vector>
 #include <map>
 
-// Single-frame GIF89a encoder (C++03, no Qt).
-//
-// Static stickers (PNG/WebP) are sent through Zalo's `gif` endpoint so that transparency survives
-// (photo upload re-encodes to JPEG). That endpoint stores the file as it is, and Zalo PC accepts a PNG
-// inside it, but iOS only decodes a real GIF: the bubble stayed an empty blue box. Wrapping the static
-// picture into a genuine one-frame GIF fixes it on every client.
+// Single-frame GIF89a encoder (C++03, no Qt). Static stickers (PNG/WebP) are wrapped into a real GIF so
+// they keep transparency through the `gif` endpoint and decode on every client.
 namespace StaticGif {
 using std::size_t;
 

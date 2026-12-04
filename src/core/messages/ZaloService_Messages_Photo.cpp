@@ -247,10 +247,8 @@ void ZaloService::onSendPhotoMsgDone()
             qint64 msgIdInt = data["msgId"].toLongLong();
 
             if (msgIdInt == 0) {
-                // photo_original/send returns no real server msgId. Saving a locally fabricated one would create
-                // a SECOND permanent row when the WS echo (cmd=501) arrives (dbSaveMessage() keys on msgId).
-                // So don't persist here: leave the "local_img_" placeholder and let the WS echo save the row
-                // and replace it.
+                // photo_original/send returns no server msgId, so nothing is persisted here: the "local_img_" placeholder
+                // stays until the WS echo (cmd=501) saves the real row and replaces it.
             } else {
             QString msgId = QString::number(msgIdInt);
             if (m_seenMsgIds.contains(msgId)) {

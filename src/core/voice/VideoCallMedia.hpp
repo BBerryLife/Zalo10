@@ -1,27 +1,21 @@
 #ifndef VIDEOCALLMEDIA_HPP
 #define VIDEOCALLMEDIA_HPP
 
-// Video for 1:1 Zalo calls, on the UI side of the voice engine (voice/phone_engine.py).
-//
-// The engine already does the video signalling and the RTP/SRTP H.264 transport: it emits every
-// received access unit as a "remote_video" event and accepts our camera's access units as
-// "video_frame" actions. This class does the two device-side parts it leaves to the UI:
-//
-//  - camera: voice/libq10camera.so (camapi viewfinder + hardware H.264 encoder) is polled and each
-//    encoded frame is handed to the bridge (localFrameEncoded) for the engine;
-//  - decoding: voice/libq10video.so (FFmpeg H.264) turns received frames, and our own frames for the
-//    small preview, into RGBA (at most 480 px per side) on a worker thread; the result is exposed to
-//    QML as a bb::cascades::Image.
-//
-// Both libraries ship without headers. Their C signatures (reconstructed from the binaries):
-//   int  q10_camera_open(void **cam, int front, int encode);           // 0 or -errno
+// Video for 1:1 Zalo calls on the UI side of the voice engine. The engine handles signalling and the RTP/SRTP
+// H.264 transport (events "remote_video", actions "video_frame"); this class does the device side:
+//  - camera: voice/libq10camera.so (viewfinder + hardware H.264 encoder) is polled and each frame goes to the
+//    bridge (localFrameEncoded);
+//  - decoding: voice/libq10video.so (FFmpeg H.264) turns received and preview frames into RGBA (max 480 px per
+//    side) on a worker thread, exposed to QML as bb::cascades::Image.
+// Both libraries ship without headers; signatures below come from the binaries:
+//   int  q10_camera_open(void **cam, int front, int encode);          // 0 or -errno
 //   int  q10_camera_read(void *cam, void *buf, unsigned cap, long long *ts, int *key);
-//                                                                       // bytes, 0 = none yet, <0 error
+//                                                                     // bytes, 0 = none yet, <0 error
 //   int  q10_camera_width(void *cam), q10_camera_height(void *cam), q10_camera_last_stage(void);
 //   void q10_camera_close(void *cam);
 //   void *q10_decoder_open(void);
 //   int  q10_decoder_frame(void *dec, const void *h264, int len, void *rgba, int cap, int *w, int *h);
-//                                                                       // RGBA bytes, 0 = no picture yet
+//                                                                     // RGBA bytes, 0 = no picture yet
 //   void q10_decoder_close(void *dec);
 
 #include <QObject>

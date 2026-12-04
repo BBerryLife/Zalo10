@@ -155,10 +155,8 @@
          ("_sys_") permission. BlackBerry grants it on request only, but it must still be declared.
          Self-signed/debug builds may not enforce it. -->
     <permission system="true">_sys_access_pim_unified</permission>
-    <!-- Untested hypothesis for the Hub short-tap bug: AccountService docs say Account-domain read
-         access is granted automatically with another pimdomain permission. The app has
-         calendars/contacts/calllogs but not access_pimdomain_messages, and Hub may route "open
-         message item" under the Messages domain (long-press works: it is an app-registered action). -->
+    <!-- Account-domain read access is granted together with another pimdomain permission, and Hub may
+         route "open message item" under the Messages domain. -->
     <permission>access_pimdomain_messages</permission>
     <permission>access_wifi_public</permission>
     <permission>access_shared</permission>

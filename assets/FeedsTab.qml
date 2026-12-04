@@ -18,8 +18,8 @@ NavigationPane {
     property int filterIndex: 0              // 0 = All, 1 = Info (bio, birthday), 2 = Photos
     property variant allPosts: []
     // Downloaded pictures: "p:<eventId>" (photo of a picture/cover event) and "a:<uid>" (the contact's avatar).
-    // They live here, not inside allPosts: a `variant` property hands out a copy of its array, so
-    // writing a path into allPosts[i] was lost and the next tab switch rebuilt the rows without pictures.
+    // Kept outside allPosts because a `variant` property returns a copy of its array, so a path written into
+    // allPosts[i] would be lost.
     property variant picMap: ({})
 
     function pad(n) { return n < 10 ? "0" + n : "" + n; }

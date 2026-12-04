@@ -20,7 +20,7 @@ Connections {
     }
 
     onAvatarReady: {
-        // Lite: O(1) row lookup (see lists/avatarhub.js); friend/cover avatars are skipped instantly.
+        // O(1) row lookup (see lists/avatarhub.js); friend/cover avatars are skipped instantly.
         groupsNav.applyAvatar(threadId, localPath);
     }
 
