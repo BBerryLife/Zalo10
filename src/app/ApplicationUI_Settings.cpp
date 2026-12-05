@@ -46,20 +46,6 @@ bool ApplicationUI::getMoreEmoji()
     return settings.value("moreEmoji", false).toBool();
 }
 
-void ApplicationUI::setEmojiExplorer(bool on)
-{
-    QSettings settings("BerryLife", "Zalo10");
-    settings.setValue("emojiExplorer", on);
-    settings.sync();
-    emit emojiExplorerChanged(on);
-}
-
-bool ApplicationUI::getEmojiExplorer()
-{
-    QSettings settings("BerryLife", "Zalo10");
-    return settings.value("emojiExplorer", false).toBool();
-}
-
 bool ApplicationUI::getTosAccepted()
 {
     QSettings settings("BerryLife", "Zalo10");
@@ -93,22 +79,27 @@ void ApplicationUI::setLanguage(const QString &lang)
 }
 
 // Also runs when the user picks a language in Settings > General. The source strings are English, so
-// "en" just removes the translator; "system" follows the device language (Zalo10_vi.qm for vi_VN, etc.).
+// "en" just removes the translator; "system" follows the device language. Shipped translations (qm/Zalo10_<code>.qm):
+// vi, zh (Simplified Chinese, also used for every zh_* locale), ko, ja. Any other device language stays English.
 void ApplicationUI::onSystemLanguageChanged()
 {
     QCoreApplication::instance()->removeTranslator(m_pTranslator);
     QString lang = getLanguage();
     if (lang == "en") return;
     QString locale = (lang.isEmpty() || lang == "system") ? QLocale().name() : lang;
-    const bool vi = locale.startsWith("vi");
+    const QString code = locale.left(2).toLower();
+    if (code != "vi" && code != "zh" && code != "ko" && code != "ja") {
+        qDebug() << "[I18n] language" << lang << "locale" << locale << "-> English (no translation)";
+        return;
+    }
 
     QStringList dirs;
     dirs << "app/native/qm" << (QCoreApplication::applicationDirPath() + "/qm");
     // Vietnamese: Zalo10_vi.qm is built by the NDK's lrelease; Zalo10_vi_q5.qm is a spare copy made with another
     // lrelease. Each file is probed with a known string so one that loads but translates nothing is skipped.
     QStringList names;
-    if (vi) names << "Zalo10_vi" << "Zalo10_vi_q5";
-    else    names << QString("Zalo10_%1").arg(locale);
+    names << QString("Zalo10_%1").arg(code);
+    if (code == "vi") names << "Zalo10_vi_q5";
 
     bool loaded = false;
     for (int d = 0; d < dirs.size() && !loaded; ++d) {
@@ -120,11 +111,9 @@ void ApplicationUI::onSystemLanguageChanged()
                 qWarning() << "[I18n] could not read" << names[n] << "in" << dirs[d];
                 continue;
             }
-            if (vi) {
-                const QString probe = m_pTranslator->translate("GeneralPage", "Language");
-                qDebug() << "[I18n] probe" << names[n] << "->" << probe;
-                if (probe.isEmpty() || probe == "Language") continue;
-            }
+            const QString probe = m_pTranslator->translate("GeneralPage", "Language");
+            qDebug() << "[I18n] probe" << names[n] << "->" << probe;
+            if (probe.isEmpty() || probe == "Language") continue;
             loaded = true;
             qDebug() << "[I18n] using" << names[n] << "from" << dirs[d];
         }

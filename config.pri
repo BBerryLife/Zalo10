@@ -128,6 +128,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ActiveFrame/Activeframe_zl10_Small.png) \
         $$quote($$BASEDIR/assets/images/ActiveFrame/activeframe_zl10_big.png) \
         $$quote($$BASEDIR/assets/images/ActiveFrame/activeframe_zl10_medium.png) \
+        $$quote($$BASEDIR/assets/images/ActiveFrame/ca_bbm.png) \
+        $$quote($$BASEDIR/assets/images/ActiveFrame/desktop.ini) \
         $$quote($$BASEDIR/assets/images/ChatView/ConversationPaneSend.png) \
         $$quote($$BASEDIR/assets/images/ChatView/PromotionSplashBackground.png) \
         $$quote($$BASEDIR/assets/images/ChatView/PromotionSplashBackground_2.png) \

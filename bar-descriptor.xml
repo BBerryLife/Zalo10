@@ -39,6 +39,8 @@
         <entryPointType>Qnx/Elf</entryPointType>
         <permission system="true">_sys_run_headless</permission>
         <permission system="true">_sys_headless_nostop</permission>
+        <!-- Largest headless memory class: 30 MiB stock, 128 MiB with the community headless-mem addon. -->
+        <permission system="true">_sys_headless_xlarge</permission>
     </entryPoint>
 
     <!-- Headless service: starts at boot (STARTED) and handles two WebSocket handoff actions from
@@ -117,8 +119,11 @@
     <asset path="splash1280x768.png">splash1280x768.png</asset>
     <asset path="splash600x1024.png">splash600x1024.png</asset>
     <asset path="assets">assets</asset>
-    <!-- Vietnamese translation, loaded by ApplicationUI::onSystemLanguageChanged() from app/native/qm. -->
+    <!-- Translations (vi, zh, ko, ja), loaded by ApplicationUI::onSystemLanguageChanged() from app/native/qm. -->
     <asset path="qm/Zalo10_vi.qm">qm/Zalo10_vi.qm</asset>
+    <asset path="qm/Zalo10_zh.qm">qm/Zalo10_zh.qm</asset>
+    <asset path="qm/Zalo10_ko.qm">qm/Zalo10_ko.qm</asset>
+    <asset path="qm/Zalo10_ja.qm">qm/Zalo10_ja.qm</asset>
     <!-- Hub icons (account tab + inbox items, see HubIntegration.cpp) live in the top-level "res_hub/"
          folder. Don't give it a name starting with "assets": Momentics validates by name prefix
          ("assets-public" failed with "Asset folder is packaged by another asset folder") even for
@@ -151,6 +156,7 @@
     <permission>run_when_backgrounded</permission>
     <permission system="true">_sys_run_headless</permission>
     <permission system="true">_sys_headless_nostop</permission>
+    <permission system="true">_sys_headless_xlarge</permission>
     <!-- Required for UDS (Hub integration): /pps/services/pim/unified is protected by this restricted
          ("_sys_") permission. BlackBerry grants it on request only, but it must still be declared.
          Self-signed/debug builds may not enforce it. -->

@@ -1,5 +1,5 @@
 1
-395
+397
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -73,6 +73,8 @@ images/AboutSheet/ic_scan_barcode.png
 images/ActiveFrame/activeframe_zl10_big.png
 images/ActiveFrame/activeframe_zl10_medium.png
 images/ActiveFrame/Activeframe_zl10_Small.png
+images/ActiveFrame/ca_bbm.png
+images/ActiveFrame/desktop.ini
 images/bbid.png
 images/ChatsTab/action_icon_search.png
 images/ChatsTab/ai_add_task.png

@@ -35,29 +35,12 @@ Container {
         }
         emojiPanel.showEmoji();   // the pack was disabled or removed
     }
-    // BBM emoticons only, or with the Android 4.3 emoji too (Settings > General > More Emoji).
-    property bool explorer: false
-    property int  probePreset: 0
-    property int  probeChunk: 0
-    property int  probeSize: 63
+    // BBM emoticons, hand gestures and the heart, or with the Android 4.3 emoji too (Settings > General > More Emoji).
     function rebuildEmoji() {
         emojiModel.clear();
-        if (emojiPanel.explorer) emojiModel.append(EmojiData.probe(probePreset, probeChunk, probeSize));
-        else emojiModel.append(EmojiData.all(app.getMoreEmoji()));
+        emojiModel.append(EmojiData.all(app.getMoreEmoji()));
     }
-    // Emoji Explorer navigation: presets (ranges) and chunks inside a range.
-    function probeMove(dPreset, dChunk) {
-        var n = EmojiData.probePresets.length;
-        if (dPreset !== 0) {
-            probePreset = (probePreset + dPreset + n) % n;
-            probeChunk = 0;
-        } else {
-            var c = EmojiData.probeChunks(probePreset, probeSize);
-            probeChunk = Math.max(0, Math.min(c - 1, probeChunk + dChunk));
-        }
-        rebuildEmoji();
-    }
-    onCreationCompleted: { reloadPacks(); explorer = app.getEmojiExplorer(); rebuildEmoji(); }
+    onCreationCompleted: { reloadPacks(); rebuildEmoji(); }
 
     attachedObjects: [
         Connections {
@@ -67,7 +50,6 @@ Container {
         Connections {
             target: app
             onMoreEmojiChanged: { emojiPanel.rebuildEmoji(); }
-            onEmojiExplorerChanged: { emojiPanel.explorer = on; emojiPanel.rebuildEmoji(); }
         },
         LayoutUpdateHandler {
             id: panelLUH
@@ -98,47 +80,6 @@ Container {
         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
         layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
 
-        // Emoji Explorer controls: |< >| change the range, < > the 63 code points shown.
-        Container {
-            visible: emojiPanel.explorer
-            horizontalAlignment: HorizontalAlignment.Fill
-            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-            topPadding: ui.du(0.5); bottomPadding: ui.du(0.5)
-
-            Label {
-                text: "|<"
-                textStyle.fontSize: FontSize.Large
-                leftMargin: ui.du(2); rightMargin: ui.du(2)
-                gestureHandlers: TapHandler { onTapped: emojiPanel.probeMove(-1, 0) }
-            }
-            Label {
-                text: "<"
-                textStyle.fontSize: FontSize.Large
-                leftMargin: ui.du(2); rightMargin: ui.du(2)
-                gestureHandlers: TapHandler { onTapped: emojiPanel.probeMove(0, -1) }
-            }
-            Label {
-                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
-                text: EmojiData.probeTitle(emojiPanel.probePreset, emojiPanel.probeChunk, emojiPanel.probeSize)
-                textStyle.fontSize: FontSize.XSmall
-                textStyle.textAlign: TextAlign.Center
-                verticalAlignment: VerticalAlignment.Center
-                multiline: false
-            }
-            Label {
-                text: ">"
-                textStyle.fontSize: FontSize.Large
-                leftMargin: ui.du(2); rightMargin: ui.du(2)
-                gestureHandlers: TapHandler { onTapped: emojiPanel.probeMove(0, 1) }
-            }
-            Label {
-                text: ">|"
-                textStyle.fontSize: FontSize.Large
-                leftMargin: ui.du(2); rightMargin: ui.du(2)
-                gestureHandlers: TapHandler { onTapped: emojiPanel.probeMove(1, 0) }
-            }
-        }
-
         ListView {
             id: emojiList
             horizontalAlignment: HorizontalAlignment.Fill
@@ -168,15 +109,6 @@ Container {
                             text: ListItemData.ch
                             textStyle.fontSize: FontSize.XLarge
                             textStyle.textAlign: TextAlign.Center
-                        }
-                        // Emoji Explorer only: the code point under the glyph.
-                        Label {
-                            visible: ListItemData.label !== undefined
-                            text: ListItemData.label !== undefined ? ListItemData.label : ""
-                            horizontalAlignment: HorizontalAlignment.Center
-                            verticalAlignment: VerticalAlignment.Bottom
-                            textStyle.fontSize: FontSize.XXSmall
-                            textStyle.color: Color.Gray
                         }
                     }
                 }

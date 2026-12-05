@@ -50,7 +50,7 @@ CustomListItem {
                 topMargin: ui.du(0.2); bottomMargin: ui.du(0.6)
             }
             Label {
-                text: (ListItemData.numVote || 0) + qsTr(" member") + ((ListItemData.numVote === 1) ? "" : "s") + qsTr(" voted")
+                text: (ListItemData.numVote || 0) + ((ListItemData.numVote === 1) ? qsTr(" member voted") : qsTr(" members voted"))
                 textStyle { color: Color.create("#2575fc"); fontSize: FontSize.XSmall }
                 bottomMargin: ui.du(0.6)
                 gestureHandlers: [ TapHandler { onTapped: {

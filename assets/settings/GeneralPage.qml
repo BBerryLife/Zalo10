@@ -19,6 +19,9 @@ Page {
                     Option { text: qsTr("System default"); value: "system" }
                     Option { text: "English"; value: "en" }
                     Option { text: "Ti\u1EBFng Vi\u1EC7t"; value: "vi" }
+                    Option { text: "\u4E2D\u6587\uFF08\u7B80\u4F53\uFF09"; value: "zh" }
+                    Option { text: "\uD55C\uAD6D\uC5B4"; value: "ko" }
+                    Option { text: "\u65E5\u672C\u8A9E"; value: "ja" }
                     onSelectedOptionChanged: {
                         if (ready && selectedOption) app.setLanguage(selectedOption.value);
                     }
@@ -33,14 +36,8 @@ Page {
             SettingsToggleRow {
                 id: moreEmojiRow
                 title: qsTr("More Emoji")
-                description: qsTr("The emoji panel shows BBM emoticons only. Turn this on to add the other (Android 4.3 style) emoji the system has.")
+                description: qsTr("The emoji panel shows BBM emoticons, hand gestures and the heart only. Turn this on to add the other (Android 4.3 style) emoji the system has.")
                 onUserToggled: { app.setMoreEmoji(value); }
-            }
-            SettingsToggleRow {
-                id: emojiExplorerRow
-                title: qsTr("Emoji Explorer")
-                description: qsTr("Developer tool: the emoji panel lists ranges of characters with their codes, to find the hidden ones that have BBM glyphs. Leave off.")
-                onUserToggled: { app.setEmojiExplorer(value); }
             }
         }
     }
@@ -48,7 +45,6 @@ Page {
     onCreationCompleted: {
         recalledRow.checked = app.getShowRecalledMessages();
         moreEmojiRow.checked = app.getMoreEmoji();
-        emojiExplorerRow.checked = app.getEmojiExplorer();
         var lang = app.getLanguage();
         for (var i = 0; i < languageDrop.count(); i++) {
             if (languageDrop.at(i).value === lang) { languageDrop.selectedIndex = i; break; }

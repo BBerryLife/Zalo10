@@ -1,8 +1,8 @@
 // Emoji shown by EmojiPanel. The glyphs come from the OS emoji font, which draws the BBM emoticons for the code
 // points BBM has an equal of and Android 4.3 pictures for everything else.
 //
-//   bbm        the code points checked on a device to be drawn as BBM emoticons (faces and a few gestures),
-//              grouped as on BBM's emoticon sheet. This is all the panel shows by default.
+//   bbm        the code points shown by default: the BBM emoticons (faces), then every hand gesture and the
+//              heart (the one used in reactions). Grouped as on BBM's emoticon sheet.
 //   categories the older Android 4.3 style list; with Settings > General > More Emoji it follows the BBM set,
 //              minus anything BBM already has.
 //
@@ -23,14 +23,19 @@ var bbm = [
     // Tired
     0x1F62A, 0x1F634, 0x1F635, 0x1F610, 0x1F611, 0x1F636, 0x1F62E, 0x1F62F, 0x1F632,
     // Things you do
-    0x1F64B, 0x1F64F
+    0x1F64B, 0x1F64F,
+    // Hand gestures
+    0x1F44B, 0x1F450, 0x1F446, 0x1F447, 0x1F449, 0x1F448, 0x261D, 0x1F44F, 0x1F44D, 0x1F44E, 0x1F44C,
+    0x1F44A, 0x270A, 0x270C, 0x270B,
+    // Heart (reactions)
+    0x2764
 ];
 
 // Code points that were checked on a device and are drawn as Android 4.3 pictures (no BBM glyph over them).
 // They only show with "More Emoji".
 var demoted = [
     0x1F637, 0x1F47F, 0x2615, 0x1F375, 0x1F374, 0x1F355, 0x1F37A, 0x1F37B, 0x1F377, 0x1F378, 0x1F379, 0x1F382, 0x1F370,
-    0x1F44B, 0x1F450, 0x1F446, 0x1F447, 0x1F449, 0x1F448, 0x1F64C, 0x261D, 0x1F44F, 0x1F44D, 0x1F44E, 0x1F44C,
+    0x1F44B, 0x1F450, 0x1F446, 0x1F447, 0x1F449, 0x1F448, 0x261D, 0x1F44F, 0x1F44D, 0x1F44E, 0x1F44C,
     0x1F44A, 0x270A, 0x270C, 0x270B, 0x1F3A7, 0x2764, 0x1F494, 0x1F48B, 0x1F339, 0x1F48D, 0x1F490, 0x1F411,
     0x1F427, 0x1F437, 0x1F430, 0x1F420, 0x1F436, 0x1F431, 0x1F426, 0x1F41B, 0x1F435, 0x1F47D, 0x1F480, 0x1F47B,
     0x1F4A9, 0x1F385, 0x2708, 0x1F697, 0x1F699, 0x1F68C, 0x1F689, 0x2744, 0x2600, 0x2614, 0x26A1, 0x1F308,
@@ -159,56 +164,6 @@ function moreSet() {
         if (e >= 0x1F641 && e <= 0x1F644) continue;   // Unicode 7/8: the system font has no glyph (blank box)
         have[e] = true;
         out.push({ ch: fromCp(e) });
-    }
-    return out;
-}
-
-// Emoji Explorer (Settings > General > Emoji Explorer, developer tool)
-// Lists a range of code points, `size` at a time, each with its hex code, so the ones the system font draws as BBM
-// glyphs (or draws at all) can be found on a device. Not part of the normal panel.
-var probePresets = [
-    ["Emoticons",        0x1F600, 0x1F64F],
-    ["Pictographs 1",    0x1F300, 0x1F3FF],
-    ["Pictographs 2",    0x1F400, 0x1F4FF],
-    ["Pictographs 3",    0x1F500, 0x1F5FF],
-    ["Transport",        0x1F680, 0x1F6FF],
-    ["Flags / regional", 0x1F1E6, 0x1F1FF],
-    ["Supplemental",     0x1F900, 0x1F9FF],
-    ["Misc symbols",     0x2600,  0x26FF],
-    ["Dingbats",         0x2700,  0x27BF],
-    ["Arrows / shapes",  0x2B00,  0x2BFF],
-    ["PUA E000",         0xE000,  0xE5FF],
-    ["PUA F000",         0xF000,  0xF8FF]
-];
-
-function hex(n) {
-    var h = n.toString(16).toUpperCase();
-    while (h.length < 4) h = "0" + h;
-    return h;
-}
-
-function probeChunks(preset, size) {
-    var p = probePresets[preset];
-    return Math.ceil((p[2] - p[1] + 1) / size);
-}
-
-function probeTitle(preset, chunk, size) {
-    var p = probePresets[preset];
-    var a = p[1] + chunk * size;
-    var b = Math.min(p[2], a + size - 1);
-    return p[0] + "  " + hex(a) + "-" + hex(b) + "  (" + (chunk + 1) + "/" + probeChunks(preset, size) + ")";
-}
-
-function probe(preset, chunk, size) {
-    var p = probePresets[preset];
-    var a = p[1] + chunk * size;
-    var b = Math.min(p[2], a + size - 1);
-    var out = [];
-    for (var cp = a; cp <= b; cp++) {
-        // BMP symbols get U+FE0F so they draw as emoji; private-use code points are shown as they are.
-        var ch = (cp >= 0xE000 && cp <= 0xF8FF) ? String.fromCharCode(cp)
-               : (cp > 0xFFFF ? fromCp(cp) : String.fromCharCode(cp) + "\ufe0f");
-        out.push({ ch: ch, label: hex(cp) });
     }
     return out;
 }

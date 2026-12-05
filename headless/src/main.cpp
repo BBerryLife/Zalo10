@@ -20,6 +20,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <signal.h>
+#include <sys/resource.h>
 
 #include <openssl/crypto.h>
 
@@ -153,6 +154,13 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     ZJson::nativeMode() = true;
     qInstallMsgHandler(serviceMessageHandler);
     qDebug() << "[Service] OpenSSL:" << SSLeay_version(SSLEAY_VERSION);
+    {
+        // Memory class check: 30 MiB = stock, 128 MiB = _sys_headless_xlarge with the headless-mem addon applied
+        // before this process started (the addon runs at boot; a service that started earlier needs a restart).
+        struct rlimit rl;
+        if (::getrlimit(RLIMIT_DATA, &rl) == 0)
+            qDebug() << "[Service] RLIMIT_DATA soft" << (qint64)(rl.rlim_cur >> 20) << "MiB hard" << (qint64)(rl.rlim_max >> 20) << "MiB";
+    }
 
     SafeServiceApplication app(argc, argv);
     installSignalLogging();

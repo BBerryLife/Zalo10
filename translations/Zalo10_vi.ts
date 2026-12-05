@@ -1083,20 +1083,12 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 <context>
     <name>GeneralPage</name>
     <message>
-        <source>Emoji Explorer</source>
-        <translation>Khám phá emoji</translation>
-    </message>
-    <message>
-        <source>Developer tool: the emoji panel lists ranges of characters with their codes, to find the hidden ones that have BBM glyphs. Leave off.</source>
-        <translation>Công cụ cho nhà phát triển: bảng emoji liệt kê từng dải ký tự kèm mã, để tìm các emoji ẩn có glyph BBM. Nên để tắt.</translation>
-    </message>
-    <message>
         <source>More Emoji</source>
         <translation>Nhiều emoji hơn</translation>
     </message>
     <message>
-        <source>The emoji panel shows BBM emoticons only. Turn this on to add the other (Android 4.3 style) emoji the system has.</source>
-        <translation>Bảng emoji chỉ hiện emoticon BBM. Bật để thêm các emoji khác (kiểu Android 4.3) có trong hệ thống.</translation>
+        <source>The emoji panel shows BBM emoticons, hand gestures and the heart only. Turn this on to add the other (Android 4.3 style) emoji the system has.</source>
+        <translation>Bảng emoji chỉ hiện emoticon BBM, cử chỉ tay và trái tim. Bật để thêm các emoji khác (kiểu Android 4.3) có trong hệ thống.</translation>
     </message>
     <message>
         <source>General</source>
