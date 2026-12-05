@@ -59,6 +59,7 @@ HEADERS += \
     src/ui/ActiveFrameCover.hpp \
     src/core/HubIntegration.hpp \
     src/core/voice/VoiceCallBridge.hpp \
+    src/core/voice/VoiceDeviceProfile.hpp \
     src/core/voice/VideoCallMedia.hpp \
     src/core/voice/CallAlertDialog.hpp \
     src/core/voice/RingtonePlayer.hpp

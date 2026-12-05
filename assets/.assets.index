@@ -1,5 +1,5 @@
 1
-397
+401
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -307,6 +307,8 @@ images/ContactsTab/ic_bbm_voice_answer.png
 images/ContactsTab/ic_block_contact.png
 images/ContactsTab/ic_start_chat.png
 images/ContactsTab/ic_sync.png
+images/ContactsTab/ic_view_grid.png
+images/ContactsTab/ic_view_list.png
 images/ContactsTab/ProfileView/BB_Pattern_Vivid.jpg
 images/ContactsTab/ProfileView/ic_bbm.png
 images/ContactsTab/Profile_Star_icon.png
@@ -321,6 +323,8 @@ images/GroupsTab/ic_delete.png
 images/GroupsTab/ic_mark_opened.png
 images/GroupsTab/ic_mark_unopened.png
 images/GroupsTab/ic_sync.png
+images/GroupsTab/ic_view_grid.png
+images/GroupsTab/ic_view_list.png
 images/ic_add_contact.png
 images/ic_bbm.png
 images/ic_bb_status_black.png

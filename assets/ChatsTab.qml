@@ -151,12 +151,10 @@ NavigationPane {
                         id: filterDrop
                         title: qsTr("Show")
                         horizontalAlignment: HorizontalAlignment.Fill
-                        options: [
-                            Option { text: qsTr("All"); value: "all"; selected: true },
-                            Option { text: qsTr("Chats"); value: "chats" },
-                            Option { text: qsTr("Groups"); value: "groups" },
-                            Option { text: qsTr("Unread"); value: "unread" }
-                        ]
+                        Option { text: qsTr("All"); value: "all"; selected: true }
+                        Option { text: qsTr("Chats"); value: "chats" }
+                        Option { text: qsTr("Groups"); value: "groups" }
+                        Option { text: qsTr("Unread"); value: "unread" }
                         onSelectedOptionChanged: {
                             if (selectedOption) chatsNav.setFilter(selectedOption.value);
                         }
@@ -607,6 +605,8 @@ NavigationPane {
     function appendPending(n) { return chatsLogic.appendPending(n); }
     function buildChats(threads, restoreAvatars) { return chatsLogic.buildChats(threads, restoreAvatars); }
     function applyProfile(uid, profile) { return chatsLogic.applyProfile(uid, profile); }
+    function isPrefixedPin(id) { return chatsLogic.isPrefixedPin(id); }
+    function addPinnedRow(id, isGroup, name, avatar) { return chatsLogic.addPinnedRow(id, isGroup, name, avatar); }
     function applyGroupInfo(gid, info) { return chatsLogic.applyGroupInfo(gid, info); }
     function removeThread(tid) { return chatsLogic.removeThread(tid); }
     function personFor(tid, fallbackName, isGroup) { return chatsLogic.personFor(tid, fallbackName, isGroup); }
@@ -629,10 +629,11 @@ NavigationPane {
     // Names / pictures of people who are not in a friend list
     // isGroup: a group row asks for that one group's info (name, picture) instead of a person's profile.
     function queueProfile(uid, isGroup) {
-        if (!uid || uid.length === 0 || chatsNav.profileAsked[uid] === true) return;
+        var akey = (isGroup === true ? "g:" : "u:") + uid;   // a pinned id of unknown kind is asked both ways
+        if (!uid || uid.length === 0 || chatsNav.profileAsked[akey] === true) return;
         var asked = {};
         for (var k in chatsNav.profileAsked) asked[k] = true;
-        asked[uid] = true;
+        asked[akey] = true;
         chatsNav.profileAsked = asked;
         chatsNav.profileQueue = chatsNav.profileQueue.concat([(isGroup === true ? "g:" : "u:") + uid]);
         if (!profileFillTimer.running) profileFillTimer.start();

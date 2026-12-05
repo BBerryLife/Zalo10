@@ -83,6 +83,26 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <source>Enabling dark mode at night reduces eye strain and saves battery on OLED displays.</source>
         <translation>밤에 다크 모드를 사용하면 눈의 피로가 줄고 OLED 화면에서 배터리가 절약됩니다.</translation>
     </message>
+    <message>
+        <source>Grid Layout</source>
+        <translation>격자 레이아웃</translation>
+    </message>
+    <message>
+        <source>4 tiles per row</source>
+        <translation>한 줄에 4개</translation>
+    </message>
+    <message>
+        <source>3 tiles per row</source>
+        <translation>한 줄에 3개</translation>
+    </message>
+    <message>
+        <source>2 wide tiles per row</source>
+        <translation>한 줄에 2개(와이드)</translation>
+    </message>
+    <message>
+        <source>How many tiles the Contacts and Groups tabs show per row in grid view.</source>
+        <translation>격자 보기에서 연락처 및 그룹 탭의 한 줄당 타일 수입니다.</translation>
+    </message>
 </context>
 <context>
     <name>AttachPickerSheet</name>
@@ -845,6 +865,14 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <source>No contacts found</source>
         <translation>연락처를 찾을 수 없습니다</translation>
     </message>
+    <message>
+        <source>Grid View</source>
+        <translation>격자 보기</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>목록 보기</translation>
+    </message>
 </context>
 <context>
     <name>CreateNoteSheet</name>
@@ -1340,6 +1368,14 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
     <message>
         <source>We're building a better Groups tab.</source>
         <translation>더 나은 그룹 탭을 만들고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Grid View</source>
+        <translation>격자 보기</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>목록 보기</translation>
     </message>
 </context>
 <context>

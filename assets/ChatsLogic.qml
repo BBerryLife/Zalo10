@@ -98,6 +98,40 @@ QtObject {
                 needProfile.push({ id: tid, isGroup: out.isGroup });
             outArr.push(out);
         }
+        // Pinned conversations are listed even without a stored message, at the top. The server's pin list has
+        // each id twice: "g123" / "u123" (kind + id) and "123". Only the plain ids are rows; the prefix tells
+        // whether the id is a group or a person. A pinned id is listed once it is known (saved name) or once
+        // the single request for it has answered (applyProfile / applyGroupInfo -> addPinnedRow), so a stale
+        // pin never shows up as "Unknown User".
+        var kindOf = {};
+        for (var kq = 0; kq < pinnedIds.length; kq++) {
+            var kid = pinnedIds[kq];
+            if (chatsNav.isPrefixedPin(kid)) kindOf[kid.substring(1)] = kid.charAt(0).toLowerCase();
+        }
+        var listed = {};
+        for (var oi = 0; oi < outArr.length; oi++) listed[outArr[oi].threadId] = true;
+        for (var pp = 0; pp < pinnedIds.length; pp++) {
+            var pid = pinnedIds[pp];
+            if (!pid || pid.length === 0 || chatsNav.isPrefixedPin(pid) || listed[pid] === true || pid === zService.selfUid) continue;
+            var kind = kindOf[pid] || "";
+            var gi = (kind !== "u") ? zService.cachedGroupInfo(pid) : { name: "" };
+            var knownGroup = ((gi.name || "").length > 0);
+            var pw = knownGroup ? { name: gi.name, avatar: gi.avatar || "", localAvatar: gi.localAvatar || "" }
+                                : (kind === "g" ? { name: "" } : chatsNav.personFor(pid, "", false));
+            if ((pw.name || "").length > 0) {
+                outArr.push({
+                    threadId: pid, uid: pid, isGroup: knownGroup, isPinned: true, hasUnread: (unreadMap[pid] === true),
+                    lastMsgIsMine: false, lastMsgId: "", lastMsgState: 0, lastSenderName: "", lastMessage: "",
+                    lastTime: "", sortTs: 0, name: pw.name, avatar: pw.avatar || "",
+                    localAvatar: (restoreAvatars && avatarByTid[pid]) ? avatarByTid[pid] : (pw.localAvatar || "")
+                });
+                if (!(pw.avatar || pw.localAvatar)) needProfile.push({ id: pid, isGroup: knownGroup });
+            } else {
+                // not known yet: ask (person and / or group by the prefix); the row is added when it answers
+                if (kind !== "g") needProfile.push({ id: pid, isGroup: false });
+                if (kind !== "u") needProfile.push({ id: pid, isGroup: true });
+            }
+        }
         outArr.sort(function(a, b) {
             var pa = a.isPinned ? 1 : 0, pb = b.isPinned ? 1 : 0;
             if (pa !== pb) return pb - pa;
@@ -109,12 +143,43 @@ QtObject {
         chatsNav.appendPending(60);
         if (chatsNav.pendingPos < outArr.length) friendAppendTimer.restart();
         chatsNav.updateEmptyHint(outArr.length === 0);
-        for (var np = 0; np < needProfile.length && np < 40; np++) chatsNav.queueProfile(needProfile[np].id, needProfile[np].isGroup);
+        for (var np = 0; np < needProfile.length && np < 40; np++)
+            chatsNav.queueProfile(needProfile[np].id, needProfile[np].isGroup);
+    }
+
+    function isPrefixedPin(id) {
+        return id.length > 1 && /^[ugUG][0-9]+$/.test(id);
+    }
+
+    // A pinned id that answered a profile / group info request and has no row yet (no stored message): list it.
+    function addPinnedRow(id, isGroup, name, avatar) {
+        if (!name || name.length === 0 || AvatarHub.find("chats", friendModel, id)) return;
+        var pinned = zService.pinnedThreadIds();
+        var ok = false;
+        for (var i = 0; i < pinned.length; i++) if (pinned[i] === id) { ok = true; break; }
+        if (!ok) return;
+        var row = {
+            threadId: id, uid: id, isGroup: isGroup, isPinned: true, hasUnread: false,
+            lastMsgIsMine: false, lastMsgId: "", lastMsgState: 0, lastSenderName: "", lastMessage: "",
+            lastTime: "", sortTs: 0, name: name, avatar: avatar || "", localAvatar: ""
+        };
+        var at = 0;
+        while (at < friendModel.size() && friendModel.value(at).isPinned === true) at++;
+        friendModel.insert(at, row);
+        AvatarHub.invalidate("chats");
+        if (avatar && avatar.length > 0) {
+            AvatarHub.enqueue("chats", id, avatar);
+            if (!avatarPaceTimer.running) avatarPaceTimer.start();
+        }
+        chatsNav.rowsChanged();
     }
 
     function applyProfile(uid, profile) {
         var hit = AvatarHub.find("chats", friendModel, uid);
-        if (!hit) return;
+        if (!hit) {
+            chatsNav.addPinnedRow(uid, false, profile.zaloName || profile.displayName || "", profile.avatar || "");
+            return;
+        }
         var row = hit.row;
         var changed = false;
         var nm = profile.zaloName || profile.displayName || "";
@@ -132,9 +197,13 @@ QtObject {
     // Name / picture of a group, from fetchGroupInfo() of that one group (asked only for rows that lack them).
     function applyGroupInfo(gid, info) {
         var hit = AvatarHub.find("chats", friendModel, gid);
-        if (!hit) return;
+        if (!hit) {
+            chatsNav.addPinnedRow(gid, true, info.name || "", info.avatar || "");
+            return;
+        }
         var row = hit.row;
         var changed = false;
+        if (row.isGroup !== true) { row.isGroup = true; changed = true; }   // a pinned id that turned out to be a group
         var nm = info.name || "";
         if (nm.length > 0 && row.name !== nm) { row.name = nm; changed = true; }
         var av = info.avatar || "";

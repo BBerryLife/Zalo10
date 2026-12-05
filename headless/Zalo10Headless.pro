@@ -58,7 +58,8 @@ HEADERS += \
     $$UI_SRC/core/HubIntegration.hpp \
     $$UI_SRC/core/voice/CallAlertDialog.hpp \
     $$UI_SRC/core/voice/RingtonePlayer.hpp \
-    $$UI_SRC/core/voice/CallEngineHost.hpp
+    $$UI_SRC/core/voice/CallEngineHost.hpp \
+    $$UI_SRC/core/voice/VoiceDeviceProfile.hpp
 
 SOURCES += \
     src/main.cpp \

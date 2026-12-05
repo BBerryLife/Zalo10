@@ -5,18 +5,19 @@ import QtQuick 1.0
 Connections {
     target: zService
 
+    // The fetched group list: kept as the base of the tab (GroupsLogic.localThreads adds the rest).
     onConversationsReady: {
         groupsNav.lastThreads = threads;
-        groupsNav.buildGroups(threads, false);
+        groupsNav.reloadGroups();
     }
 
-    onHistorySynced: {
-        if (groupsNav.lastThreads && groupsNav.lastThreads.length > 0)
-            groupsNav.buildGroups(groupsNav.lastThreads, true);
-    }
-    onPinnedChanged: {
-        if (groupsNav.lastThreads && groupsNav.lastThreads.length > 0)
-            groupsNav.buildGroups(groupsNav.lastThreads, true);
+    onHistorySynced: { groupsReloadTimer.restart(); }
+    onPinnedChanged: { groupsReloadTimer.restart(); }
+
+    // One group asked for alone (a pinned group, or one that had no name): list it and fill in its name / picture.
+    onGroupInfoReady: {
+        if (!info || !info.name) return;
+        groupsNav.rememberGroup(groupId, info.name, info.avatar || "");
     }
 
     onAvatarReady: {
@@ -25,15 +26,14 @@ Connections {
     }
 
     onLoginSuccess: {
+        groupsNav.refreshCooldown = true;
+        groupsRefreshCooldownTimer.restart();
+        // The saved list shows at once (built when the tab was created); the fetch then replaces it.
         if (groupModel.size() === 0) {
-            groupsNav.refreshCooldown = true;
-            groupsRefreshCooldownTimer.restart();
-            // Last complete group list from the DB: shows at once, the fetch then replaces it.
-            var cached = zService.cachedConversations();
-            if (cached.length > 0) groupsNav.buildGroups(cached, false);
-            else groupsLoading.visible = true;
-            zService.fetchConversations();
+            groupsNav.reloadGroups();
+            if (groupModel.size() === 0) groupsLoading.visible = true;
         }
+        zService.fetchConversations();
     }
 
     onNewMessage: {
@@ -43,6 +43,7 @@ Connections {
             var snippet = (message.msgType === 2 || message.msgType === "2")
                 ? "[Photo]" : groupsNav.msgSnippet(message.msgType, message.content);
             if (!isMine) groupsNav.onUnreadMessage();
+            var listed = false;
             for (var i = 0; i < groupModel.size(); i++) {
                 var d = groupModel.value(i);
                 if (d.threadId === tid) {
@@ -56,9 +57,12 @@ Connections {
                     if (message.ts) d.lastTime = groupsNav.formatTime(message.ts);
                     groupModel.removeAt(i);
                     groupModel.insert(d.isPinned ? 0 : groupsNav.firstUnpinnedIndex(), d);
+                    listed = true;
                     break;
                 }
             }
+            // A group that was not listed yet (first message from it): rebuild to add it.
+            if (!listed) groupsReloadTimer.restart();
         }
     }
 

@@ -1,4 +1,5 @@
 #include "CallEngineHost.hpp"
+#include "VoiceDeviceProfile.hpp"
 #include "CallAlertDialog.hpp"
 #include "../ServiceHandoff.hpp"
 #include "../../utils/json/ZaloMessageJson.hpp"
@@ -101,12 +102,12 @@ void CallEngineHost::startEngineProcess()
         "echo limits-before; ulimit -a 2>&1; "
         "for o in d v m s; do h=$(ulimit -H -$o 2>/dev/null); ulimit -S -$o \"$h\" 2>&1; done; "
         "echo limits-after; ulimit -a 2>&1; "
-        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" "
+        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" ZALO10_MODEL=\"$4\" "
         "PYTHONPATH=\"$1:/usr/lib/python32.zip:/usr/lib/python3.2/lib-dynload\" "
         "LD_LIBRARY_PATH=/usr/lib/qt4/lib:/base/usr/lib:/base/lib:/base/lib/dll:/proc/boot; "
         "exec /usr/bin/python3.2 \"$1/phone_engine.py\" --settings \"$2\" --socket \"$3\"";
     QStringList args;
-    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath();
+    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath() << voiceDeviceModel();
     qDebug() << "[CallHost] starting engine, dir=" << dir << "socket=" << socketPath();
     m_process->start("/bin/sh", args);
 }

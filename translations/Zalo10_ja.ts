@@ -83,6 +83,26 @@ NodeJS もブラウザも不要です。</translation>
         <source>Enabling dark mode at night reduces eye strain and saves battery on OLED displays.</source>
         <translation>夜間にダークモードを使うと目の疲れが減り、OLED ディスプレイでは電池も節約できます。</translation>
     </message>
+    <message>
+        <source>Grid Layout</source>
+        <translation>グリッドレイアウト</translation>
+    </message>
+    <message>
+        <source>4 tiles per row</source>
+        <translation>1行に4つ</translation>
+    </message>
+    <message>
+        <source>3 tiles per row</source>
+        <translation>1行に3つ</translation>
+    </message>
+    <message>
+        <source>2 wide tiles per row</source>
+        <translation>1行に2つ（ワイド）</translation>
+    </message>
+    <message>
+        <source>How many tiles the Contacts and Groups tabs show per row in grid view.</source>
+        <translation>グリッド表示で、連絡先タブとグループタブが1行に並べるタイルの数です。</translation>
+    </message>
 </context>
 <context>
     <name>AttachPickerSheet</name>
@@ -845,6 +865,14 @@ NodeJS もブラウザも不要です。</translation>
         <source>No contacts found</source>
         <translation>連絡先が見つかりません</translation>
     </message>
+    <message>
+        <source>Grid View</source>
+        <translation>グリッド表示</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>リスト表示</translation>
+    </message>
 </context>
 <context>
     <name>CreateNoteSheet</name>
@@ -1340,6 +1368,14 @@ NodeJS もブラウザも不要です。</translation>
     <message>
         <source>We're building a better Groups tab.</source>
         <translation>より良いグループタブを作成中です。</translation>
+    </message>
+    <message>
+        <source>Grid View</source>
+        <translation>グリッド表示</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>リスト表示</translation>
     </message>
 </context>
 <context>

@@ -14,8 +14,35 @@ Page {
                 description: qsTr("Enabling dark mode at night reduces eye strain and saves battery on OLED displays.")
                 onUserToggled: { app.setDarkTheme(value); }
             }
+            Container {
+                horizontalAlignment: HorizontalAlignment.Fill
+                topPadding: ui.du(2); leftPadding: ui.du(2); rightPadding: ui.du(2)
+                DropDown {
+                    id: gridDrop
+                    title: qsTr("Grid Layout")
+                    property bool ready: false
+                    Option { text: qsTr("4 tiles per row"); value: 4 }
+                    Option { text: qsTr("3 tiles per row"); value: 3 }
+                    Option { text: qsTr("2 wide tiles per row"); value: 2 }
+                    onSelectedOptionChanged: {
+                        if (ready && selectedOption) app.setGridColumns(selectedOption.value);
+                    }
+                }
+                Label {
+                    text: qsTr("How many tiles the Contacts and Groups tabs show per row in grid view.")
+                    multiline: true
+                    textStyle { base: SystemDefaults.TextStyles.SmallText; color: Color.Gray }
+                }
+            }
         }
     }
 
-    onCreationCompleted: { darkRow.checked = app.getDarkTheme(); }
+    onCreationCompleted: {
+        darkRow.checked = app.getDarkTheme();
+        var cols = app.getGridColumns();
+        for (var i = 0; i < gridDrop.count(); i++) {
+            if (gridDrop.at(i).value === cols) { gridDrop.selectedIndex = i; break; }
+        }
+        gridDrop.ready = true;
+    }
 }

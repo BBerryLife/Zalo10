@@ -7,8 +7,32 @@ This module alone is NOT a working Zalo client.
 import ctypes as C
 import hashlib
 import hmac
+import math
 import os
 import struct
+
+
+# One .bar for every BB10 device: the app and the headless service hand the model to the engine in ZALO10_MODEL
+# (bb::device::HardwareInfo model number + name) and the audio code picks its tuning from the profile below.
+#   passport - BlackBerry Passport (SQW100) and Z30 (STA100): earpiece at full level, no level guard
+#   phone    - every other BB10 phone (Q10/Q5/Z10/Z3/Classic/Leap...): earpiece 6 dB lower + the library's level guard
+# Override in Documents/zalo10/voice_profile.txt: "passport", "phone" or "auto" (default).
+PASSPORT_MARKERS = ('SQW100', 'STA100', 'PASSPORT', 'Z30')
+
+
+def device_profile():
+    try:
+        with open('/accounts/1000/shared/documents/zalo10/voice_profile.txt') as f:
+            forced = f.read().strip().lower()
+        if forced in ('passport', 'phone'):
+            return forced
+    except (IOError, OSError):
+        pass
+    model = os.environ.get('ZALO10_MODEL', '').upper()
+    for marker in PASSPORT_MARKERS:
+        if marker in model:
+            return 'passport'
+    return 'phone'
 
 
 def equal_tag(left, right):
@@ -152,7 +176,9 @@ class SRTP:
             seq, ssrc, offset = parse_rtp(packet)
         except (ValueError, struct.error):
             return None
+        self.why = ''   # why the last packet was refused (relaymedia retries other keys on 'tag')
         if ssrc != self.ssrc or len(packet)-offset <= 10 or packet[1] & 127 not in self.payload_types:
+            self.why = 'header'
             return None
         roc = 0 if self.highest < 0 else self.highest//65536
         if self.highest >= 0:
@@ -166,10 +192,12 @@ class SRTP:
         index = roc*65536+seq
         distance = self.highest-index
         if self.highest >= 0 and (distance >= 128 or (distance >= 0 and self.window & (1 << distance))):
+            self.why = 'replay'
             return None
         body, tag = packet[:-10], packet[-10:]
         expected = hmac.new(self.auth, body+struct.pack("!I",roc),hashlib.sha1).digest()[:10]
         if not equal_tag(tag, expected):
+            self.why = 'tag'
             return None
         payload = self.crypt(packet[offset:-10],index)
         if packet[0] & 32:
@@ -473,11 +501,37 @@ class Audio:
             if self.lib.q10_audio_set_eq(self.handle,lv)==0:
                 self.audio_type='%s+eq%d'%(self.audio_type,lv)
             if not speaker and hasattr(self.lib,'q10_audio_set_gain'):
-                # Earpiece 6 dB lower (the earpiece path crackles on loud speech)
+                # Earpiece level and limiter come from the device profile (see device_profile()): the Passport / Z30
+                # earpiece is cleanest at full level with nothing in front of it, the other phones crackle on loud
+                # speech and want 6 dB less plus the library's level guard.
+                prof=device_profile()
+                g=16384 if prof=='passport' else 8192
+                try:   # Override in Documents/zalo10/ear_gain.txt: dB change, e.g. -6 or 0
+                    with open('/accounts/1000/shared/documents/zalo10/ear_gain.txt') as f:
+                        g=int(16384*10**(float(f.read().strip())/20.0))
+                except Exception:
+                    pass
+                g=max(0,min(32768,g))
                 self.lib.q10_audio_set_gain.argtypes=[C.c_void_p,C.c_int]
                 self.lib.q10_audio_set_gain.restype=C.c_int
-                if self.lib.q10_audio_set_gain(self.handle,8192)==0:
-                    self.audio_type+='-6dB'
+                if self.lib.q10_audio_set_gain(self.handle,g)==0 and g!=16384:
+                    self.audio_type+='%+ddB'%int(round(20*math.log10(max(g,1)/16384.0)))
+                if prof!='passport' and hasattr(self.lib,'q10_audio_set_limit'):
+                    # Level guard in the library: peaks under 5000, loudness above 2000 rises 2:1.
+                    # Override in Documents/zalo10/limit_level.txt: "off" or "peak:rms" (e.g. 5000:2000).
+                    pk,rm=5000,2000
+                    try:
+                        with open('/accounts/1000/shared/documents/zalo10/limit_level.txt') as f:
+                            v=f.read().strip()
+                        if v=='off':pk,rm=0,0
+                        elif v:
+                            x,_,y=v.partition(':');pk,rm=int(x),int(y or 0)
+                    except Exception:
+                        pass
+                    self.lib.q10_audio_set_limit.argtypes=[C.c_void_p,C.c_int,C.c_int]
+                    self.lib.q10_audio_set_limit.restype=C.c_int
+                    if pk and self.lib.q10_audio_set_limit(self.handle,pk,rm)==0:
+                        self.audio_type+='+lim%d'%pk
 
     def fd(self):
         return self.lib.q10_audio_fd(self.handle)

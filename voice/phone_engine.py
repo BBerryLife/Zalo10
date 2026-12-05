@@ -32,6 +32,10 @@ def record_health(socket_path,stage):
 class PhoneEngine:
     def __init__(self,args):
         self.args=args;self.root=os.path.dirname(os.path.abspath(__file__))
+        try:   # Which audio tuning this device gets (one .bar for all devices; see q10media.device_profile)
+            from q10media import device_profile
+            sys.stderr.write('voice profile=%s model=%s\n' % (device_profile(),os.environ.get('ZALO10_MODEL','')[:40]));sys.stderr.flush()
+        except Exception:pass
         self.media=None;self.api=None;self.sequence=0;self.pending={};self.ready=False;self.muted=False
         self.api_buffer=b'';self.input_buffer=b'';self.running=True;self.test_started=None
         self.server=None;self.client=None;self.last_state={'event':'state','state':'idle'}

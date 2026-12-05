@@ -30,6 +30,18 @@ def extend_data(server,video=False):
         "video":{"codec":[{"name":"h264","payload":97}]}}
 
 
+def srtp_key_from(*objs):
+    # Newer Zalo apps may send a separate voice key (srtpKey) instead of using the first 30 bytes of the session id.
+    # RelayMedia tries it first and falls back to the session id if the other side does not authenticate with it.
+    for o in objs:
+        o=obj(o)
+        for holder in (o,obj(o.get('params')),obj(o.get('zrtc_config')),obj(obj(o.get('params')).get('zrtc_config'))):
+            k=holder.get('srtpKey') if isinstance(holder,dict) else None
+            if isinstance(k,str) and len(k.encode('utf-8'))>=30:
+                return k
+    return None
+
+
 class CallCore:
     def __init__(self, send, event, prepare, start, stop, clock=time.time):
         self.send,self.event,self.prepare,self.start,self.stop=send,event,prepare,start,stop
@@ -72,6 +84,8 @@ class CallCore:
                 self.finish("call_setup_refused",False)
                 return
             c["session"]=data["sessId"]
+            k=srtp_key_from(data)
+            if k:c["srtp_key"]=k
             c["local_uid"],c["peer_uid"]=int(data.get("fromId",0)),int(data.get("toId",0))
             if not 0 < c["local_uid"] <= 0xffffffff or not 0 < c["peer_uid"] <= 0xffffffff:
                 self.finish("invalid_media_identifiers",True)
@@ -157,7 +171,8 @@ class CallCore:
                 servers.extend(s for s in alternatives if isinstance(s,dict) and s.get("rtp") and s.get("rtcp"))
             self.call={"id":number,"peer":str(d.get("uidN","")),"role":"callee","state":"incoming",
                 "session":session,"local_uid":local_uid,"peer_uid":peer_uid,"deadline":self.clock()+45,
-                "servers":servers,"name":p.get("Dname",""),'video':extra.get('callType',0)==1}
+                "servers":servers,"name":p.get("Dname",""),'video':extra.get('callType',0)==1,
+                "srtp_key":srtp_key_from(d,p)}
             self.send(407,{"callId":number,"callerId":self.call["peer"]})
             self.status("incoming")
             return
@@ -168,6 +183,10 @@ class CallCore:
         if action=="ring_ring" and c["role"]=="caller" and c["state"] in ("calling","negotiating"):
             self.status("ringing");c["deadline"]=self.clock()+45
         elif action=="answer":
+            try:
+                k=srtp_key_from(d)
+                if k and not c.get('srtp_key'):c['srtp_key']=k
+            except Exception:pass
             if c["role"]=="callee":
                 if c['state']=='incoming':
                     self.finish("answered_on_another_device",False)
@@ -181,7 +200,7 @@ class CallCore:
             elif c.get("server"):
                 self.connect()
         elif action in ("cancel","end_call","reject","busy"):
-            self.finish("peer_"+action,False)
+            self.finish("peer_"+action,c["state"]=="connected")
 
     def answer(self):
         c=self.call
@@ -238,11 +257,16 @@ class CallCore:
             self.ended.pop(min(self.ended,key=self.ended.get))
         if signal:
             if c["state"]=="incoming":
+                sv=(c.get("servers") or [{}])[0] or {}   # Zalo refuses (114) a decline without addresses
                 self.send(402,{"callId":c["id"],"callerId":c["peer"],"status":3,"codec":"[]\n","extendData":"{}\n",
-                    "rtcpAddress":"","rtpAddress":"","session":c["session"]})
+                    "rtcpAddress":str(sv.get("rtcpaddr") or ""),"rtpAddress":str(sv.get("rtpaddr") or ""),"session":c["session"]})
             else:
                 command=409 if c["state"]=="connected" else 405
-                self.send(command,{"callId":c["id"],"toId":c["peer"],"callType":int(bool(c.get('video')))})
+                data={"callId":c["id"],"toId":c["peer"],"callType":int(bool(c.get('video')))}
+                if command==409:   # endcall of a connected call: who it was with and how long it lasted
+                    data["partnerId"]=c["peer"]
+                    data["duration"]=max(1,int(round(self.clock()-c.get("started",self.clock()))))
+                self.send(command,data)
         self.stop()
         self.call=None
         self.status("idle",reason)

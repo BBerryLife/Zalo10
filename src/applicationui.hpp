@@ -41,6 +41,12 @@ public slots:
     void minimizeApp();
     Q_INVOKABLE void setDarkTheme(bool dark);
     Q_INVOKABLE bool getDarkTheme();
+    // Contacts / Groups tabs: tiles per row of the grid view (4 = default, 3, or 2 wide rectangular tiles).
+    Q_INVOKABLE void setGridColumns(int columns);
+    Q_INVOKABLE int  getGridColumns();
+    // Grid or list view of a tab ("contacts", "groups"); "grid" unless the person switched it.
+    Q_INVOKABLE void setViewMode(const QString &tab, const QString &mode);
+    Q_INVOKABLE QString getViewMode(const QString &tab);
     Q_INVOKABLE void setShowRecalledMessages(bool show);
     Q_INVOKABLE bool getShowRecalledMessages();
     // Emoji panel: also show the Android 4.3 emoji (off = BBM emoticons only).
@@ -88,6 +94,7 @@ signals:
     void showRecalledMessagesChanged(bool show);
     void moreEmojiChanged(bool more);
     void darkThemeChanged(bool dark);
+    void gridColumnsChanged(int columns);
     void updateCheckResult(bool isLatest, const QString &latestVersion, const QString &downloadUrl, const QString &error);
     void changelogReady(const QString &html, const QString &error);
     void shareTargetsReady(const QVariantList &targets);

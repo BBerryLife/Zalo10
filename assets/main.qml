@@ -133,8 +133,9 @@ TabbedPane {
     Tab {
         id: groupsTab
         title: qsTr("Groups")
-        description: qsTr("Coming soon")
+        description: groupsTabContent.groupCount + (groupsTabContent.groupCount === 1 ? qsTr(" Group") : qsTr(" Groups"))
         imageSource: "asset:///images/ic_groups_white.png"
+        newContentAvailable: groupsTabContent.unreadCount > 0
         GroupsTab {
             id: groupsTabContent
             onMyProfileRequested: root.openMyProfile(groupsTabContent)

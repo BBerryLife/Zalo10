@@ -18,6 +18,35 @@ bool ApplicationUI::getDarkTheme()
     return settings.value("darkTheme", false).toBool();
 }
 
+void ApplicationUI::setGridColumns(int columns)
+{
+    if (columns != 2 && columns != 3) columns = 4;
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("gridColumns", columns);
+    settings.sync();
+    emit gridColumnsChanged(columns);
+}
+
+int ApplicationUI::getGridColumns()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    const int c = settings.value("gridColumns", 4).toInt();
+    return (c == 2 || c == 3) ? c : 4;
+}
+
+void ApplicationUI::setViewMode(const QString &tab, const QString &mode)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("viewMode_" + tab, mode == "list" ? "list" : "grid");
+    settings.sync();
+}
+
+QString ApplicationUI::getViewMode(const QString &tab)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("viewMode_" + tab, "grid").toString() == "list" ? "list" : "grid";
+}
+
 void ApplicationUI::setShowRecalledMessages(bool show)
 {
     QSettings settings("BerryLife", "Zalo10");

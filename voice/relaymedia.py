@@ -155,6 +155,7 @@ DUCK_GAIN=0.25           # microphone gain while the other side is heard (about 
 DUCK_DOUBLETALK=2.0      # local voice this many times louder than the (decaying) playback level: let it through
 DUCK_TALK_MIN=900        # ... and at least this loud
 DEVICE_TARGET_Z3=640*3    # Speaker buffer kept at about 60 ms
+JOIN_Z46=80               # 5 ms cross-fade (16 kHz) where the speaker stream jumps
 PEAK_Z3=True
 PLAYOUT_DELAY_Z2=0.16     # was 0.10
 CATCHUP_AFTER_Z2=0.35     # was 0.12
@@ -197,11 +198,9 @@ class RelayMedia:
                 continue
         if not self.candidates:
             self.failed('no_supported_ipv4_relay');return
-        master=call['session'].encode('utf-8')[:30]
         self.nonces={} if call.get('video') else None
-        self.tx,self.rx=SRTP(master,call['local_uid'],nonce_guard=self.nonces),SRTP(master,call['peer_uid'])
-        self.vtx=SRTP(master,call['local_uid'],payload_types=(97,98),nonce_guard=self.nonces,stream='video')
-        self.vrx=SRTP(master,call['peer_uid'],payload_types=(97,98))
+        self.key_locked_z84=None
+        self.use_key_z84(self.key_list_z84()[0])
         self.video_assembler=VideoAssembler(self.video_frame,self.request_keyframe,self.clock)
         self.video_queue=[];self.video_sequence=0;self.video_roc=0;self.next_video=0;self.last_pli=0;self.video_key_sent=False
         self.feedback=Feedback(call['local_uid'],call['peer_uid'])
@@ -257,6 +256,10 @@ class RelayMedia:
                 continue
             if kind==4:
                 rtp=parsed['payload'];plain=self.rx.unprotect(rtp)
+                if plain is None and getattr(self.rx,'why','')=='tag':
+                    plain=self.try_keys_z84(rtp)
+                elif plain is not None and not self.key_locked_z84:
+                    self.key_locked_z84=self.key_name_z84
                 if plain is None:
                     self.stats['dropped_auth_packets']+=1;continue
                 now=self.clock();self.last_rx=now;self.rx_frames+=1;self.rx_interval+=1
@@ -356,11 +359,13 @@ class RelayMedia:
             self.expected=max(self.expected,self.rx.highest-5)
             self.jitter=dict((index,value) for index,value in self.jitter.items() if index>=self.expected)
             self.play_at=now-0.04
+            self.join_z46=True
         # Too much waiting speech (more than 12 frames = 240 ms behind) -> jump to 6 frames behind once
         if self.expected is not None and self.rx.highest-self.expected>12:
             self.stats['catchups']=self.stats.get('catchups',0)+1
             self.expected=self.rx.highest-6
             self.jitter=dict((index,value) for index,value in self.jitter.items() if index>=self.expected)
+            self.join_z46=True
         for _ in range(6):   # Was 3
             if self.play_at is None or now<self.play_at:
                 break
@@ -370,19 +375,21 @@ class RelayMedia:
                 # waiting for the same number; short gaps get Opus concealment, longer ones plain silence
                 self.stats['waits']=self.stats.get('waits',0)+1
                 self.wait_run_z3=getattr(self,'wait_run_z3',0)+1
-                self.playback_buffer+=self.codec.decode(None) if self.wait_run_z3<=3 else b'\x00'*640
+                if self.wait_run_z3==4:self.join_z46=True   # fade into the silence instead of a hard cut
+                self.playback_buffer+=self.pj_z46(self.codec.decode(None) if self.wait_run_z3<=3 else b'\x00'*640)
                 self.play_at+=0.02
                 continue
+            if getattr(self,'wait_run_z3',0)>3:self.join_z46=True   # fade back in after inserted silence
             self.wait_run_z3=0
             if packet is None:
                 self.stats['concealed_frames']+=1
             try:
                 if packet is None and self.expected+1 in self.jitter:
-                    self.playback_buffer+=self.codec.decode(self.jitter[self.expected+1],recover_previous=True)
+                    self.playback_buffer+=self.pj_z46(self.codec.decode(self.jitter[self.expected+1],recover_previous=True))
                 else:
-                    self.playback_buffer+=self.codec.decode(packet)
+                    self.playback_buffer+=self.pj_z46(self.codec.decode(packet))
             except (RuntimeError,ValueError):
-                self.playback_buffer+=self.codec.decode(None)
+                self.playback_buffer+=self.pj_z46(self.codec.decode(None))
             self.expected+=1;self.play_at+=0.02
             if PEAK_Z3 and self.expected%5==0:self.peak_z3('peak_play',self.playback_buffer[-640:])
             # E2: at 48 kHz (loudspeaker) the device itself holds 160 ms, so a 240 ms limit left 80 ms for network
@@ -394,6 +401,7 @@ class RelayMedia:
                 self.stats['trimmed_frames']=self.stats.get('trimmed_frames',0)+(len(self.playback_buffer)//640-lo)
                 self.stats['trim_events']=self.stats.get('trim_events',0)+1
                 self.playback_buffer=self.playback_buffer[-640*lo:]
+                self.playback_buffer=self.pj_z46(self.playback_buffer,getattr(self,'last_w_z46',0),True)
         if self.playback_buffer:
             # Keep the speaker buffer shallow (about 60 ms) so the echo canceller stays in step;
             # the larger device buffer only absorbs pauses
@@ -407,10 +415,28 @@ class RelayMedia:
             if written>0:
                 self.rec_z9(b'W',self.playback_buffer[:written],now)
                 self.dsp.playback(self.playback_buffer[:written])
+                if written>=2:self.last_w_z46=struct.unpack('<h',self.playback_buffer[written-2:written])[0]
                 self.far_note_z(self.playback_buffer[:written],now)
                 self.playback_buffer=self.playback_buffer[written:]
             elif written not in (0,-11):
                 self.failed('speaker_io_error_%d' % written)
+
+    def pj_z46(self,pcm,prev=None,force=False):
+        # The speaker stream jumps at a catch-up, a trim and the start/end of inserted silence, which is heard as a
+        # click. Ramp the first 5 ms of the new audio from the last sample instead.
+        if not (force or getattr(self,'join_z46',False)) or len(pcm)<2*JOIN_Z46:return pcm
+        self.join_z46=False
+        try:
+            if prev is None:
+                prev=struct.unpack('<h',self.playback_buffer[-2:])[0] if len(self.playback_buffer)>=2 else getattr(self,'last_w_z46',0)
+            a=array.array('h');a.frombytes(pcm[:2*JOIN_Z46])
+            for i in range(JOIN_Z46):
+                w=(i+1)/float(JOIN_Z46+1)
+                a[i]=int(prev*(1.0-w)+a[i]*w)
+            self.stats['joins_z46']=self.stats.get('joins_z46',0)+1
+            return a.tobytes()+pcm[2*JOIN_Z46:]
+        except Exception:
+            return pcm
 
     def duck_cfg_z(self):
         # E1: read the optional override once per call
@@ -632,6 +658,34 @@ class RelayMedia:
             self.video_sequence=(self.video_sequence+1)&65535
             if not self.video_sequence:self.video_roc+=1
             self.twseq=(self.twseq+1)&65535;self.next_video=now+.012
+
+    def key_list_z84(self):
+        # Candidate voice keys, newest kind first: the separate srtpKey (when Zalo sent one), then the session id
+        out=[]
+        k=self.call.get('srtp_key')
+        if isinstance(k,str) and len(k.encode('utf-8'))>=30:out.append(('srtpKey',k.encode('utf-8')[:30]))
+        out.append(('session',self.call['session'].encode('utf-8')[:30]))
+        return out
+
+    def use_key_z84(self,named):
+        name,master=named
+        call=self.call
+        self.key_name_z84=name
+        self.tx,self.rx=SRTP(master,call['local_uid'],nonce_guard=self.nonces),SRTP(master,call['peer_uid'])
+        self.vtx=SRTP(master,call['local_uid'],payload_types=(97,98),nonce_guard=self.nonces,stream='video')
+        self.vrx=SRTP(master,call['peer_uid'],payload_types=(97,98))
+
+    def try_keys_z84(self,rtp):
+        # The packet failed with the current key: does another candidate open it? Then use that key both ways.
+        if self.key_locked_z84:return None
+        for named in self.key_list_z84():
+            if named[0]==self.key_name_z84:continue
+            probe=SRTP(named[1],self.call['peer_uid'])
+            plain=probe.unprotect(rtp)
+            if plain is not None:
+                self.use_key_z84(named);self.rx=probe;self.key_locked_z84=named[0]
+                return plain
+        return None
 
     def set_speaker_z19(self,on):
         # Switch the call between earpiece and loudspeaker; returns the state really in use

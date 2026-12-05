@@ -1,4 +1,5 @@
 #include "VoiceCallBridge.hpp"
+#include "VoiceDeviceProfile.hpp"
 #include "VideoCallMedia.hpp"
 #include "CallAlertDialog.hpp"
 #include "../HubIntegration.hpp"
@@ -150,12 +151,12 @@ void VoiceCallBridge::startEngineProcess()
     }
     // Same environment as the reference build: Python 3.2 from the OS image, engine dir on the path.
     const char *script =
-        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" "
+        "export PYTHONHOME=/usr Q10_CA_FILE=\"$1/q10-ca.pem\" ZALO10_MODEL=\"$4\" "
         "PYTHONPATH=\"$1:/usr/lib/python32.zip:/usr/lib/python3.2/lib-dynload\" "
         "LD_LIBRARY_PATH=/usr/lib/qt4/lib:/base/usr/lib:/base/lib:/base/lib/dll:/proc/boot; "
         "exec /usr/bin/python3.2 \"$1/phone_engine.py\" --settings \"$2\" --socket \"$3\"";
     QStringList args;
-    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath();
+    args << "-c" << QString::fromLatin1(script) << "sh" << dir << settings << socketPath() << voiceDeviceModel();
     qDebug() << "[Voice] starting engine, dir=" << dir << "socket=" << socketPath();
     m_process->start("/bin/sh", args);
 }

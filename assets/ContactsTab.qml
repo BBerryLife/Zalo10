@@ -20,6 +20,11 @@ NavigationPane {
     property bool isDark: app.getDarkTheme()
     // Number of contacts, shown as the Contacts tab subtitle ("N Contacts") by main.qml.
     property int contactCount: 0
+    // Grid (default) or list view, and how many tiles per row the grid has (Settings > Appearance).
+    property bool listMode: app.getViewMode("contacts") === "list"
+    property int  gridColumns: app.getGridColumns()
+    property int  nameMax: gridColumns === 4 ? 9 : (gridColumns === 3 ? 13 : 22)
+    property variant nameFontSize: gridColumns === 2 ? FontSize.Small : (gridColumns === 3 ? FontSize.XSmall : FontSize.XXSmall)
 
     // Friends go into the model in slices so a few thousand rows never stall the UI.
     property variant pendingRows: []
@@ -65,6 +70,22 @@ NavigationPane {
         page.selfName   = contactsNav.selfName;
         page.startChat();
         addContactChatConn.target = page;
+        contactsNav.push(page);
+    }
+
+    // A contact picked in the list view (the grid tiles do the same from their own touch handler).
+    function openProfileFor(item) {
+        if (!item) return;
+        var page = contactsProfileDef.createObject();
+        if (!page) return;
+        page.contactId      = item.threadId || item.uid || "";
+        page.contactName    = item.name || item.displayName || "?";
+        page.avatarPath     = item.localAvatar || "";
+        page.bgAvatarPath   = item.localBgAvatar || "";
+        page.avatarUrl      = item.avatar || "";
+        page.bgAvatarUrl    = item.bgavatar || "";
+        page.selfName       = contactsPage.selfName;
+        page.navigationPane = contactsNav;
         contactsNav.push(page);
     }
 
@@ -162,6 +183,18 @@ NavigationPane {
         ]
 
         actions: [
+            // One action that turns into the other: shows the view it will switch to.
+            ActionItem {
+                id: contactsViewAction
+                title: contactsNav.listMode ? qsTr("Grid View") : qsTr("List View")
+                imageSource: contactsNav.listMode ? "asset:///images/ContactsTab/ic_view_grid.png"
+                                                  : "asset:///images/ContactsTab/ic_view_list.png"
+                ActionBar.placement: ActionBarPlacement.OnBar
+                onTriggered: {
+                    contactsNav.listMode = !contactsNav.listMode;
+                    app.setViewMode("contacts", contactsNav.listMode ? "list" : "grid");
+                }
+            },
             ActionItem {
                 id: contactsRefreshAction
                 title: contactsNav.refreshCooldown ? qsTr("Please wait...") : qsTr("Refresh")
@@ -232,8 +265,10 @@ NavigationPane {
 
                 // Still exactly 4 tiles per row: the layout divides (width - 3 gaps) by 4. The gap is
                 // thicker (was 0.1 du) to match the BBM contacts grid.
+                visible: !contactsNav.listMode
                 layout: GridListLayout {
-                    columnCount: 4
+                    columnCount: contactsNav.gridColumns
+                    cellAspectRatio: contactsNav.gridColumns === 2 ? 1.6 : 1.0
                     headerMode: ListHeaderMode.None
                     horizontalCellSpacing: ui.du(2.0)
                     verticalCellSpacing:   ui.du(2.0)
@@ -242,6 +277,8 @@ NavigationPane {
                 property variant profileDef: contactsProfileDef
                 property variant navPane:    contactsNav
                 property string  selfNameProp: contactsPage.selfName
+                property int     nameMax: contactsNav.nameMax
+                property variant nameFontSize: contactsNav.nameFontSize
 
                 dataModel: contactsNav.searchVisible ? searchModel : contactModel
 
@@ -272,9 +309,10 @@ NavigationPane {
                                 Label {
                                     text: {
                                         var n = ListItemData.name || ListItemData.displayName || "?"
-                                        return n.length > 9 ? n.substring(0, 8) + "…" : n
+                                        var mx = gridCell.ListItem.view.nameMax
+                                        return n.length > mx ? n.substring(0, mx - 1) + "…" : n
                                     }
-                                    textStyle { fontSize: FontSize.XXSmall; color: Color.White }
+                                    textStyle { fontSize: gridCell.ListItem.view.nameFontSize; color: Color.White }
                                     horizontalAlignment: HorizontalAlignment.Center
                                     verticalAlignment:   VerticalAlignment.Center
                                     multiline: false
@@ -301,6 +339,51 @@ NavigationPane {
                         }
                     }
                 ]
+            }
+
+            // List view of the same contacts (the grid is the default).
+            ListView {
+                id: contactsList
+                visible: contactsNav.listMode
+                horizontalAlignment: HorizontalAlignment.Fill
+                verticalAlignment:   VerticalAlignment.Fill
+                dataModel: contactsNav.searchVisible ? searchModel : contactModel
+
+                listItemComponents: [
+                    ListItemComponent {
+                        type: ""
+                        CustomListItem {
+                            dividerVisible: true
+                            Container {
+                                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                                horizontalAlignment: HorizontalAlignment.Fill
+                                verticalAlignment: VerticalAlignment.Center
+                                topPadding: ui.du(1.0); bottomPadding: ui.du(1.0)
+                                leftPadding: ui.du(1.0); rightPadding: ui.du(2.0)
+                                ImageView {
+                                    imageSource: (ListItemData.localAvatar && ListItemData.localAvatar.length > 0)
+                                        ? ListItemData.localAvatar
+                                        : "asset:///images/ContactsTab/avatar_default.png"
+                                    preferredWidth: ui.du(10.0)
+                                    preferredHeight: ui.du(10.0)
+                                    minWidth: ui.du(10.0)
+                                    minHeight: ui.du(10.0)
+                                    verticalAlignment: VerticalAlignment.Center
+                                    scalingMethod: ScalingMethod.AspectFill
+                                }
+                                Label {
+                                    text: ListItemData.name || ListItemData.displayName || "?"
+                                    leftMargin: ui.du(2.0)
+                                    verticalAlignment: VerticalAlignment.Center
+                                    layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                    textStyle.base: SystemDefaults.TextStyles.TitleText
+                                }
+                            }
+                        }
+                    }
+                ]
+
+                onTriggered: { contactsNav.openProfileFor(dataModel.data(indexPath)); }
             }
 
             ActivityIndicator {
@@ -382,6 +465,7 @@ NavigationPane {
             Connections {
                 target: app
                 onDarkThemeChanged: { contactsNav.isDark = dark; }
+                onGridColumnsChanged: { contactsNav.gridColumns = columns; }
             },
             Connections {
                 target: zService

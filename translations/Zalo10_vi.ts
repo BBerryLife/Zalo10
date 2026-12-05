@@ -83,6 +83,26 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>Enabling dark mode at night reduces eye strain and saves battery on OLED displays.</source>
         <translation>Bật chế độ tối vào ban đêm giúp đỡ mỏi mắt và tiết kiệm pin trên màn hình OLED.</translation>
     </message>
+    <message>
+        <source>Grid Layout</source>
+        <translation>Bố cục lưới</translation>
+    </message>
+    <message>
+        <source>4 tiles per row</source>
+        <translation>4 ô mỗi dòng</translation>
+    </message>
+    <message>
+        <source>3 tiles per row</source>
+        <translation>3 ô mỗi dòng</translation>
+    </message>
+    <message>
+        <source>2 wide tiles per row</source>
+        <translation>2 ô chữ nhật mỗi dòng</translation>
+    </message>
+    <message>
+        <source>How many tiles the Contacts and Groups tabs show per row in grid view.</source>
+        <translation>Số ô mỗi dòng của tab Danh bạ và Nhóm khi xem dạng lưới.</translation>
+    </message>
 </context>
 <context>
     <name>AttachPickerSheet</name>
@@ -842,6 +862,14 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>No contacts found</source>
         <translation>Không tìm thấy liên hệ</translation>
     </message>
+    <message>
+        <source>Grid View</source>
+        <translation>Dạng lưới</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>Dạng danh sách</translation>
+    </message>
 </context>
 <context>
     <name>CreateNoteSheet</name>
@@ -1337,6 +1365,14 @@ Không cần NodeJS, không cần trình duyệt.</translation>
     <message>
         <source>We're building a better Groups tab.</source>
         <translation>Chúng tôi đang xây dựng một tab Nhóm tốt hơn.</translation>
+    </message>
+    <message>
+        <source>Grid View</source>
+        <translation>Dạng lưới</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>Dạng danh sách</translation>
     </message>
 </context>
 <context>

@@ -51,7 +51,7 @@ QtObject {
             // Copy: writes into a list handed over by a C++ signal can silently no-op on this runtime.
             var g = {};
             for (var gk in threads[i]) g[gk] = threads[i][gk];
-            g.localAvatar    = (restoreAvatars && avatarByTid[g.threadId || ""]) ? avatarByTid[g.threadId] : "";
+            g.localAvatar    = (restoreAvatars && avatarByTid[g.threadId || ""]) ? avatarByTid[g.threadId] : (threads[i].localAvatar || "");
             g.isPinned       = (pinMap[g.threadId || ""] === true);
             g.lastMsgIsMine  = false;
             g.lastMsgId      = "";
@@ -100,6 +100,80 @@ QtObject {
         if (groupsNav.pendingPos < arr.length) groupAppendTimer.restart();
         groupsNav.allGroups = arr;
         groupsNav.groupCount = arr.length;
+    }
+
+    // The groups to list: the group list (fetched by this tab, or the saved one), plus the groups that have
+    // messages, the groups resolved one by one (extraGroups) and the pinned ones. A pinned group or one without
+    // a name that the list lacks is asked for alone (askGroupInfo).
+    function localThreads() {
+        var out = [];
+        var seen = {};
+        // The group list: the last one fetched (Groups tab), else the saved one.
+        var cached = (groupsNav.lastThreads && groupsNav.lastThreads.length > 0) ? groupsNav.lastThreads : zService.cachedConversations();
+        for (var c = 0; c < cached.length; c++) {
+            if (cached[c].isGroup === false) continue;
+            var cid = cached[c].threadId || "";
+            if (cid.length === 0 || seen[cid] === true) continue;
+            seen[cid] = true;
+            out.push({ threadId: cid, name: cached[c].name || "", avatar: cached[c].avatar || "", isGroup: true });
+        }
+        var known = zService.cachedChatThreads();
+        for (var k = 0; k < known.length; k++) {
+            if (known[k].isGroup !== true) continue;
+            var kid = known[k].threadId || "";
+            if (kid.length === 0 || seen[kid] === true) continue;
+            seen[kid] = true;
+            var kname = known[k].name || "";
+            if (kname.length === 0) groupsNav.askGroupInfo(kid);
+            out.push({ threadId: kid, name: kname, avatar: known[k].avatar || "",
+                       localAvatar: known[k].localAvatar || "", isGroup: true });
+        }
+        var extra = groupsNav.extraGroups;
+        for (var ek in extra) {
+            if (seen[ek] === true) continue;
+            seen[ek] = true;
+            out.push({ threadId: ek, name: extra[ek].name || "", avatar: extra[ek].avatar || "", isGroup: true });
+        }
+        var pinned = zService.pinnedThreadIds();
+        for (var p = 0; p < pinned.length; p++) {
+            var pid = pinned[p];
+            // "g123" / "u123" are the server's own form of the plain id "123", which is also in the list.
+            if (/^[uU][0-9]+$/.test(pid) || /^[gG][0-9]+$/.test(pid) || seen[pid] === true) continue;
+            var gi = zService.cachedGroupInfo(pid);
+            if ((gi.name || "").length > 0) {
+                seen[pid] = true;
+                out.push({ threadId: pid, name: gi.name, avatar: gi.avatar || "", localAvatar: gi.localAvatar || "", isGroup: true });
+            } else {
+                groupsNav.askGroupInfo(pid);   // listed once it turns out to be a group
+            }
+        }
+        return out;
+    }
+
+    function reloadGroups() {
+        groupsNav.buildGroups(groupsNav.localThreads(), groupModel.size() > 0);
+    }
+
+
+    // One fetchGroupInfo() per group id and session, paced by groupInfoTimer.
+    function askGroupInfo(gid) {
+        if (!gid || gid.length === 0 || groupsNav.infoAsked[gid] === true) return;
+        var asked = {};
+        for (var k in groupsNav.infoAsked) asked[k] = true;
+        asked[gid] = true;
+        groupsNav.infoAsked = asked;
+        groupsNav.infoQueue = groupsNav.infoQueue.concat([gid]);
+        if (!groupInfoTimer.running) groupInfoTimer.start();
+    }
+
+    // A group that is not in the saved list (just created, or resolved by fetchGroupInfo): keep it listed.
+    function rememberGroup(gid, name, avatar) {
+        if (!gid || gid.length === 0) return;
+        var extra = {};
+        for (var k in groupsNav.extraGroups) extra[k] = groupsNav.extraGroups[k];
+        extra[gid] = { threadId: gid, name: name || "", avatar: avatar || "" };
+        groupsNav.extraGroups = extra;
+        groupsReloadTimer.restart();
     }
 
     // Avatar updates are an O(1) row lookup via AvatarHub instead of a model scan.

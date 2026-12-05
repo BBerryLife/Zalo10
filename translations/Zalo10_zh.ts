@@ -83,6 +83,26 @@ No NodeJS, no browser required.</source>
         <source>Enabling dark mode at night reduces eye strain and saves battery on OLED displays.</source>
         <translation>夜间启用深色模式可减轻眼睛疲劳，并在 OLED 屏幕上节省电量。</translation>
     </message>
+    <message>
+        <source>Grid Layout</source>
+        <translation>网格布局</translation>
+    </message>
+    <message>
+        <source>4 tiles per row</source>
+        <translation>每行 4 个</translation>
+    </message>
+    <message>
+        <source>3 tiles per row</source>
+        <translation>每行 3 个</translation>
+    </message>
+    <message>
+        <source>2 wide tiles per row</source>
+        <translation>每行 2 个（宽幅）</translation>
+    </message>
+    <message>
+        <source>How many tiles the Contacts and Groups tabs show per row in grid view.</source>
+        <translation>联系人和群组标签页在网格视图中每行显示的格数。</translation>
+    </message>
 </context>
 <context>
     <name>AttachPickerSheet</name>
@@ -842,6 +862,14 @@ No NodeJS, no browser required.</source>
         <source>No contacts found</source>
         <translation>未找到联系人</translation>
     </message>
+    <message>
+        <source>Grid View</source>
+        <translation>网格视图</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>列表视图</translation>
+    </message>
 </context>
 <context>
     <name>CreateNoteSheet</name>
@@ -1337,6 +1365,14 @@ No NodeJS, no browser required.</source>
     <message>
         <source>We're building a better Groups tab.</source>
         <translation>我们正在打造更好的群组标签页。</translation>
+    </message>
+    <message>
+        <source>Grid View</source>
+        <translation>网格视图</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation>列表视图</translation>
     </message>
 </context>
 <context>
