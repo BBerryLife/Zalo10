@@ -672,6 +672,10 @@ NodeJS もブラウザも不要です。</translation>
         <source>Unknown User</source>
         <translation>不明なユーザー</translation>
     </message>
+    <message>
+        <source>Unknown Group</source>
+        <translation>不明なグループ</translation>
+    </message>
 </context>
 <context>
     <name>ChatsTab</name>
@@ -751,6 +755,46 @@ NodeJS もブラウザも不要です。</translation>
     <message>
         <source>Could not update status</source>
         <translation>ステータスを更新できませんでした</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <translation>チャット</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>グループ</translation>
+    </message>
+    <message>
+        <source>Unread</source>
+        <translation>未読</translation>
+    </message>
+    <message>
+        <source>No unread conversations</source>
+        <translation>未読の会話はありません</translation>
+    </message>
+    <message>
+        <source>No group conversations yet</source>
+        <translation>グループの会話はまだありません</translation>
+    </message>
+    <message>
+        <source>No chats yet</source>
+        <translation>チャットはまだありません</translation>
+    </message>
+    <message>
+        <source>You're all caught up.</source>
+        <translation>すべて確認済みです。</translation>
+    </message>
+    <message>
+        <source>Group messages appear here when they arrive.</source>
+        <translation>グループのメッセージが届くとここに表示されます。</translation>
     </message>
 </context>
 <context>
@@ -1292,6 +1336,10 @@ NodeJS もブラウザも不要です。</translation>
     <message>
         <source>Search groups...</source>
         <translation>グループを検索...</translation>
+    </message>
+    <message>
+        <source>We're building a better Groups tab.</source>
+        <translation>より良いグループタブを作成中です。</translation>
     </message>
 </context>
 <context>
@@ -2253,6 +2301,10 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Cancel</source>
         <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>近日公開</translation>
     </message>
 </context>
 <context>

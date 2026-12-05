@@ -26,17 +26,24 @@ Sheet {
         forwardSheet.selectedIds = [];
         sendAction.enabled = false;
         if (forwardSheet.pickingGroups) {
-            // Saved group list first: refetching thousands of groups every time would be slow.
+            // No group list is fetched any more: the saved groups, plus the groups that have messages here.
+            var seen = {};
             var cached = zService.cachedConversations();
-            if (cached.length > 0) {
-                for (var c = 0; c < cached.length; c++) {
-                    pickModel.append({
-                        threadId: cached[c].threadId || "", name: cached[c].name || "Unknown Group",
-                        localAvatar: cached[c].avatar || "", checked: false
-                    });
-                }
-            } else {
-                zService.fetchConversations();
+            for (var c = 0; c < cached.length; c++) {
+                seen[cached[c].threadId || ""] = true;
+                pickModel.append({
+                    threadId: cached[c].threadId || "", name: cached[c].name || "Unknown Group",
+                    localAvatar: cached[c].avatar || "", checked: false
+                });
+            }
+            var known = zService.cachedChatThreads();
+            for (var t = 0; t < known.length; t++) {
+                var kt = known[t];
+                if (kt.isGroup !== true || seen[kt.threadId] === true || !kt.name || kt.name.length === 0) continue;
+                pickModel.append({
+                    threadId: kt.threadId, name: kt.name,
+                    localAvatar: kt.avatar || "", checked: false
+                });
             }
         }
         else zService.fetchFriends();
@@ -80,20 +87,6 @@ Sheet {
                     forwardSheet.pickingGroups = false;
                     forwardSheet.loadTargets();
                     forwardSheet.open();
-                }
-            }
-        },
-        Connections {
-            target: zService
-            onConversationsReady: {
-                if (!forwardSheet.pickingGroups) return;
-                for (var i = 0; i < threads.length; i++) {
-                    if (!threads[i].isGroup) continue;
-                    var g = threads[i];
-                    pickModel.append({
-                        threadId: g.threadId || "", name: g.name || "Unknown Group",
-                        localAvatar: g.avatar || "", checked: false
-                    });
                 }
             }
         },

@@ -37,7 +37,8 @@ CustomListItem {
             verticalAlignment: VerticalAlignment.Center
             layout: DockLayout {}
             ImageView {
-                imageSource: ListItemData.localAvatar ? ListItemData.localAvatar : "asset:///images/ChatsTab/default_avt.png"
+                imageSource: ListItemData.localAvatar ? ListItemData.localAvatar
+                    : (ListItemData.isGroup === true ? "asset:///images/GroupsTab/default_group.png" : "asset:///images/ChatsTab/default_avt.png")
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
                 scalingMethod: ScalingMethod.AspectFill
@@ -76,7 +77,7 @@ CustomListItem {
                     }
                 }
                 Label {
-                    text: ListItemData.name || ListItemData.displayName || qsTr("Unknown User")
+                    text: ListItemData.name || ListItemData.displayName || (ListItemData.isGroup === true ? qsTr("Unknown Group") : qsTr("Unknown User"))
                     textStyle { base: SystemDefaults.TextStyles.TitleText }
                     verticalAlignment: VerticalAlignment.Center
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }

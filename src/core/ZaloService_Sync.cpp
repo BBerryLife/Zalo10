@@ -268,7 +268,6 @@ void ZaloService::finishDmSync(const QString &why)
 void ZaloService::startGroupSync()
 {
     if (m_sync.active || m_sync.groupActive || m_sync.groupRan || !m_loggedIn) return;
-    if (m_groupNames.isEmpty()) return;
 
     QSettings s("BerryLife", "Zalo10");
     QString cursor = s.value("sync/grpCursor_" + m_uid, "0").toString();

@@ -670,6 +670,10 @@ No NodeJS, no browser required.</source>
         <source>Unknown User</source>
         <translation>未知用户</translation>
     </message>
+    <message>
+        <source>Unknown Group</source>
+        <translation>未知群组</translation>
+    </message>
 </context>
 <context>
     <name>ChatsTab</name>
@@ -748,6 +752,46 @@ No NodeJS, no browser required.</source>
     <message>
         <source>Could not update status</source>
         <translation>无法更新状态</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <translation>聊天</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>群组</translation>
+    </message>
+    <message>
+        <source>Unread</source>
+        <translation>未读</translation>
+    </message>
+    <message>
+        <source>No unread conversations</source>
+        <translation>没有未读对话</translation>
+    </message>
+    <message>
+        <source>No group conversations yet</source>
+        <translation>暂无群聊对话</translation>
+    </message>
+    <message>
+        <source>No chats yet</source>
+        <translation>暂无聊天</translation>
+    </message>
+    <message>
+        <source>You're all caught up.</source>
+        <translation>你已经全部看完了。</translation>
+    </message>
+    <message>
+        <source>Group messages appear here when they arrive.</source>
+        <translation>收到群消息后会显示在这里。</translation>
     </message>
 </context>
 <context>
@@ -1289,6 +1333,10 @@ No NodeJS, no browser required.</source>
     <message>
         <source>Search groups...</source>
         <translation>搜索群组...</translation>
+    </message>
+    <message>
+        <source>We're building a better Groups tab.</source>
+        <translation>我们正在打造更好的群组标签页。</translation>
     </message>
 </context>
 <context>
@@ -2250,6 +2298,10 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>即将推出</translation>
     </message>
 </context>
 <context>

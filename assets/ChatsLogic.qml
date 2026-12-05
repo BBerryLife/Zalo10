@@ -20,6 +20,8 @@ QtObject {
         }
         chatsNav.pendingPos = end;
         if (AvatarHub.pending("chats") && !avatarPaceTimer.running) avatarPaceTimer.start();
+        // The filtered list is built from the model: redo it once the last slice is in.
+        if (end >= rows.length && chatsNav.filterMode !== "all") chatsNav.refilter();
     }
 
     function buildChats(threads, restoreAvatars) {
@@ -56,6 +58,7 @@ QtObject {
             var out = {};
             for (var key in f) out[key] = f[key];
             out.threadId       = tid;
+            out.isGroup        = (f.isGroup === true || f.isGroup === "true");
             out.isPinned       = (pinMap[tid] === true);
             out.hasUnread      = false;
             out.lastMsgIsMine  = false;
@@ -92,7 +95,7 @@ QtObject {
                 }
             }
             if (!out.name || out.name.length === 0 || (!out.avatar && !out.localAvatar))
-                needProfile.push(tid);
+                needProfile.push({ id: tid, isGroup: out.isGroup });
             outArr.push(out);
         }
         outArr.sort(function(a, b) {
@@ -105,8 +108,8 @@ QtObject {
         chatsNav.pendingRestore = restoreAvatars;
         chatsNav.appendPending(60);
         if (chatsNav.pendingPos < outArr.length) friendAppendTimer.restart();
-        chatsEmpty.visible = (outArr.length === 0);
-        for (var np = 0; np < needProfile.length && np < 40; np++) chatsNav.queueProfile(needProfile[np]);
+        chatsNav.updateEmptyHint(outArr.length === 0);
+        for (var np = 0; np < needProfile.length && np < 40; np++) chatsNav.queueProfile(needProfile[np].id, needProfile[np].isGroup);
     }
 
     function applyProfile(uid, profile) {
@@ -126,6 +129,25 @@ QtObject {
         }
     }
 
+    // Name / picture of a group, from fetchGroupInfo() of that one group (asked only for rows that lack them).
+    function applyGroupInfo(gid, info) {
+        var hit = AvatarHub.find("chats", friendModel, gid);
+        if (!hit) return;
+        var row = hit.row;
+        var changed = false;
+        var nm = info.name || "";
+        if (nm.length > 0 && row.name !== nm) { row.name = nm; changed = true; }
+        var av = info.avatar || "";
+        var wantAvatar = (av.length > 0 && !row.avatar && !row.localAvatar);
+        if (wantAvatar) { row.avatar = av; changed = true; }
+        if (changed) friendModel.replace(hit.i, row);
+        if (wantAvatar) {
+            AvatarHub.enqueue("chats", gid, av);
+            if (!avatarPaceTimer.running) avatarPaceTimer.start();
+        }
+        if (changed && chatsNav.listFiltered) chatsNav.refilter();
+    }
+
     function removeThread(tid) {
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
@@ -138,7 +160,18 @@ QtObject {
     }
 
     // Name / picture for a thread that has no row yet (first message of a new chat).
-    function personFor(tid, fallbackName) {
+    function personFor(tid, fallbackName, isGroup) {
+        if (isGroup === true) {
+            var gi = zService.cachedGroupInfo(tid);
+            var kg = chatsNav.knownPeople[tid];
+            var gname = (kg && kg.name) ? kg.name : (gi.name || "");
+            if (gname.length === 0) gname = fallbackName || "";
+            return {
+                name: gname,
+                avatar: gi.avatar || (kg ? kg.avatar : ""),
+                localAvatar: gi.localAvatar || (kg ? kg.localAvatar : "")
+            };
+        }
         var kp = chatsNav.knownPeople[tid];
         var name = (kp && kp.name) ? kp.name : "";
         if (name.length === 0) name = zService.memberDisplayName(tid) || "";
@@ -158,7 +191,7 @@ QtObject {
             hit.row.localAvatar = localPath;
             friendModel.replace(hit.i, hit.row);
         }
-        if (chatsNav.searchVisible) {
+        if (chatsNav.listFiltered) {
             var sh = AvatarHub.find("chatsSearch", searchModel, tid);
             if (sh && sh.row.localAvatar !== localPath) {
                 sh.row.localAvatar = localPath;
@@ -167,20 +200,24 @@ QtObject {
         }
     }
 
+    // The list shown while a search text is typed and / or a filter (Chats, Groups, Unread) is chosen.
     function filterList() {
         var q = chatsNav.searchText.toLowerCase().trim();
+        var mode = chatsNav.filterMode;
         searchModel.clear();
         AvatarHub.invalidate("chatsSearch");
         for (var i = 0; i < friendModel.size(); i++) {
             var f = friendModel.value(i);
-            if (q.length === 0) {
-                searchModel.append(f);
-            } else {
+            if (mode === "chats" && f.isGroup === true) continue;
+            if (mode === "groups" && f.isGroup !== true) continue;
+            if (mode === "unread" && f.hasUnread !== true) continue;
+            if (q.length > 0) {
                 var name = (f.name || f.displayName || "").toLowerCase();
-                if (name.indexOf(q) !== -1) searchModel.append(f);
+                if (name.indexOf(q) === -1) continue;
             }
+            searchModel.append(f);
         }
-        chatsEmpty.visible = (friendModel.size() === 0);
+        chatsNav.updateEmptyHint();
     }
 
     function openRow(item) {
@@ -189,9 +226,12 @@ QtObject {
         if (!page) return;
         var tid = item.threadId || item.uid || "";
         page.threadId   = tid;
-        page.threadName = item.name || "Chat";
-        page.isGroup    = false;
-        page.avatarUrl  = item.localAvatar || item.avatar || "";
+        var rowIsGroup  = (item.isGroup === true);
+        page.threadName = item.name || (rowIsGroup ? "Group" : "Chat");
+        page.isGroup    = rowIsGroup;
+        var rowAvatar   = item.localAvatar || item.avatar || "";
+        if (rowAvatar.length === 0 && rowIsGroup) rowAvatar = "asset:///images/GroupsTab/default_group.png";
+        page.avatarUrl  = rowAvatar;
         page.selfName   = chatsNav.selfName;
         var hit = AvatarHub.find("chats", friendModel, tid);
         if (hit && hit.row.hasUnread) { hit.row.hasUnread = false; friendModel.replace(hit.i, hit.row); }
@@ -215,11 +255,12 @@ QtObject {
             avatarUrl  = hit.row.localAvatar || hit.row.avatar || "";
         }
         if (threadName.length === 0 || avatarUrl.length === 0) {
-            var pf = chatsNav.personFor(threadId, nameHint || "");
+            var pf = chatsNav.personFor(threadId, nameHint || "", isGroup === true);
             if (threadName.length === 0) threadName = pf.name;
             if (avatarUrl.length === 0)  avatarUrl  = pf.localAvatar || pf.avatar || avatarHint || "";
         }
-        if (threadName.length === 0) threadName = "Chat";
+        if (threadName.length === 0) threadName = (isGroup === true) ? "Group" : "Chat";
+        if (avatarUrl.length === 0 && isGroup === true) avatarUrl = "asset:///images/GroupsTab/default_group.png";
         page.threadId   = threadId;
         page.threadName = threadName;
         page.isGroup    = isGroup;

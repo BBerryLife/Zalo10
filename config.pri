@@ -36,6 +36,26 @@ simulator {
 
 config_pri_assets {
     OTHER_FILES += \
+        $$quote($$BASEDIR/.git/hooks/applypatch-msg.sample) \
+        $$quote($$BASEDIR/.git/hooks/commit-msg.sample) \
+        $$quote($$BASEDIR/.git/hooks/fsmonitor-watchman.sample) \
+        $$quote($$BASEDIR/.git/hooks/post-update.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-applypatch.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-commit.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-merge-commit.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-push.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-rebase.sample) \
+        $$quote($$BASEDIR/.git/hooks/pre-receive.sample) \
+        $$quote($$BASEDIR/.git/hooks/prepare-commit-msg.sample) \
+        $$quote($$BASEDIR/.git/hooks/push-to-checkout.sample) \
+        $$quote($$BASEDIR/.git/hooks/sendemail-validate.sample) \
+        $$quote($$BASEDIR/.git/hooks/update.sample) \
+        $$quote($$BASEDIR/.git/objects/info/commit-graphs/graph-c848e5ac32f76c485facbb9577f01b9a25c7fdc7.graph) \
+        $$quote($$BASEDIR/.git/objects/pack/pack-7e19b884a1843c1cc5decaf6d43c2c56e43656d2.idx) \
+        $$quote($$BASEDIR/.git/objects/pack/pack-7e19b884a1843c1cc5decaf6d43c2c56e43656d2.pack) \
+        $$quote($$BASEDIR/.git/objects/pack/pack-7e19b884a1843c1cc5decaf6d43c2c56e43656d2.rev) \
+        $$quote($$BASEDIR/.git/refs/tags/1.5.0.0) \
+        $$quote($$BASEDIR/.git/refs/tags/1.6.0.0) \
         $$quote($$BASEDIR/assets/AboutSheet.qml) \
         $$quote($$BASEDIR/assets/ActiveFrameCover.qml) \
         $$quote($$BASEDIR/assets/AddContactSheet.qml) \
@@ -364,6 +384,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_block_contact.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_start_chat.png) \
         $$quote($$BASEDIR/assets/images/ContactsTab/ic_sync.png) \
+        $$quote($$BASEDIR/assets/images/ContactsTab/ic_view_grid.png) \
+        $$quote($$BASEDIR/assets/images/ContactsTab/ic_view_list.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/default_group.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/desktop.ini) \
@@ -374,6 +396,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_mark_opened.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_mark_unopened.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_sync.png) \
+        $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_grid.png) \
+        $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_list.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/ai_add_task.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/ic_sync.png) \
@@ -432,7 +456,235 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/sticker/StickerPackSheet.qml) \
         $$quote($$BASEDIR/assets/sticker/StickerSettingsPage.qml) \
         $$quote($$BASEDIR/assets/sticker/StickerShopPage.qml) \
-        $$quote($$BASEDIR/assets/sticker/ZaloStickerPanel.qml)
+        $$quote($$BASEDIR/assets/sticker/ZaloStickerPanel.qml) \
+        $$quote($$BASEDIR/docs/README_JA.md) \
+        $$quote($$BASEDIR/docs/README_KO.md) \
+        $$quote($$BASEDIR/docs/README_VI.md) \
+        $$quote($$BASEDIR/docs/README_ZH.md) \
+        $$quote($$BASEDIR/headless/.settings/com.rim.tad.tools.qml.core.prefs) \
+        $$quote($$BASEDIR/headless/.settings/org.eclipse.cdt.core.prefs) \
+        $$quote($$BASEDIR/headless/README.md) \
+        $$quote($$BASEDIR/headless/Zalo10Headless.pro) \
+        $$quote($$BASEDIR/headless/arm/Makefile.Debug) \
+        $$quote($$BASEDIR/headless/arm/Makefile.Release) \
+        $$quote($$BASEDIR/headless/arm/debug/CallAlertDialog.o) \
+        $$quote($$BASEDIR/headless/arm/debug/CallEngineHost.o) \
+        $$quote($$BASEDIR/headless/arm/debug/CallEngineHost_Engine.o) \
+        $$quote($$BASEDIR/headless/arm/debug/CallEngineHost_Probe.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ContactPickerStub.o) \
+        $$quote($$BASEDIR/headless/arm/debug/HubIntegration.o) \
+        $$quote($$BASEDIR/headless/arm/debug/HubIntegration_Init.o) \
+        $$quote($$BASEDIR/headless/arm/debug/PhoneSyncCore.o) \
+        $$quote($$BASEDIR/headless/arm/debug/RingtonePlayer.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ServiceController.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Auth_Cookie.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Auth_QRFinish.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Auth_QRSteps.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Actions.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_AddContact.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Board.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Conversations.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Feeds.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_FeedsDiff.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_FeedsStore.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Friends.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_GroupInfo.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Groups.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Media.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Members.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Polls.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Contacts_Profile.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Crypto.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Db_Messages.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Db_Store.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Db_Threads.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Actions.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Download.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Fetch.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_FileVideo.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Gif.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Hub.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Notify.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Photo.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_PhotoFetch.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Send.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_Unread.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Messages_ZaloSticker.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Network_Download.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Network_Request.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Network_SessionKey.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_PhoneSync_Flow.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_PhoneSync_Match.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_PhoneSync_Tick.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_Sync.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_Dispatch.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_Events.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_Frames.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_History.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_Push.o) \
+        $$quote($$BASEDIR/headless/arm/debug/ZaloService_WebSocket_Transport.o) \
+        $$quote($$BASEDIR/headless/arm/debug/main.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_CallAlertDialog.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_CallAlertDialog.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_CallEngineHost.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_CallEngineHost.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_HubIntegration.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_HubIntegration.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_RingtonePlayer.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_RingtonePlayer.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ServiceController.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ServiceController.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ZaloNetworkManager.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ZaloNetworkManager.o) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ZaloService.cpp) \
+        $$quote($$BASEDIR/headless/arm/debug/moc_ZaloService.o) \
+        $$quote($$BASEDIR/headless/arm/debug/xz_crc32.o) \
+        $$quote($$BASEDIR/headless/arm/debug/xz_crc64.o) \
+        $$quote($$BASEDIR/headless/arm/debug/xz_dec_lzma2.o) \
+        $$quote($$BASEDIR/headless/arm/debug/xz_dec_stream.o) \
+        $$quote($$BASEDIR/headless/arm/release/CallAlertDialog.o) \
+        $$quote($$BASEDIR/headless/arm/release/CallEngineHost.o) \
+        $$quote($$BASEDIR/headless/arm/release/ContactPickerStub.o) \
+        $$quote($$BASEDIR/headless/arm/release/HubIntegration.o) \
+        $$quote($$BASEDIR/headless/arm/release/PhoneSyncCore.o) \
+        $$quote($$BASEDIR/headless/arm/release/RingtonePlayer.o) \
+        $$quote($$BASEDIR/headless/arm/release/ServiceController.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Auth_Cookie.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Auth_QRFinish.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Auth_QRSteps.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Actions.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Board.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Conversations.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Feeds.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Friends.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Media.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Polls.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Contacts_Profile.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Crypto.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Db_Messages.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Db_Store.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Actions.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Download.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Fetch.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_FileVideo.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Gif.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Notify.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Photo.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_PhotoFetch.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_Send.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Messages_ZaloSticker.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Network_Download.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Network_Request.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Network_SessionKey.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_PhoneSync_Flow.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_PhoneSync_Match.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_PhoneSync_Tick.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_Sync.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_Dispatch.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_Events.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_Frames.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_History.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_Push.o) \
+        $$quote($$BASEDIR/headless/arm/release/ZaloService_WebSocket_Transport.o) \
+        $$quote($$BASEDIR/headless/arm/release/main.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_CallAlertDialog.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_CallAlertDialog.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_CallEngineHost.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_CallEngineHost.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_HubIntegration.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_HubIntegration.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_RingtonePlayer.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_RingtonePlayer.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ServiceController.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ServiceController.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ZaloNetworkManager.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ZaloNetworkManager.o) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ZaloService.cpp) \
+        $$quote($$BASEDIR/headless/arm/release/moc_ZaloService.o) \
+        $$quote($$BASEDIR/headless/arm/release/xz_crc32.o) \
+        $$quote($$BASEDIR/headless/arm/release/xz_crc64.o) \
+        $$quote($$BASEDIR/headless/arm/release/xz_dec_lzma2.o) \
+        $$quote($$BASEDIR/headless/arm/release/xz_dec_stream.o) \
+        $$quote($$BASEDIR/headless/config.pri) \
+        $$quote($$BASEDIR/headless/precompiled.h) \
+        $$quote($$BASEDIR/headless/src/core/ContactPickerStub.cpp) \
+        $$quote($$BASEDIR/headless/src/core/ServiceController.cpp) \
+        $$quote($$BASEDIR/headless/src/core/ServiceController.hpp) \
+        $$quote($$BASEDIR/headless/src/main.cpp) \
+        $$quote($$BASEDIR/headless/translations/Zalo10Headless.pro) \
+        $$quote($$BASEDIR/headless/translations/Zalo10Headless.ts) \
+        $$quote($$BASEDIR/licenses-voice/FFmpeg-LGPL-2.1.txt) \
+        $$quote($$BASEDIR/licenses-voice/Mozilla-MPL-2.0.txt) \
+        $$quote($$BASEDIR/licenses-voice/OpenSSL-1.1.1w.txt) \
+        $$quote($$BASEDIR/licenses-voice/Opus-COPYING.txt) \
+        $$quote($$BASEDIR/licenses-voice/SpeexDSP-COPYING.txt) \
+        $$quote($$BASEDIR/licenses-voice/Zalo10-GPL-3.0.txt) \
+        $$quote($$BASEDIR/licenses-voice/zalo-for-linux-BSD-3-Clause.txt) \
+        $$quote($$BASEDIR/licenses-voice/zca-js-MIT.txt) \
+        $$quote($$BASEDIR/qm/Zalo10_ja.qm) \
+        $$quote($$BASEDIR/qm/Zalo10_ko.qm) \
+        $$quote($$BASEDIR/qm/Zalo10_vi.qm) \
+        $$quote($$BASEDIR/qm/Zalo10_zh.qm) \
+        $$quote($$BASEDIR/res_hub/bbm_ping.m4a) \
+        $$quote($$BASEDIR/res_hub/bbm_video/video_chat.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/bbpro1.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/bbpro2.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/bbpro3.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/bbpro4.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/classicphone.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/clean.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/firefly.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/fresh.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/lively.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/open.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/radiant.wav) \
+        $$quote($$BASEDIR/res_hub/bbm_voice/spirit.wav) \
+        $$quote($$BASEDIR/res_hub/desktop.ini) \
+        $$quote($$BASEDIR/res_hub/ic_hub.png) \
+        $$quote($$BASEDIR/res_hub/ic_hub_feeds_read.png) \
+        $$quote($$BASEDIR/res_hub/ic_hub_feeds_unread.png) \
+        $$quote($$BASEDIR/res_hub/ic_hub_read.png) \
+        $$quote($$BASEDIR/res_hub/ic_hub_unread.png) \
+        $$quote($$BASEDIR/res_hub/ic_mark_opened.png) \
+        $$quote($$BASEDIR/res_hub/ic_mark_unopened.png) \
+        $$quote($$BASEDIR/res_hub/ic_reply.png) \
+        $$quote($$BASEDIR/res_hub/ii_attachment.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_40x40_broadcast_read.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_40x40_broadcast_unread.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_in_read.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_in_unread.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_delivered.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_failed.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_pending.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_read.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_sending.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_out_sent.png) \
+        $$quote($$BASEDIR/res_hub/ii_bbm_ping.png) \
+        $$quote($$BASEDIR/res_hub/ii_content_priority_high.png) \
+        $$quote($$BASEDIR/res_hub/ii_content_priority_low.png) \
+        $$quote($$BASEDIR/res_hub/ii_flag.png) \
+        $$quote($$BASEDIR/res_hub/ii_flag_multi.png) \
+        $$quote($$BASEDIR/res_hub/ii_forwarded.png) \
+        $$quote($$BASEDIR/res_hub/ii_replied.png) \
+        $$quote($$BASEDIR/res_hub/ii_replied_all.png) \
+        $$quote($$BASEDIR/res_hub/ringback.wav) \
+        $$quote($$BASEDIR/res_hub/ringtone.wav) \
+        $$quote($$BASEDIR/res_hub/updates.png) \
+        $$quote($$BASEDIR/voice/README.md) \
+        $$quote($$BASEDIR/voice/callcore.py) \
+        $$quote($$BASEDIR/voice/libq10audio.so) \
+        $$quote($$BASEDIR/voice/libq10camera.so) \
+        $$quote($$BASEDIR/voice/libq10dsp.so) \
+        $$quote($$BASEDIR/voice/libq10opus.so) \
+        $$quote($$BASEDIR/voice/libq10video.so) \
+        $$quote($$BASEDIR/voice/phone_engine.py) \
+        $$quote($$BASEDIR/voice/q10-ca.pem) \
+        $$quote($$BASEDIR/voice/q10media.py) \
+        $$quote($$BASEDIR/voice/relaymedia.py) \
+        $$quote($$BASEDIR/voice/root_alerts.py) \
+        $$quote($$BASEDIR/voice/videowire.py)
 }
 
 config_pri_source_group1 {

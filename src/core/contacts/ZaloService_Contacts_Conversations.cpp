@@ -189,6 +189,79 @@ QVariantList ZaloService::cachedConversations()
     return out;
 }
 
+// Group names saved earlier (by the old full group fetch or by fetchGroupInfo of a single group). Cheap, local.
+void ZaloService::loadGroupNamesFromDb()
+{
+    if (!m_db) return;
+    feedsEnsureTables();
+    sqlite3_stmt *st = 0;
+    if (sqlite3_prepare_v2(m_db, "SELECT groupId, name FROM group_cache WHERE name IS NOT NULL AND name<>''",
+                           -1, &st, 0) != SQLITE_OK) return;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        const unsigned char *a = sqlite3_column_text(st, 0);
+        const unsigned char *b = sqlite3_column_text(st, 1);
+        if (!a || !b) continue;
+        const QString gid = QString::fromUtf8(reinterpret_cast<const char*>(a));
+        if (!m_groupNames.contains(gid)) m_groupNames[gid] = QString::fromUtf8(reinterpret_cast<const char*>(b));
+    }
+    sqlite3_finalize(st);
+}
+
+// One group, without touching the rest of the cache. An empty avatar keeps the one already stored.
+void ZaloService::saveGroupCacheOne(const QString &groupId, const QString &name, const QString &avatar)
+{
+    if (!m_db || groupId.isEmpty() || name.isEmpty()) return;
+    feedsEnsureTables();
+    QString av = avatar;
+    if (av.isEmpty()) {
+        sqlite3_stmt *q = 0;
+        if (sqlite3_prepare_v2(m_db, "SELECT avatar FROM group_cache WHERE groupId=?", -1, &q, 0) == SQLITE_OK) {
+            QByteArray id = groupId.toUtf8();
+            sqlite3_bind_text(q, 1, id.constData(), id.size(), SQLITE_TRANSIENT);
+            if (sqlite3_step(q) == SQLITE_ROW) {
+                const unsigned char *a = sqlite3_column_text(q, 0);
+                if (a) av = QString::fromUtf8(reinterpret_cast<const char*>(a));
+            }
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt *ins = 0;
+    if (sqlite3_prepare_v2(m_db, "INSERT OR REPLACE INTO group_cache (groupId, name, avatar) VALUES (?,?,?)",
+                           -1, &ins, 0) != SQLITE_OK) return;
+    QByteArray id = groupId.toUtf8(), nm = name.toUtf8(), a8 = av.toUtf8();
+    sqlite3_bind_text(ins, 1, id.constData(), id.size(), SQLITE_TRANSIENT);
+    sqlite3_bind_text(ins, 2, nm.constData(), nm.size(), SQLITE_TRANSIENT);
+    sqlite3_bind_text(ins, 3, a8.constData(), a8.size(), SQLITE_TRANSIENT);
+    sqlite3_step(ins);
+    sqlite3_finalize(ins);
+}
+
+QVariantMap ZaloService::cachedGroupInfo(const QString &groupId)
+{
+    QVariantMap out;
+    QString name = m_groupNames.value(groupId);
+    QString avatar;
+    if (m_db && !groupId.isEmpty()) {
+        feedsEnsureTables();
+        sqlite3_stmt *q = 0;
+        if (sqlite3_prepare_v2(m_db, "SELECT name, avatar FROM group_cache WHERE groupId=?", -1, &q, 0) == SQLITE_OK) {
+            QByteArray id = groupId.toUtf8();
+            sqlite3_bind_text(q, 1, id.constData(), id.size(), SQLITE_TRANSIENT);
+            if (sqlite3_step(q) == SQLITE_ROW) {
+                const unsigned char *a = sqlite3_column_text(q, 0);
+                const unsigned char *b = sqlite3_column_text(q, 1);
+                if (name.isEmpty() && a) name = QString::fromUtf8(reinterpret_cast<const char*>(a));
+                if (b) avatar = QString::fromUtf8(reinterpret_cast<const char*>(b));
+            }
+            sqlite3_finalize(q);
+        }
+    }
+    out["name"]        = name;
+    out["avatar"]      = avatar;
+    out["localAvatar"] = localAvatarFor(groupId);
+    return out;
+}
+
 void ZaloService::saveGroupCache(const QVariantList &threads)
 {
     if (!m_db || threads.isEmpty()) return;

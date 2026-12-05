@@ -670,6 +670,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>Unknown User</source>
         <translation>Người dùng không rõ</translation>
     </message>
+    <message>
+        <source>Unknown Group</source>
+        <translation>Nhóm không rõ</translation>
+    </message>
 </context>
 <context>
     <name>ChatsTab</name>
@@ -748,6 +752,46 @@ Không cần NodeJS, không cần trình duyệt.</translation>
     <message>
         <source>Could not update status</source>
         <translation>Không thể cập nhật trạng thái</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Hiển thị</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Tất cả</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <translation>Trò chuyện</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>Nhóm</translation>
+    </message>
+    <message>
+        <source>Unread</source>
+        <translation>Chưa đọc</translation>
+    </message>
+    <message>
+        <source>No unread conversations</source>
+        <translation>Không có hội thoại chưa đọc</translation>
+    </message>
+    <message>
+        <source>No group conversations yet</source>
+        <translation>Chưa có hội thoại nhóm</translation>
+    </message>
+    <message>
+        <source>No chats yet</source>
+        <translation>Chưa có cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <source>You're all caught up.</source>
+        <translation>Bạn đã xem hết rồi.</translation>
+    </message>
+    <message>
+        <source>Group messages appear here when they arrive.</source>
+        <translation>Tin nhắn nhóm sẽ xuất hiện ở đây khi có tin mới.</translation>
     </message>
 </context>
 <context>
@@ -1289,6 +1333,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
     <message>
         <source>Search groups...</source>
         <translation>Tìm nhóm...</translation>
+    </message>
+    <message>
+        <source>We're building a better Groups tab.</source>
+        <translation>Chúng tôi đang xây dựng một tab Nhóm tốt hơn.</translation>
     </message>
 </context>
 <context>
@@ -2250,6 +2298,10 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
     <message>
         <source>Cancel</source>
         <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Sắp ra mắt</translation>
     </message>
 </context>
 <context>

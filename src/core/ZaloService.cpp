@@ -210,6 +210,7 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
     }
 
     loadAvatarCacheFromDb();
+    loadGroupNamesFromDb();   // names of the groups seen so far: no group list is fetched any more
 }
 
 ZaloService::~ZaloService() {

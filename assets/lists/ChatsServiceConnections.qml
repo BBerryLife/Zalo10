@@ -10,6 +10,12 @@ Connections {
         chatsNav.applyProfile(uid, profile);
     }
 
+    // One group's name / picture, asked for a row that had none (never for the whole group list).
+    onGroupInfoReady: {
+        if (!info || !info.name) return;
+        chatsNav.applyGroupInfo(groupId, info);
+    }
+
     onHistorySynced: {
         chatsNav.loadChats(true);
     }
@@ -30,8 +36,8 @@ Connections {
     }
 
     onNewMessage: {
-        // Group messages belong to the Groups tab (its own handler moves them up).
-        if (message.isGroup === true || message.isGroup === "true") return;
+        // Group messages show up here too: a group is listed from its first message on, nothing is fetched for it.
+        var isGrp = (message.isGroup === true || message.isGroup === "true");
         var tid = threadId;
         var snippet = (message.msgType === 2 || message.msgType === "2")
             ? "[Photo]" : chatsNav.msgSnippet(message.msgType, message.content);
@@ -69,9 +75,10 @@ Connections {
         // Skipped while the list is still being filled slice by slice: that build already reads the
         // message from the database.
         if (!found && tid.length > 0 && chatsNav.pendingPos >= chatsNav.pendingRows.length) {
-            var who = chatsNav.personFor(tid, isMine ? "" : senderName);
+            // For a group the sender of the message is not the group's name: unknown names are asked for below.
+            var who = chatsNav.personFor(tid, (isMine || isGrp) ? "" : senderName, isGrp);
             var nr = {
-                threadId: tid, uid: tid,
+                threadId: tid, uid: tid, isGroup: isGrp,
                 name: who.name,
                 avatar: who.avatar, localAvatar: who.localAvatar,
                 isPinned: false, hasUnread: unread,
@@ -85,7 +92,7 @@ Connections {
             if (who.avatar.length > 0 && who.localAvatar.length === 0)
                 chatsNav.requestAvatar(tid, who.avatar);
             if (who.name.length === 0 || (who.avatar.length === 0 && who.localAvatar.length === 0))
-                chatsNav.queueProfile(tid);
+                chatsNav.queueProfile(tid, isGrp);
         }
 
         // Search results show their own copy of the row: keep it in step.
@@ -99,6 +106,7 @@ Connections {
                 break;
             }
         }
+        chatsNav.refilter();
     }
 
     onThreadRead: {
@@ -116,6 +124,7 @@ Connections {
                 break;
             }
         }
+        chatsNav.refilter();
     }
 
     onThreadMarkedUnread: {
@@ -133,6 +142,7 @@ Connections {
                 break;
             }
         }
+        chatsNav.refilter();
     }
 
     onMessageStatesChanged: {
@@ -178,5 +188,11 @@ Connections {
         if (!success) return;
         zService.setThreadUnread(threadId, false);
         chatsNav.removeThread(threadId);
+    }
+
+    // Left a group: its row goes (the chat page closes itself through popRequested).
+    onLeaveGroupDone: {
+        if (!success) return;
+        chatsNav.removeThread(groupId);
     }
 }

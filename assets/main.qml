@@ -63,13 +63,9 @@ TabbedPane {
 
     // Opens a conversation in its tab (what a Hub tap did before the quick-view sheet).
     function openConversation(threadId, isGroup) {
-        if (isGroup) {
-            root.activeTab = groupsTab;
-            groupsTabContent.openThread(threadId, isGroup);
-        } else {
-            root.activeTab = chatsTab;
-            chatsTabContent.openThread(threadId, isGroup);
-        }
+        // Group conversations are in the Chats tab too.
+        root.activeTab = chatsTab;
+        chatsTabContent.openThread(threadId, isGroup);
     }
 
     // My Profile goes on the NavigationPane of the tab whose title bar was tapped.
@@ -137,9 +133,8 @@ TabbedPane {
     Tab {
         id: groupsTab
         title: qsTr("Groups")
-        description: groupsTabContent.groupCount + (groupsTabContent.groupCount === 1 ? qsTr(" Group") : qsTr(" Groups"))
+        description: qsTr("Coming soon")
         imageSource: "asset:///images/ic_groups_white.png"
-        newContentAvailable: groupsTabContent.unreadCount > 0
         GroupsTab {
             id: groupsTabContent
             onMyProfileRequested: root.openMyProfile(groupsTabContent)

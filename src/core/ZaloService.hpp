@@ -232,9 +232,12 @@ public:
     Q_INVOKABLE int phoneSyncAssign(const QString &kind, const QString &shortId, const QString &threadId);
     Q_INVOKABLE void phoneSyncDismiss(const QString &kind, const QString &shortId);
     Q_INVOKABLE QVariantMap getThreadLastMessages() const;
-    // Chats tab: one entry per 1-1 conversation that has at least one stored message (threadId, name,
-    // avatar url, localAvatar). Read from the local database only, no network.
+    // Chats tab: one entry per conversation (1-1 or group) that has at least one stored message (threadId, name,
+    // isGroup, avatar url, localAvatar). Read from the local database only, no network.
     Q_INVOKABLE QVariantList cachedChatThreads();
+    // Name / avatar link / picture of one group, from what is already known locally (name map, group cache,
+    // avatar cache). Empty strings for what is unknown: the caller may ask fetchGroupInfo() for that one group.
+    Q_INVOKABLE QVariantMap cachedGroupInfo(const QString &groupId);
     // New Chat sheet: the friend list of the last successful fetchFriends() (empty before the first one).
     Q_INVOKABLE QVariantList cachedFriends() const { return m_lastFriendThreads; }
     // Local file of a cached avatar for threadId (1:1 thread id == account id). Empty if not downloaded yet.
@@ -809,6 +812,8 @@ private:
     void requestGroupChunk();
     void finishGroups(bool complete);
     void saveGroupCache(const QVariantList &threads);
+    void saveGroupCacheOne(const QString &groupId, const QString &name, const QString &avatar);
+    void loadGroupNamesFromDb();
 
     // Feeds
     QTimer  *m_feedTimer;

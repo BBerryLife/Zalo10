@@ -672,6 +672,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <source>Unknown User</source>
         <translation>알 수 없는 사용자</translation>
     </message>
+    <message>
+        <source>Unknown Group</source>
+        <translation>알 수 없는 그룹</translation>
+    </message>
 </context>
 <context>
     <name>ChatsTab</name>
@@ -751,6 +755,46 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
     <message>
         <source>Could not update status</source>
         <translation>상태를 업데이트하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>보기</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <translation>채팅</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>그룹</translation>
+    </message>
+    <message>
+        <source>Unread</source>
+        <translation>읽지 않음</translation>
+    </message>
+    <message>
+        <source>No unread conversations</source>
+        <translation>읽지 않은 대화가 없습니다</translation>
+    </message>
+    <message>
+        <source>No group conversations yet</source>
+        <translation>아직 그룹 대화가 없습니다</translation>
+    </message>
+    <message>
+        <source>No chats yet</source>
+        <translation>아직 채팅이 없습니다</translation>
+    </message>
+    <message>
+        <source>You're all caught up.</source>
+        <translation>모두 확인했습니다.</translation>
+    </message>
+    <message>
+        <source>Group messages appear here when they arrive.</source>
+        <translation>그룹 메시지가 도착하면 여기에 표시됩니다.</translation>
     </message>
 </context>
 <context>
@@ -1292,6 +1336,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
     <message>
         <source>Search groups...</source>
         <translation>그룹 검색...</translation>
+    </message>
+    <message>
+        <source>We're building a better Groups tab.</source>
+        <translation>더 나은 그룹 탭을 만들고 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2253,6 +2301,10 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Cancel</source>
         <translation>취소</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>곧 제공</translation>
     </message>
 </context>
 <context>

@@ -78,8 +78,10 @@ static QString dbColText(sqlite3_stmt *st, int i)
     return t ? QString::fromUtf8(reinterpret_cast<const char*>(t)) : QString();
 }
 
-// Chats tab source: every 1-1 thread with a stored message. Name: member names, then the contact snapshot,
-// then the sender name of the last incoming message. Avatar link from the snapshot, picture from avatar_meta.
+// Chats tab source: every thread (1-1 or group) with a stored message. 1-1 name: member names, then the contact
+// snapshot, then the sender name of the last incoming message. Group name: the known group names, then the group
+// cache; it is left empty when unknown (the sender of the last message is not the group's name). Avatar link from
+// the snapshot / group cache, picture from avatar_meta.
 QVariantList ZaloService::cachedChatThreads()
 {
     QVariantList out;
@@ -91,20 +93,30 @@ QVariantList ZaloService::cachedChatThreads()
         "SELECT m.threadId, "
         "  (SELECT x.dName FROM messages x WHERE x.threadId=m.threadId AND x.isMine=0 "
         "     AND x.dName IS NOT NULL AND x.dName<>'' ORDER BY CAST(x.ts AS INTEGER) DESC LIMIT 1), "
-        "  cs.name, cs.avatarUrl, am.localPath "
+        "  cs.name, cs.avatarUrl, am.localPath, gc.name, gc.avatar, MAX(m.isGroup) "
         "FROM messages m "
         "LEFT JOIN contact_snapshot cs ON cs.uid = m.threadId "
         "LEFT JOIN avatar_meta am ON am.threadId = m.threadId "
-        "GROUP BY m.threadId HAVING MAX(m.isGroup) = 0;";
+        "LEFT JOIN group_cache gc ON gc.groupId = m.threadId "
+        "GROUP BY m.threadId;";
     sqlite3_stmt *st = 0;
     if (sqlite3_prepare_v2(m_db, sql, -1, &st, 0) != SQLITE_OK) return out;
     while (sqlite3_step(st) == SQLITE_ROW) {
         QString tid = dbColText(st, 0);
         if (tid.isEmpty() || tid == m_uid) continue;
+        const bool isGroup = sqlite3_column_int(st, 7) != 0;
 
-        QString name = m_memberNames.value(tid);
-        if (name.isEmpty()) name = dbColText(st, 2);
-        if (name.isEmpty()) name = dbColText(st, 1);
+        QString name, avatar;
+        if (isGroup) {
+            name = m_groupNames.value(tid);
+            if (name.isEmpty()) name = dbColText(st, 5);
+            avatar = dbColText(st, 6);
+        } else {
+            name = m_memberNames.value(tid);
+            if (name.isEmpty()) name = dbColText(st, 2);
+            if (name.isEmpty()) name = dbColText(st, 1);
+            avatar = dbColText(st, 3);
+        }
 
         QString localAvatar = dbColText(st, 4);
         QString fsPath = localAvatar.startsWith("file://") ? localAvatar.mid(7) : localAvatar;
@@ -113,8 +125,8 @@ QVariantList ZaloService::cachedChatThreads()
         QVariantMap t;
         t["threadId"]    = tid;
         t["name"]        = name;
-        t["isGroup"]     = false;
-        t["avatar"]      = dbColText(st, 3);
+        t["isGroup"]     = isGroup;
+        t["avatar"]      = avatar;
         t["localAvatar"] = localAvatar;
         out.append(t);
     }

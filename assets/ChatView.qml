@@ -849,7 +849,6 @@ Page {
                 chatViewPage.createdGroupName   = newName;
                 chatViewPage.createdGroupAvatar = newAvatar;
                 chatViewPage.openGroupRequested = true;
-                zService.fetchConversations();
             }
             onGroupRenamed: { chatViewPage.threadName = newName; }
             onGroupAvatarUpdated: { chatViewPage.avatarUrl = newAvatar; }

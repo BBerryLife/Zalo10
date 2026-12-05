@@ -147,14 +147,14 @@ void ZaloService::onGroupManageDone()
     if (op == "create") {
         QString newId = data["groupId"].toString();
         if (ok && newId.isEmpty()) { ok = false; err = "Zalo did not return the new group"; }
-        if (ok && !gnm.isEmpty()) m_groupNames[newId] = gnm;
+        if (ok && !gnm.isEmpty()) { m_groupNames[newId] = gnm; saveGroupCacheOne(newId, gnm, QString()); }
         emit createGroupDone(ok, ok ? newId : QString(), err);
     } else if (op == "add") {
         int failed = data["errorMembers"].toList().size();
         if (ok && failed > asked) failed = asked;
         emit addGroupMembersDone(gid, ok, failed, err);
     } else if (op == "rename") {
-        if (ok && !gid.isEmpty()) m_groupNames[gid] = gnm;
+        if (ok && !gid.isEmpty()) { m_groupNames[gid] = gnm; saveGroupCacheOne(gid, gnm, QString()); }
         emit changeGroupNameDone(gid, ok, err);
     } else if (op == "gavatar") {
         emit changeGroupAvatarDone(gid, ok, err);

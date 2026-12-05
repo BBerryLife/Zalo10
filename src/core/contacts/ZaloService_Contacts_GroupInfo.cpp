@@ -136,7 +136,10 @@ void ZaloService::onGroupInfoDone()
     info["adminIds"]    = QVariant(adminIds);
     info["setting"]     = g["setting"].toMap();
     info["members"]     = members;
-    if (!g["name"].toString().isEmpty()) m_groupNames[gid] = g["name"].toString();
+    if (!g["name"].toString().isEmpty()) {
+        m_groupNames[gid] = g["name"].toString();
+        saveGroupCacheOne(gid, g["name"].toString(), av);   // so the Chats row keeps its name / picture next start
+    }
     emit groupInfoReady(gid, info, QString());
 }
 
