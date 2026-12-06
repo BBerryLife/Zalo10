@@ -170,15 +170,24 @@ class SRTP:
         return body+tag
 
     def unprotect(self, packet):
+        self.why = ''   # why the last packet was refused (relaymedia retries other keys on 'tag')
         if len(packet) > 8192:
+            self.why = 'size'
             return None
         try:
             seq, ssrc, offset = parse_rtp(packet)
         except (ValueError, struct.error):
+            self.why = 'rtp'
             return None
-        self.why = ''   # why the last packet was refused (relaymedia retries other keys on 'tag')
-        if ssrc != self.ssrc or len(packet)-offset <= 10 or packet[1] & 127 not in self.payload_types:
-            self.why = 'header'
+        self.seen = (ssrc, packet[1] & 127, len(packet), seq)   # for the diagnosis log
+        if ssrc != self.ssrc:
+            self.why = 'ssrc'
+            return None
+        if len(packet)-offset <= 10:
+            self.why = 'short'
+            return None
+        if packet[1] & 127 not in self.payload_types:
+            self.why = 'pt'
             return None
         roc = 0 if self.highest < 0 else self.highest//65536
         if self.highest >= 0:
@@ -382,7 +391,7 @@ class VoiceDSP:
 class Audio:
     # Video=True opens the speaker/microphone as a video chat (loudspeaker); a voice call opens them as a
     # Voice call (earpiece) - needs a libq10audio.so with q10_audio_open_type; an older library keeps the previous behaviour.
-    def __init__(self, path, capture=False, ringtone=False, video=False, speaker=False, ring_mode=None):
+    def __init__(self, path, capture=False, ringtone=False, video=False, speaker=False, ring_mode=None, video_fallback=False):
         self.lib = C.CDLL(path)
         self.lib.q10_audio_open.argtypes = [C.POINTER(C.c_void_p),C.c_int]
         self.lib.q10_audio_open.restype = C.c_int
@@ -424,7 +433,9 @@ class Audio:
         elif hasattr(self.lib,'q10_audio_open_type'):
             self.lib.q10_audio_open_type.argtypes=[C.POINTER(C.c_void_p),C.c_int,C.c_int]
             self.lib.q10_audio_open_type.restype=C.c_int
-            self.audio_type=4 if video else 0
+            # video_fallback: a video call's speaker opens the direct loudspeaker device below like a voice call does;
+            # only if that fails does it fall back to the audio manager's video-chat route (type 4)
+            self.audio_type=4 if (video or (video_fallback and speaker and not capture)) else 0
             result=-1
             if capture:
                 # Video calls use this clean path too (it used to be voice-only): through audio_manager (type 4) the mic

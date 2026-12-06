@@ -30,6 +30,40 @@ def extend_data(server,video=False):
         "video":{"codec":[{"name":"h264","payload":97}]}}
 
 
+SECRET_NAMES=('sess','addr','ip','name','avatar','token','key','phone','uid','secret','pass')
+
+
+def show_diag(tag,obj_,depth=0):
+    # Settings of the call set-up for the diagnosis log: names, numbers and sizes only, never secrets
+    out=[]
+    if not isinstance(obj_,dict):return '%s:%s' % (tag,type(obj_).__name__)
+    for k in sorted(obj_.keys()):
+        v=obj_[k];low=str(k).lower()
+        if any(x in low for x in SECRET_NAMES):
+            out.append('%s=<%s>' % (k,type(v).__name__ if not isinstance(v,str) else 'len%d' % len(v)));continue
+        if isinstance(v,bool) or isinstance(v,int) or isinstance(v,float):out.append('%s=%s' % (k,v))
+        elif isinstance(v,str):
+            if k in ('codec',) or len(v)<=24:out.append('%s=%s' % (k,v.strip()[:200]))
+            else:
+                inner=obj(v)
+                if inner and depth<2:out.append('%s={%s}' % (k,show_diag(k,inner,depth+1)))
+                else:out.append('%s=<len%d>' % (k,len(v)))
+        elif isinstance(v,dict) and depth<2:out.append('%s={%s}' % (k,show_diag(k,v,depth+1)))
+        elif isinstance(v,list):out.append('%s=[%d %s]' % (k,len(v),type(v[0]).__name__ if v else ''))
+        else:out.append('%s=<%s>' % (k,type(v).__name__))
+    return ' '.join(out)
+
+
+def diag_log(text):
+    try:
+        d='/accounts/1000/shared/documents/zalo10/log'
+        if not os.path.isdir(d):os.makedirs(d)
+        p=os.path.join(d,'zalo_diag.txt')
+        if os.path.exists(p) and os.stat(p).st_size>200000:os.rename(p,p+'.old')
+        with open(p,'a') as f:f.write(time.strftime('%d/%m %H:%M:%S ')+text+'\n')
+    except (OSError,IOError):pass
+
+
 def srtp_key_from(*objs):
     # Newer Zalo apps may send a separate voice key (srtpKey) instead of using the first 30 bytes of the session id.
     # RelayMedia tries it first and falls back to the session id if the other side does not authenticate with it.
@@ -60,6 +94,12 @@ class CallCore:
         if self.call:value['video']=bool(self.call.get('video'))
         if reason:
             value["reason"]=reason
+        if state=='idle' and getattr(self,'end_log',None):   # connected call -> logendcall
+            value['log']=self.end_log;self.end_log=None
+        if state=='idle' and getattr(self,'pc_self',None):   # tell our own other devices (Zalo PC/Mac) too
+            value['pcself']=self.pc_self;self.pc_self=None
+        if state=='idle' and getattr(self,'pc_end',None):    # Zalo PC's own endcall
+            value['pcend']=self.pc_end;self.pc_end=None
         self.event(value)
 
     def make_call(self,peer,video=False):
@@ -79,6 +119,9 @@ class CallCore:
         if not ok:
             self.finish("api_error_%s" % error,signal=(command!=401))
             return
+        if command in (401,402,416):
+            try:diag_log('api %d reply: %s' % (command,show_diag('r',data if isinstance(data,dict) else {})))
+            except Exception as e:diag_log('api show error %s' % type(e).__name__)
         if command==401 and c["state"]=="calling":
             if data.get("status") or not data.get("servers") or not data.get("sessId"):
                 self.finish("call_setup_refused",False)
@@ -165,6 +208,8 @@ class CallCore:
                 return
             if not 0<number<0x80000000 or not 0<local_uid<=0xffffffff or not 0<peer_uid<=0xffffffff:
                 return
+            try:diag_log('in request data: '+show_diag('d',d)+' || params: '+show_diag('p',p)+' || extend: '+show_diag('x',extra))
+            except Exception as e:diag_log('in request show error %s' % type(e).__name__)
             servers=[{"rtpaddr":d.get("rtpAddress"),"rtcpaddr":d.get("rtcpAddress")}]
             alternatives=extra.get("serverAddr")
             if isinstance(alternatives,list):
@@ -187,6 +232,8 @@ class CallCore:
                 k=srtp_key_from(d)
                 if k and not c.get('srtp_key'):c['srtp_key']=k
             except Exception:pass
+            try:diag_log('answer data: '+show_diag('d',d)+' || params: '+show_diag('p',obj(d.get('params')))+' || extend: '+show_diag('x',obj(obj(d.get('params')).get('extendData') or d.get('extendData'))))
+            except Exception as e:diag_log('answer show error %s' % type(e).__name__)
             if c["role"]=="callee":
                 if c['state']=='incoming':
                     self.finish("answered_on_another_device",False)
@@ -253,8 +300,13 @@ class CallCore:
         if not c:
             return
         self.ended[str(c["id"])]=self.clock()
+        if c.get('started') and str(c.get('peer','')).isdigit():   # connected call: log it on Zalo (logendcall)
+            self.end_log={'callId':c['id'],'partnerId':c['peer'],'duration':max(1,int(round(self.clock()-c['started']))),
+                          'role':1 if c['role']=='caller' else 0,'server':str((c.get('server') or {}).get('rtpaddr') or '')}
         if len(self.ended)>256:
             self.ended.pop(min(self.ended,key=self.ended.get))
+        if signal and c.get("role")=="callee":   # our own other devices keep ringing unless told the call is over
+            self.pc_self={'callId':c["id"],'callType':int(bool(c.get('video')))}
         if signal:
             if c["state"]=="incoming":
                 sv=(c.get("servers") or [{}])[0] or {}   # Zalo refuses (114) a decline without addresses
@@ -263,6 +315,8 @@ class CallCore:
             else:
                 command=409 if c["state"]=="connected" else 405
                 data={"callId":c["id"],"toId":c["peer"],"callType":int(bool(c.get('video')))}
+                if command==409 and str(c["peer"]).isdigit():   # also Zalo PC's endcall
+                    self.pc_end={'uidTo':c["peer"],'callId':c["id"]}
                 if command==409:   # endcall of a connected call: who it was with and how long it lasted
                     data["partnerId"]=c["peer"]
                     data["duration"]=max(1,int(round(self.clock()-c.get("started",self.clock()))))

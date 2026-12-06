@@ -20,6 +20,35 @@ from relaymedia import RelayMedia
 from q10media import AudioOpenError
 from root_alerts import CallAlert
 
+def raise_priority():
+    # The audio loop must not lose the CPU to the video decoders and the UI of the app (video calls with a camera on
+    # made the speaker crackle while the same call with cameras off was clean). Threads started later inherit this.
+    # QNX lets an ordinary process go up to priority 19; the app's own threads run at 10. Override in
+    # Documents/zalo10/engine_prio.txt: a number (e.g. 12) or "off".
+    from callcore import diag_log
+    try:
+        import ctypes
+        target=15
+        try:
+            with open('/accounts/1000/shared/documents/zalo10/engine_prio.txt') as f:
+                v=f.read().strip().lower()
+            if v=='off':return
+            if v:target=max(1,min(19,int(v)))
+        except (IOError,OSError,ValueError):
+            pass
+        libc=ctypes.CDLL(None)
+        libc.getprio.argtypes=[ctypes.c_int];libc.getprio.restype=ctypes.c_int
+        libc.setprio.argtypes=[ctypes.c_int,ctypes.c_int];libc.setprio.restype=ctypes.c_int
+        before=libc.getprio(0)
+        if before>=target:
+            diag_log('engine priority %d (kept)' % before);return
+        libc.setprio(0,target)
+        diag_log('engine priority %d -> %d' % (before,libc.getprio(0)))
+    except Exception as error:
+        try:diag_log('engine priority not changed: %s' % type(error).__name__)
+        except Exception:pass
+
+
 def record_health(socket_path,stage):
     if not socket_path:return
     path=os.path.join(os.path.dirname(socket_path),'zaloone-call-health')
@@ -81,9 +110,27 @@ class PhoneEngine:
                 self.emit({'event':'error','reason':'call_alert_unavailable'})
 
     def emit(self,event):
-        if self.args.socket and event.get('event') in ('state','api_result','media_preparing','error','audio_open_error','call_control','local_choice','open_ui'):
-            trace=dict((k,event[k]) for k in ('event','state','video','reason','command','ok','error_code','candidate_count','kind','stage','code') if k in event)
+        if event.get('event')=='state' and event.get('log'):   # a connected call ended: log it on Zalo (logendcall)
+            event=dict(event);self.pc_end_call(event.pop('log'),'logendcall2','call_log')
+        if event.get('event')=='state' and event.get('pcend'):   # Zalo PC's own endcall too
+            event=dict(event);self.pc_end_call(event.pop('pcend'))
+        if event.get('event')=='state' and event.get('pcself'):   # end on our own other devices (Zalo PC/Mac)
+            event=dict(event);info=event.pop('pcself')
+            self.pc_end_call(info,'selfend','pc_selfend')
+        if self.args.socket and event.get('event') in ('state','api_result','media_preparing','error','audio_open_error','call_control','local_choice','open_ui','pc_endcall','call_log','pc_selfend'):
+            trace=dict((k,event[k]) for k in ('event','state','video','reason','command','ok','error_code','candidate_count','kind','stage','code','error','message','late','variant') if k in event)
             trace['time']=int(time.time())
+            try:   # readable copy for checking (numbers and codes only); only while Documents/zalo10/trace_on.txt exists
+                if not os.path.exists('/accounts/1000/shared/documents/zalo10/trace_on.txt'):raise IOError('off')
+                d='/accounts/1000/shared/documents/zalo10'
+                if not os.path.isdir(d):os.makedirs(d)
+                p=os.path.join(d,'call_trace.txt')
+                if os.path.exists(p) and os.stat(p).st_size>65536:os.rename(p,p+'.old')
+                now=time.time()
+                with open(p,'a') as f:f.write(time.strftime('%H:%M:%S',time.localtime(now))+'.%03d '%int((now%1)*1000)+json.dumps(trace,sort_keys=True)+'\n')
+                try:os.chmod(p,0o666)
+                except OSError:pass
+            except (OSError,IOError):pass
             try:
                 path=os.path.join(os.path.dirname(self.args.socket),'zaloone-call-events')
                 if os.path.exists(path) and os.stat(path).st_size>32768:os.rename(path,path+'.previous')
@@ -138,6 +185,25 @@ class PhoneEngine:
             self.out_buffer=self.out_buffer[sent:]
         if self.client and len(self.out_buffer)>4194304:
             self.drop_client()          # the app stopped reading altogether; it reconnects
+
+    def pc_end_call(self,info,action='endcall',name='pc_endcall'):
+        # Zalo calls that need the session HTTP API (groupapi): endcall as Zalo PC sends it, logendcall after a
+        # connected call, selfend for our own other devices. One request at a time, off the call thread.
+        import threading
+        def work():
+            lock=getattr(self,'group_lock',None)
+            if lock is None:
+                self.group_lock=threading.Lock();lock=self.group_lock
+            with lock:
+                try:
+                    import groupapi
+                    ca=os.environ.get('Q10_CA_FILE') or os.path.join(self.root,'q10-ca.pem')
+                    res=groupapi.call(action,info,self.args.settings,ca)
+                except Exception as error:
+                    res={'ok':False,'error':'internal','kind':error.__class__.__name__}
+            try:self.emit({'event':name,'ok':bool(res.get('ok')),'error':str(res.get('error') or ''),'error_code':res.get('error_code',0),'message':str(res.get('message') or res.get('kind') or '')[:120],'variant':str(res.get('variant') or '')})
+            except Exception:pass
+        t=threading.Thread(target=work);t.daemon=True;t.start()
 
     def send(self,command,data):
         if not self.args.external_api and (not self.api or self.api.poll() is not None):
@@ -487,6 +553,7 @@ def main():
     if not 5<=args.max_call_seconds<=300:
         parser.error('Test duration must be between 5 and 300 seconds')
     record_health(args.socket,'starting')
+    raise_priority()
     try:
         engine=PhoneEngine(args)
     except Exception as exc:

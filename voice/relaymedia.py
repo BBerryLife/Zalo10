@@ -16,6 +16,17 @@ from q10media import Audio, Opus, SRTP, VoiceDSP, audio_header, control_header, 
 from videowire import VideoAssembler,packetize
 
 
+def trace_relay(d):
+    # Readable trace of what the relay sends around the end of a call (numbers only); only while
+    # Documents/zalo10/trace_on.txt exists, same file as the engine's call_trace.txt.
+    try:
+        import json
+        if not os.path.exists('/accounts/1000/shared/documents/zalo10/trace_on.txt'):return
+        p='/accounts/1000/shared/documents/zalo10/call_trace.txt';now=time.time()
+        with open(p,'a') as f:f.write(time.strftime('%H:%M:%S',time.localtime(now))+'.%03d '%int((now%1)*1000)+json.dumps(d,sort_keys=True)+'\n')
+    except Exception:pass
+
+
 def endpoint(value):
     if not isinstance(value,str) or len(value)>255 or value.count(':')!=1:
         raise ValueError("Unsupported relay address")
@@ -198,6 +209,14 @@ class RelayMedia:
                 continue
         if not self.candidates:
             self.failed('no_supported_ipv4_relay');return
+        self.diag_n=0;self.diag_probe=False
+        try:   # what the call looks like (names and sizes only, no ids or keys)
+            sess=call.get('session') or ''
+            kinds=''.join(sorted(set(('d' if c.isdigit() else 'a' if c.isalpha() else 'x') for c in sess)))
+            self.diag_line('call keys=%s session_len=%d session_chars=%s video=%s servers=%d srtpkey=%s' % (
+                ','.join(sorted(call.keys())),len(sess),kinds,call.get('video'),len(servers),bool(call.get('srtp_key'))))
+        except Exception as e:
+            self.diag_line('call info error %s' % type(e).__name__)
         self.nonces={} if call.get('video') else None
         self.key_locked_z84=None
         self.use_key_z84(self.key_list_z84()[0])
@@ -259,9 +278,12 @@ class RelayMedia:
                 if plain is None and getattr(self.rx,'why','')=='tag':
                     plain=self.try_keys_z84(rtp)
                 elif plain is not None and not self.key_locked_z84:
-                    self.key_locked_z84=self.key_name_z84
+                    self.key_locked_z84=self.key_name_z84;self.diag_line('key: using %s' % self.key_name_z84)
                 if plain is None:
-                    self.stats['dropped_auth_packets']+=1;continue
+                    self.stats['dropped_auth_packets']+=1
+                    try:self.diag_drop(rtp,p2p)
+                    except Exception:pass
+                    continue
                 now=self.clock();self.last_rx=now;self.rx_frames+=1;self.rx_interval+=1
                 self.stats['received_audio_packets']+=1
                 self.rx_meta_z9(rtp,self.rx.last_index,plain,now)
@@ -290,6 +312,9 @@ class RelayMedia:
                 self.feedback.received_rtcp(parsed['payload'],self.clock())
             elif kind==2 and parsed.get('cmd')==3 and self.active:
                 data=parsed['payload']
+                trace_relay({'event':'relay_peer_end','magic':parsed.get('magic'),'subcmd':parsed.get('subcmd'),'seq':parsed.get('seq'),
+                             'uid_is_peer':parsed.get('uid')==self.call.get('peer_uid'),'uid_is_me':parsed.get('uid')==self.call.get('local_uid'),
+                             'token_is_ours':parsed.get('token')==self.replies.get(self.chosen),'len':len(data),'kind':kind})
                 if len(data)>=4 and struct.unpack_from('<I',data)[0]==self.call['id']:
                     self.peer_end()
                     return
@@ -304,7 +329,9 @@ class RelayMedia:
             self.dsp=VoiceDSP(os.path.join(self.root,'libq10dsp.so'))
             self.duck_cfg_z()
             video=bool(self.call.get('video'))
-            self.playback=Audio(os.path.join(self.root,'libq10audio.so'),False,video=video and self.speaker_z19,speaker=self.speaker_z19)
+            # Video calls play through the same direct device as voice calls: the video-chat route (audio manager type 4,
+            # 16 kHz, no EQ) was much quieter on the loudspeaker
+            self.playback=Audio(os.path.join(self.root,'libq10audio.so'),False,speaker=self.speaker_z19,video_fallback=video)
             self.capture=Audio(os.path.join(self.root,'libq10audio.so'),True,video=video)
         except Exception:
             self.close_audio()
@@ -659,6 +686,44 @@ class RelayMedia:
             if not self.video_sequence:self.video_roc+=1
             self.twseq=(self.twseq+1)&65535;self.next_video=now+.012
 
+    def diag_line(self,text):
+        try:
+            d='/accounts/1000/shared/documents/zalo10/log'
+            if not os.path.isdir(d):os.makedirs(d)
+            p=os.path.join(d,'zalo_diag.txt')
+            if os.path.exists(p) and os.stat(p).st_size>200000:os.rename(p,p+'.old')
+            with open(p,'a') as f:f.write(time.strftime('%d/%m %H:%M:%S ')+text+'\n')
+        except (OSError,IOError):pass
+
+    def diag_drop(self,rtp,p2p):
+        # Why audio packets are refused (first 10 of each call), and one probe of other key forms when the tag fails
+        self.diag_n=getattr(self,'diag_n',0)+1
+        if self.diag_n>10:return
+        seen=getattr(self.rx,'seen',(0,0,len(rtp),0))
+        self.diag_line('drop %d why=%s len=%d ssrc=%08x want=%08x pt=%d seq=%d p2p=%d first_bytes=%s' % (
+            self.diag_n,getattr(self.rx,'why','?'),seen[2],seen[0]&0xffffffff,self.rx.ssrc&0xffffffff,seen[1],seen[3],int(bool(p2p)),
+            ' '.join('%02x' % b for b in bytearray(rtp[:2]))))
+        if getattr(self.rx,'why','')!='tag' or self.diag_probe:return
+        self.diag_probe=True
+        sess=self.call.get('session') or ''
+        cands=[]
+        try:cands.append(('first30',sess.encode('utf-8')[:30]))
+        except Exception:pass
+        try:cands.append(('last30',sess.encode('utf-8')[-30:]))
+        except Exception:pass
+        try:
+            import base64
+            b=base64.b64decode(sess.encode('ascii'))
+            if len(b)>=30:cands.append(('b64first30',b[:30]))
+        except Exception:pass
+        tried=[]
+        for name,m in cands:
+            for sname,ssrc in (('peer',self.call['peer_uid']),('seen',seen[0]),('local',self.call['local_uid'])):
+                try:ok=SRTP(m,ssrc,payload_types=(112,113)).unprotect(rtp) is not None
+                except Exception:ok='err'
+                tried.append('%s/%s=%s' % (name,sname,ok))
+        self.diag_line('probe '+' '.join(tried))
+
     def key_list_z84(self):
         # Candidate voice keys, newest kind first: the separate srtpKey (when Zalo sent one), then the session id
         out=[]
@@ -671,7 +736,7 @@ class RelayMedia:
         name,master=named
         call=self.call
         self.key_name_z84=name
-        self.tx,self.rx=SRTP(master,call['local_uid'],nonce_guard=self.nonces),SRTP(master,call['peer_uid'])
+        self.tx,self.rx=SRTP(master,call['local_uid'],nonce_guard=self.nonces),SRTP(master,call['peer_uid'],payload_types=(112,113))
         self.vtx=SRTP(master,call['local_uid'],payload_types=(97,98),nonce_guard=self.nonces,stream='video')
         self.vrx=SRTP(master,call['peer_uid'],payload_types=(97,98))
 
@@ -680,10 +745,11 @@ class RelayMedia:
         if self.key_locked_z84:return None
         for named in self.key_list_z84():
             if named[0]==self.key_name_z84:continue
-            probe=SRTP(named[1],self.call['peer_uid'])
+            probe=SRTP(named[1],self.call['peer_uid'],payload_types=(112,113))
             plain=probe.unprotect(rtp)
             if plain is not None:
                 self.use_key_z84(named);self.rx=probe;self.key_locked_z84=named[0]
+                self.diag_line('key: using %s (the other side authenticated with it)' % named[0])
                 return plain
         return None
 
@@ -697,9 +763,9 @@ class RelayMedia:
         path=os.path.join(self.root,'libq10audio.so')
         self.playback.close();self.playback=None
         try:
-            self.playback=Audio(path,False,video=video and on,speaker=on);self.speaker_z19=on
+            self.playback=Audio(path,False,speaker=on,video_fallback=video);self.speaker_z19=on
         except Exception:
-            self.playback=Audio(path,False,video=video and self.speaker_z19,speaker=self.speaker_z19)
+            self.playback=Audio(path,False,speaker=self.speaker_z19,video_fallback=video)
         self.stats['speaker_switch']=self.stats.get('speaker_switch',0)+1
         return self.speaker_z19
 
@@ -714,8 +780,31 @@ class RelayMedia:
         self.rec_flush_z9()
         self.active=False;self.close_audio()
         if self.sock:
-            if self.call:
-                for address,token in self.replies.items():
-                    self.send(control_header(3,self.call['local_uid'],token)+struct.pack('<I',self.call['id']),address)
-            self.sock.close();self.sock=None
+            sock,call,replies,chosen=self.sock,self.call,dict(self.replies),self.chosen
+            self.sock=None
+            def linger():   # end packet 3 times (one can get lost), then listen 3 s and trace what the relay answers
+                try:
+                    for n in range(3):
+                        if call:
+                            for address,token in replies.items():
+                                try:sock.sendto(control_header(3,call['local_uid'],token)+struct.pack('<I',call['id']),address)
+                                except socket.error:pass
+                        time.sleep(0.05)
+                    trace_relay({'event':'relay_end_sent','times':3,'servers':len(replies)})
+                    sock.settimeout(0.3);t0=time.time();seen=0
+                    while time.time()-t0<3.0 and seen<20:
+                        try:pkt,addr=sock.recvfrom(8192)
+                        except socket.timeout:continue
+                        except socket.error:break
+                        if not pkt or pkt[0] not in (1,2):continue
+                        try:p=unwrap_relay(pkt)
+                        except Exception:continue
+                        seen+=1
+                        trace_relay({'event':'relay_after_end','kind':p.get('kind'),'cmd':p.get('cmd'),'subcmd':p.get('subcmd'),'magic':p.get('magic'),
+                                     'from_chosen':addr==chosen,'len':len(p.get('payload') or b'')})
+                finally:
+                    try:sock.close()
+                    except Exception:pass
+            import threading
+            t=threading.Thread(target=linger);t.daemon=True;t.start()
         self.call=None
