@@ -100,14 +100,15 @@ NavigationPane {
         var q = contactsNav.searchText.toLowerCase().trim();
         searchModel.clear();
         AvatarHub.invalidate("contactsSearch");
-        for (var i = 0; i < contactModel.size(); i++) {
-            var f = contactModel.value(i);
-            if (q.length === 0) {
-                searchModel.append(f);
-            } else {
+        // Empty query: the search model is not shown (searchVisible is false), so do not copy every contact into it.
+        if (q.length > 0) {
+            var hits = [];
+            for (var i = 0; i < contactModel.size(); i++) {
+                var f = contactModel.value(i);
                 var name = (f.name || f.displayName || "").toLowerCase();
-                if (name.indexOf(q) !== -1) searchModel.append(f);
+                if (name.indexOf(q) !== -1) hits.push(f);
             }
+            if (hits.length > 0) searchModel.append(hits);   // one append instead of one per hit
         }
         contactsEmpty.visible = (contactModel.size() === 0);
     }

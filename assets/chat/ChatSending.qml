@@ -93,8 +93,9 @@ QtObject {
                 ts:         String(new Date().getTime()),
                 selfName:   chatViewPage.selfName
             };
+            chatViewPage.seedRow(imgPlaceholder);
             msgModel.append(imgPlaceholder);
-            chatViewPage.rebuildGroups(true);
+            chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
             zService.sendPhoto(chatViewPage.threadId, imgPath, chatViewPage.isGroup, caption);
             return;
         }
@@ -120,8 +121,9 @@ QtObject {
             placeholder.quoteCliMsgId   = chatViewPage.pendingReplyCliMsgId;
             placeholder.quoteTs         = chatViewPage.pendingReplyTs;
         }
+        chatViewPage.seedRow(placeholder);
         msgModel.append(placeholder);
-        chatViewPage.rebuildGroups(true);
+        chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
 
         chatViewPage.pendingMsg = txt;
 
@@ -206,8 +208,9 @@ QtObject {
             ts:       String(new Date().getTime()),
             selfName: chatViewPage.selfName
         };
+        chatViewPage.seedRow(mf);
         msgModel.append(mf);
-        chatViewPage.rebuildGroups(true);
+        chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
         msgList.uploadFileActive = true;
         msgList.uploadFilePercent = 0;
         zService.sendFile(chatViewPage.threadId, path, chatViewPage.isGroup);
@@ -335,7 +338,7 @@ QtObject {
         var fsize = zService.getFileSize(sysPath);
         var name = sysPath.substring(sysPath.lastIndexOf("/") + 1);
         var content = '{"fileSize":' + fsize + ',"fileName":' + JSON.stringify(name) + '}';
-        msgModel.append({
+        var stickerRow = {
             msgId:      "local_img_" + new Date().getTime(),
             content:    content,
             msgType:    2,
@@ -348,8 +351,10 @@ QtObject {
             dName:      chatViewPage.selfName,
             ts:         String(new Date().getTime()),
             selfName:   chatViewPage.selfName
-        });
-        chatViewPage.rebuildGroups(true);
+        };
+        chatViewPage.seedRow(stickerRow);
+        msgModel.append(stickerRow);
+        chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
         zService.sendSticker(chatViewPage.threadId, sysPath, chatViewPage.isGroup);
     }
 

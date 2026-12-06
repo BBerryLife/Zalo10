@@ -209,7 +209,7 @@ void ZaloService::onPinGroupMessageDone()
         return;
     }
     emit pinMessageDone(true, QString());
-    sendHubNotification(m_groupNames.value(groupId, "Zalo10"), "You pinned a message", groupId, true);
+    sendHubNotification(hubTitleFor(groupId, true, QString()), "You pinned a message", groupId, true);
 }
 
 void ZaloService::createGroupNote(const QString &groupId, const QString &title, bool pinAct)
@@ -281,5 +281,5 @@ void ZaloService::onCreateGroupNoteDone()
         return;
     }
     emit createNoteDone(true, QString());
-    sendHubNotification(m_groupNames.value(groupId, "Zalo10"), "You created a note", groupId, true);
+    sendHubNotification(hubTitleFor(groupId, true, QString()), "You created a note", groupId, true);
 }

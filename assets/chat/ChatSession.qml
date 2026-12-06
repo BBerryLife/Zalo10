@@ -52,13 +52,19 @@ QtObject {
         chatViewPage.hasMoreOlder = !!(cached && cached.length >= chatViewPage.historyPageSize);
         if (cached && cached.length > 0) {
             var newCache = {};
+            var openRows = [];
+            var allReactions = msgList.reactionsByMsg;   // one read: the property returns a copy each time
+            var openStates = chatViewPage.msgStates;     // likewise
             for (var i = 0; i < cached.length; i++) {
                 var c = cached[i];
                 c.selfName = chatViewPage.selfName || "Me";
                 c.isMine = (c.isMine === "true" || c.isMine === 1 || c.isMine === true);
                 if (c.msgId) newCache[c.msgId] = c.isMine;
-                c.reactions = c.msgId ? msgList.summarizePills(c.msgId) : [];
-                msgModel.append(c);
+                c.reactions = c.msgId ? msgList.summarizePills(c.msgId, allReactions) : [];
+                // Final derived fields from the start: the page is built once instead of being appended and then
+                // cleared and appended again by rebuildGroups().
+                chatViewPage.seedRow(c, openStates);
+                openRows.push(c);
 
                 var isPhoto = (c.msgType === 2 || c.msgType === "2");
                 var hasLocal = (c.localImage && c.localImage.length > 0);
@@ -77,7 +83,14 @@ QtObject {
                 }
             }
             chatViewPage.dbIsMineCache = newCache;
-            chatViewPage.rebuildGroups(true);
+            // Real run grouping (top/middle/bottom) before the one append, so no row has to be rebuilt afterwards.
+            chatViewPage.computeGroups(openRows, 0, openRows.length, 0, openStates);
+            msgModel.append(openRows);
+            // Jump to the newest message without the long animated scroll from the top; the zero-interval timer scrolls
+            // once the list has laid out (and arms the "no load older right after a rebuild" guard).
+            rebuildFlushTimer.pendingScroll = true;
+            rebuildFlushTimer.pendingScrollInstant = true;
+            rebuildFlushTimer.start();
         }
 
         zService.fetchMessages(chatViewPage.threadId, chatViewPage.isGroup);

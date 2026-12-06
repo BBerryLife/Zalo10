@@ -72,7 +72,7 @@ void ZaloService::onCreateGroupPollDone()
         return;
     }
     emit createPollDone(true, QString());
-    sendHubNotification(m_groupNames.value(groupId, "Zalo10"), "You created a poll", groupId, true);
+    sendHubNotification(hubTitleFor(groupId, true, QString()), "You created a poll", groupId, true);
 }
 
 // GET with encrypted params in the query string. Empty optionIds clears the vote.
@@ -150,7 +150,7 @@ void ZaloService::onVoteGroupPollDone()
         outOpts.append(oo);
     }
     emit votePollDone(true, pollId, outOpts, QString());
-    sendHubNotification(m_groupNames.value(groupId, "Zalo10"), "You voted in a poll", groupId, true);
+    sendHubNotification(hubTitleFor(groupId, true, QString()), "You voted in a poll", groupId, true);
 }
 
 // POST with encrypted params in the body. Only the per-option "voters" are new, so they stay in

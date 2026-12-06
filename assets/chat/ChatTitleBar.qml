@@ -23,9 +23,14 @@ TitleBar {
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill
                 layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                // The avatar's width is learned from the header height after the first layout pass (titleBarLUH); the
+                // implicit layout animation turned that correction into a visible slide to the right once the chat had
+                // loaded. Header geometry must settle without animating.
+                implicitLayoutAnimationsEnabled: false
 
                 Container {
                     id: avatarBlock
+                    implicitLayoutAnimationsEnabled: false
                     verticalAlignment: VerticalAlignment.Fill
                     layout: DockLayout {}
                     preferredWidth: titleBarLUH.layoutFrame.height > 0 ? titleBarLUH.layoutFrame.height : ui.du(7)
@@ -56,6 +61,7 @@ TitleBar {
                 }
 
                 Container {
+                    implicitLayoutAnimationsEnabled: false
                     verticalAlignment: VerticalAlignment.Center
                     leftPadding: ui.du(1.5)
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }

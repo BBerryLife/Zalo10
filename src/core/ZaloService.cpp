@@ -25,6 +25,7 @@
 #include <QBuffer>
 #include <QFile>
 #include <QImage>
+#include <QImageReader>
 #include <QSslConfiguration>
 #include <QSslSocket>
 #include <QSslError>
@@ -45,6 +46,10 @@ QSize ZaloService::imageDimensions(const QString &localFileUrlOrPath) const
     QString p = localFileUrlOrPath;
     if (p.startsWith("file://")) p = p.mid(7);
     if (p.isEmpty()) return QSize();
+    // Read the size from the file header: decoding the whole picture just to learn its size is expensive on-device.
+    QImageReader reader(p);
+    const QSize headerSize = reader.size();
+    if (headerSize.isValid()) return headerSize;
     QImage img(p);
     if (img.isNull()) return QSize();
     return img.size();
@@ -156,6 +161,12 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
         // Sender uid of the quoted message ("" if unknown).
         sqlite3_exec(m_db, "ALTER TABLE messages ADD COLUMN quoteOwnerId   TEXT DEFAULT '';", 0, 0, 0);
         sqlite3_exec(m_db, "CREATE INDEX IF NOT EXISTS idx_thread ON messages(threadId,ts);", 0, 0, 0);
+        // dbLoadMessagesPage() orders by CAST(ts AS INTEGER) (ts is TEXT), which idx_thread cannot serve, so every chat
+        // open sorted the whole thread. An index on that expression lets it read just the newest rows. Expression
+        // indexes need SQLite 3.9.0; on an older library the statement is skipped and the query works as before.
+        if (sqlite3_libversion_number() >= 3009000) {
+            sqlite3_exec(m_db, "CREATE INDEX IF NOT EXISTS idx_thread_tsint ON messages(threadId, CAST(ts AS INTEGER), msgId);", 0, 0, 0);
+        }
         sqlite3_exec(m_db,
             "CREATE TABLE IF NOT EXISTS message_reactions ("
             "  msgId    TEXT NOT NULL,"

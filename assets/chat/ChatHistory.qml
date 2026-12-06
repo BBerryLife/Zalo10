@@ -31,10 +31,42 @@ QtObject {
         rebuildFlushTimer.start();
     }
 
+    // Re-bind one row whose picture/sticker path changed. replace() does not make the ImageView delegate re-bind
+    // imageSource, so the row is removed and inserted again: only that row is rebuilt and the scroll position stays.
+    // msgList.fullRebuildOnMedia = true restores the old whole-model rebuild (clear() + deferred append).
+    function refreshRowFresh(idx, row) {
+        msgModel.removeAt(idx);
+        msgModel.insert(idx, row);
+    }
+
     function applyImageUpdate(msgId, localPath, imgWidth, imgHeight) {
         chatViewPage.flushPendingRebuild();
         var size = msgModel.size();
         if (size === 0) return;
+        if (!msgList.fullRebuildOnMedia) {
+            var atEnd = !!msgScrollState.atEnd;
+            var fv = msgScrollState.firstVisibleItem;
+            var fvi = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : -1;
+            for (var k = size - 1; k >= 0; k--) {
+                var row = msgModel.value(k);
+                if ((row.msgId || "") !== msgId) continue;
+                row.localImage = localPath;
+                if (imgWidth  > 0) row.imgWidth  = imgWidth;
+                if (imgHeight > 0) row.imgHeight = imgHeight;
+                chatViewPage.refreshRowFresh(k, row);
+                // The bubble height changes once the real picture size is known: keep the reading position.
+                if (atEnd) {
+                    rebuildFlushTimer.pendingScroll = true;
+                    rebuildFlushTimer.pendingScrollInstant = true;
+                    rebuildFlushTimer.start();
+                } else if (fvi >= 0 && k <= fvi) {
+                    rebuildFlushTimer.pendingKeep = fvi;
+                    rebuildFlushTimer.start();
+                }
+                return;
+            }
+            return;
+        }
         var items = [];
         var found = false;
         for (var j = 0; j < size; j++) {
@@ -48,20 +80,31 @@ QtObject {
             items.push(d);
         }
         if (!found) return;
-        // msgModel.replace() does not make the ImageView delegate re-bind imageSource. clear() + deferred re-append
-        // (rebuildFlushTimer) forces an empty layout pass that drops the stale pooled Controls.
         chatViewPage.rebuildKeepingScroll(items);
     }
 
-    // Sticker counterpart of applyImageUpdate: patch the rows (a sticker can appear several times), then rebuild.
+    // Sticker counterpart of applyImageUpdate: patch the rows (a sticker can appear several times).
     // stickerBubble reads ListItemData.stickerLocalPath as a plain property.
     function applyStickerUpdate(stickerId, localPath) {
         chatViewPage.flushPendingRebuild();
         var size = msgModel.size();
         if (size === 0) return;
+        var needle = '"stickerId":' + stickerId;
+        if (!msgList.fullRebuildOnMedia) {
+            // A sticker can appear several times: patch each matching row in place. Indexes do not shift because
+            // removeAt()+insert() keeps the row count.
+            for (var k = 0; k < size; k++) {
+                var row = msgModel.value(k);
+                if ((row.msgType === 5 || row.msgType === "5") && (row.content || "").indexOf(needle) >= 0
+                    && row.stickerLocalPath !== localPath) {
+                    row.stickerLocalPath = localPath;
+                    chatViewPage.refreshRowFresh(k, row);
+                }
+            }
+            return;
+        }
         var items = [];
         var found = false;
-        var needle = '"stickerId":' + stickerId;
         for (var j = 0; j < size; j++) {
             var d = msgModel.value(j);
             if ((d.msgType === 5 || d.msgType === "5") && (d.content || "").indexOf(needle) >= 0) {
@@ -227,6 +270,7 @@ QtObject {
         var page = zService.dbLoadMessagesPage(chatViewPage.threadId, String(oldest.ts), want + 1);
         var existing = chatViewPage.buildExistingIds();
         var cache = chatViewPage.dbIsMineCache;
+        var allReactions = msgList.reactionsByMsg;   // one read: the property returns a copy each time
         var fresh = [];
         for (var i = 0; i < page.length; i++) {
             var c = page[i];
@@ -234,7 +278,7 @@ QtObject {
             c.selfName = chatViewPage.selfName || "Me";
             c.isMine = (c.isMine === "true" || c.isMine === 1 || c.isMine === true);
             cache[c.msgId] = c.isMine;
-            c.reactions = msgList.summarizePills(c.msgId);
+            c.reactions = msgList.summarizePills(c.msgId, allReactions);
             fresh.push(c);
 
             var isPhoto = (c.msgType === 2 || c.msgType === "2");
@@ -279,39 +323,47 @@ QtObject {
             chatViewPage.loadingOlder = false;
     }
 
-    function rebuildGroups(scrollAfter, prependItems) {
-        // A deferred update on rebuildFlushTimer must be applied before the next one is queued, otherwise the second
-        // pendingItems overwrites the first and a message can vanish.
-        chatViewPage.flushPendingRebuild();
+    // The derived fields rebuildGroups() would compute for a row that has no neighbours yet. Rows appended with these
+    // already in place are built once with their final data: no clear()+re-append pass (which rebuilt every delegate)
+    // and no replace() of the row that was just added. Must stay in line with the loop in rebuildGroups().
+    // statesOpt (optional): msgStates read once by the caller (the property returns a copy on every read).
+    function seedRow(r, statesOpt) {
+        var st = statesOpt ? statesOpt : chatViewPage.msgStates;
+        var mine = chatViewPage.normMine(r.isMine);
+        r.isMine    = mine;
+        r.bubblePos = "full";
+        r.grouped   = false;
+        r.latestTs  = r.ts;
+        r.msgState  = mine ? (st[r.msgId || ""] || 1) : 0;
+        return r;
+    }
 
-        var prependCount = (prependItems && prependItems.length) ? prependItems.length : 0;
-        var size = msgModel.size() + prependCount;
-        if (size === 0) return;
+    // BBM runs: consecutive messages from the same sender on the same day merge into one bubble (top / middle /
+    // bottom pieces, header only on the first). Photos, files, videos and links are bubbles too and join a run like
+    // text does; rows that are not drawn as a bubble (call events, stickers, recalled placeholders, system rows) and
+    // replies (quote block) end a run, as in BBM's sameRun().
+    function groupable(r) {
+        if (!r) return false;
+        if (r.kind && r.kind !== "message") return false;
+        var mt = String(r.msgType);
+        if (mt === "4" || mt === "5" || mt === "99") return false;
+        if (r.quoteMsgId && r.quoteMsgId.length > 0) return false;
+        return true;
+    }
 
-        var items = [];
-        var prevGrouped = [];
-        var prevBubblePos = [];
-        for (var pp = 0; pp < prependCount; pp++) {
-            items.push(prependItems[pp]);
-            prevGrouped.push(undefined);
-            prevBubblePos.push(undefined);
-        }
-        var curSize = size - prependCount;
-        for (var i = 0; i < curSize; i++) {
-            var v = msgModel.value(i);
-            items.push(v);
-            prevGrouped.push(v.grouped);
-            prevBubblePos.push(v.bubblePos);
-        }
-
+    // Fills bubblePos / grouped / isMine / msgState / latestTs of items[from .. size-1] (items[from-1] is the
+    // neighbour above, already computed or read from the model). `first` bounds the latestTs walk back through a run.
+    function computeGroups(items, from, size, first, states) {
         function toMs(ts, isLocal) {
             var n = (ts || 0) * 1;
             if (n > 0 && n < 1e12) n *= 1000;
             if (isLocal && chatViewPage.clockOffsetSet) n += chatViewPage.clockOffsetMs;
             return n;
         }
+        var dayOff = new Date().getTimezoneOffset() * 60000;
+        function dayOf(ms) { return Math.floor((ms - dayOff) / 86400000); }
 
-        for (var i = 0; i < size; i++) {
+        for (var i = from; i < size; i++) {
             var cur  = items[i];
             var prev = (i > 0)        ? items[i - 1] : null;
             var next = (i < size - 1) ? items[i + 1] : null;
@@ -324,28 +376,20 @@ QtObject {
             var prevSender = prev ? (prev.senderId  || "") : "";
             var nextSender = next ? (next.senderId  || "") : "";
 
-            var curIsPhoto  = (cur.msgType  === 2 || cur.msgType  === "2");
-            var prevIsPhoto = prev ? (prev.msgType === 2 || prev.msgType === "2") : false;
-            var nextIsPhoto = next ? (next.msgType === 2 || next.msgType === "2") : false;
-
             var curId  = cur.msgId  || "";
             var prevId = prev ? (prev.msgId || "") : "";
             var nextId = next ? (next.msgId || "") : "";
-            var curLocal  = curId.indexOf("local_")  === 0;
-            var prevLocal = prevId.indexOf("local_") === 0;
-            var nextLocal = nextId.indexOf("local_") === 0;
 
-            var curTs  = toMs(cur.ts,               curLocal);
-            var prevTs = toMs(prev ? prev.ts : null, prevLocal);
-            var nextTs = toMs(next ? next.ts : null, nextLocal);
-            var withinPrev = false;
-            var withinNext = false;
+            var curDay  = dayOf(toMs(cur.ts, curId.indexOf("local_")  === 0));
+            var prevDay = prev ? dayOf(toMs(prev.ts, prevId.indexOf("local_") === 0)) : -1;
+            var nextDay = next ? dayOf(toMs(next.ts, nextId.indexOf("local_") === 0)) : -1;
 
-            var samePrev = !curIsPhoto && !prevIsPhoto && (prev !== null)
-                           && (prevMine === curMine) && withinPrev
+            var curOk = chatViewPage.groupable(cur);
+            var samePrev = curOk && (prev !== null) && chatViewPage.groupable(prev)
+                           && (prevMine === curMine) && (prevDay === curDay)
                            && (!chatViewPage.isGroup || curMine || curSender === prevSender);
-            var sameNext = !curIsPhoto && !nextIsPhoto && (next !== null)
-                           && (nextMine === curMine) && withinNext
+            var sameNext = curOk && (next !== null) && chatViewPage.groupable(next)
+                           && (nextMine === curMine) && (nextDay === curDay)
                            && (!chatViewPage.isGroup || curMine || curSender === nextSender);
 
             var pos;
@@ -357,45 +401,94 @@ QtObject {
             cur.bubblePos = pos;
             cur.grouped   = samePrev;
             cur.isMine    = curMine;
-            cur.msgState  = curMine ? (chatViewPage.msgStates[curId] || 1) : 0;
+            cur.msgState  = curMine ? (states[curId] || 1) : 0;
 
+            // The run's header shows the time of its last message.
             if (!sameNext) {
                 cur.latestTs = cur.ts;
                 if (cur.grouped) {
+                    // Only the run's first row shows a header (and so a time); walk up to it.
                     var k = i - 1;
-                    while (k >= 0) {
-                        items[k].latestTs = cur.ts;
-                        if (!items[k].grouped) break;
-                        k--;
-                    }
+                    while (k > first && items[k].grouped) k--;
+                    items[k].latestTs = cur.ts;
                 }
             }
+        }
+    }
+
+    // fromIndex (optional): only the rows from fromIndex on were added or changed. Then only those rows, the run they
+    // join (a new message can turn the row above it from full to top, or bottom to middle) and the row above the run
+    // are read from the model and recomputed, instead of every row (up to historyMaxRows).
+    function rebuildGroups(scrollAfter, prependItems, fromIndex) {
+        // A deferred update on rebuildFlushTimer must be applied before the next one is queued, otherwise the second
+        // pendingItems overwrites the first and a message can vanish.
+        chatViewPage.flushPendingRebuild();
+
+        var prependCount = (prependItems && prependItems.length) ? prependItems.length : 0;
+        var size = msgModel.size() + prependCount;
+        if (size === 0) return;
+
+        var fast = (prependCount === 0 && fromIndex !== undefined && fromIndex > 0 && fromIndex < size);
+        // Head of the run the first changed row belongs to (walk up while the row above is part of the same run).
+        var head = 0;
+        if (fast) {
+            head = fromIndex;
+            while (head > 0) {
+                var above = msgModel.value(head - 1);
+                head--;
+                if (above.grouped !== true) break;
+            }
+        }
+        var first = fast ? Math.max(0, head - 1) : 0;   // first row read from the model
+        // `property variant` returns a fresh copy on every read on this engine: read the map once, not once per row.
+        var states = chatViewPage.msgStates;
+
+        var items = [];
+        var prevGrouped = [];
+        var prevBubblePos = [];
+        // Derived fields as they were before this pass, so only rows that actually changed are replaced below.
+        var prevMsgState = [];
+        var prevLatestTs = [];
+        var prevIsMine = [];
+        for (var pp = 0; pp < prependCount; pp++) {
+            items[pp] = prependItems[pp];
+            prevGrouped[pp] = undefined;
+            prevBubblePos[pp] = undefined;
+            prevMsgState[pp] = undefined;
+            prevLatestTs[pp] = undefined;
+            prevIsMine[pp] = undefined;
+        }
+        var curSize = size - prependCount;
+        for (var i0 = first; i0 < curSize; i0++) {
+            var v = msgModel.value(i0);
+            var ix = prependCount + i0;
+            items[ix] = v;
+            prevGrouped[ix] = v.grouped;
+            prevBubblePos[ix] = v.bubblePos;
+            prevMsgState[ix] = v.msgState;
+            prevLatestTs[ix] = v.latestTs;
+            prevIsMine[ix] = v.isMine;
         }
 
-        // replace() only swaps data and does not re-measure, so a row whose grouped/bubblePos changed keeps a stale
-        // height, and per-row removeAt+insert races. When a re-layout is needed, do one clear()+append(); unchanged
-        // rows use the cheap in-place replace().
-        var anyLayoutChanged = false;
+        chatViewPage.computeGroups(items, fast ? head : 0, size, first, states);
+
+        // Rows whose bubble piece (bubblePos) or grouped flag changed need a fresh delegate: replace() only swaps the
+        // data and does not re-measure. Few such rows (a new message joining a run) are rebuilt one by one with
+        // removeAt()+insert() (scroll position stays); many, or a prepend, go through one clear()+append().
+        var layoutRows = [];
         var undefPrev = 0;
-        for (var i = 0; i < size; i++) {
-            if (prevGrouped[i] === undefined && prevBubblePos[i] === undefined) {
+        for (var j = first; j < size; j++) {
+            if (prevGrouped[j] === undefined && prevBubblePos[j] === undefined) {
                 undefPrev++;
-                if (items[i].grouped === true || items[i].bubblePos !== "full") {
-                    anyLayoutChanged = true;
-                    break;
-                }
+                if (items[j].grouped === true || items[j].bubblePos !== "full") layoutRows.push(j);
                 continue;
             }
-            if (prevGrouped[i] !== items[i].grouped || prevBubblePos[i] !== items[i].bubblePos) {
-                anyLayoutChanged = true;
-                break;
-            }
+            if (prevGrouped[j] !== items[j].grouped || prevBubblePos[j] !== items[j].bubblePos) layoutRows.push(j);
         }
-        if (undefPrev > 1) anyLayoutChanged = true;
-        // Prepending changes the model size, so the in-place replace() path can't be used: always
-        // clear() + deferred re-append.
-        if (prependCount > 0) anyLayoutChanged = true;
-        if (anyLayoutChanged) {
+        var fullRebuild = (prependCount > 0) || (undefPrev > 1) || (layoutRows.length > 4);
+        if (fullRebuild) {
+            // A partial pass has not read the rows before `first`: redo it over every row.
+            if (fast) return chatViewPage.rebuildGroups(scrollAfter, prependItems);
             // clear()+append() alone does not re-measure (the ListView reuses pooled Controls with stale heights), and a
             // synchronous dataModel bounce is a no-op. Deferring the re-append by one event-loop turn (zero-interval
             // Timer) gives Cascades a real empty-model layout pass.
@@ -405,15 +498,26 @@ QtObject {
             rebuildFlushTimer.pendingAnchor = (prependCount > 0) ? prependCount : -1;
             rebuildFlushTimer.start();
             return;
-        } else {
-            for (var i2 = 0; i2 < size; i2++) {
-                chatViewPage.safeReplaceRow(i2, items[i2]);
+        }
+
+        var isLayout = {};
+        for (var q = 0; q < layoutRows.length; q++) {
+            var li = layoutRows[q];
+            isLayout[li] = true;
+            msgModel.removeAt(li);
+            msgModel.insert(li, items[li]);
+        }
+        // Rows whose other derived fields changed (state, time, side) are pushed back with the cheap in-place replace().
+        for (var i2 = first; i2 < size; i2++) {
+            if (isLayout[i2]) continue;
+            var it2 = items[i2];
+            if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine) {
+                chatViewPage.safeReplaceRow(i2, it2);
             }
         }
         if (scrollAfter) {
             msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Smooth);
         }
-
     }
 
     function buildExistingIds() {

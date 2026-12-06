@@ -19,6 +19,10 @@ QString ZaloService::cacheLocalImage(const QString &sourcePath)
                   << "- falling back to original path";
         return path;
     }
+    // The cached copy is called zalo_img_local_<ts>.<ext>, but the bubble must keep showing the name of the picture the
+    // user picked (also after the chat is reopened): sendPhoto() looks the original name up here.
+    const QString origName = path.section('/', -1);
+    if (!origName.isEmpty()) m_localImageOrigName[destPath] = origName;
     return destPath;
 }
 
@@ -57,7 +61,8 @@ void ZaloService::sendPhoto(const QString &threadId, const QString &localFilePat
     QVariantMap pendingInfo;
     pendingInfo["localPath"] = "file://" + path;
     pendingInfo["fileSize"]  = (qint64)fileData.size();
-    pendingInfo["fileName"]  = filename;
+    // Shown in the bubble and saved with the message: the picked picture's own name, not the cache copy's.
+    pendingInfo["fileName"]  = m_localImageOrigName.value(path, filename);
     m_pendingSentPhotoInfo[clientId] = pendingInfo;
 
     QVariantMap p;

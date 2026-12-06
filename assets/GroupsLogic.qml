@@ -197,15 +197,15 @@ QtObject {
         var q = groupsNav.searchText.toLowerCase().trim();
         searchModel.clear();
         AvatarHub.invalidate("groupsSearch");
+        // Empty query: searchVisible is false and the search model is not shown, so skip copying every group into it.
+        if (q.length === 0) return;
+        var hits = [];
         for (var i = 0; i < groupModel.size(); i++) {
             var g = groupModel.value(i);
-            if (q.length === 0) {
-                searchModel.append(g);
-            } else {
-                var name = (g.name || "").toLowerCase();
-                if (name.indexOf(q) !== -1) searchModel.append(g);
-            }
+            var name = (g.name || "").toLowerCase();
+            if (name.indexOf(q) !== -1) hits.push(g);
         }
+        if (hits.length > 0) searchModel.append(hits);
     }
 
     function msgSnippet(mt, content) {

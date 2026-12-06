@@ -331,7 +331,7 @@ void ZaloService::handleWsGroupEvent(const QByteArray &data)
             // onCreateGroupNoteDone()/onCreateGroupPollDone()/onVoteGroupPollDone(); skip them here.
             // Also skip when that group's board is open (ChatView reacts to boardEventOccurred).
             if (!isSelf && groupId != m_activeThreadId && !m_mutedThreads.contains(groupId)) {
-                QString grpName = m_groupNames.value(groupId, "Zalo10");
+                QString grpName = hubTitleFor(groupId, true, QString());
                 sendHubNotification(grpName, title, groupId, true);
                 sendBannerNotification(grpName, title, groupId, true);
             }

@@ -27,8 +27,9 @@ FilePicker {
             ts:       String(new Date().getTime()),
             selfName: chatViewPage.selfName
         };
+        chatViewPage.seedRow(mf);
         msgModel.append(mf);
-        chatViewPage.rebuildGroups(true);
+        chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
         msgList.uploadVideoActive = true;
         msgList.uploadVideoPercent = 0;
         zService.sendVideo(chatViewPage.threadId, path, chatViewPage.isGroup);

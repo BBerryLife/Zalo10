@@ -9,7 +9,7 @@ Container {
     horizontalAlignment: HorizontalAlignment.Fill
     topMargin: 2; bottomMargin: 2
     layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-    maxWidth: rowRoot.bubbleMaxW
+    maxWidth: rowRoot.contentMaxW
 
     // Plain functions with ListItemData.content passed explicitly, not IIFE bindings: the dependency inside the
     // closure is not always tracked, so a bubble created as the message arrives could keep stale content.

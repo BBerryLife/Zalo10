@@ -173,6 +173,7 @@ OTHER_FILES += \
     assets/CreateNoteSheet.qml \
     assets/CreatePollSheet.qml \
     assets/ForwardPickerSheet.qml \
+    assets/PhotoPreviewSheet.qml \
     assets/GroupBoardSheet.qml \
     assets/GroupsTab.qml \
     assets/NewChatSheet.qml \

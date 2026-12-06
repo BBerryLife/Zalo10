@@ -275,6 +275,7 @@ QtObject {
         var mode = chatsNav.filterMode;
         searchModel.clear();
         AvatarHub.invalidate("chatsSearch");
+        var hits = [];
         for (var i = 0; i < friendModel.size(); i++) {
             var f = friendModel.value(i);
             if (mode === "chats" && f.isGroup === true) continue;
@@ -284,8 +285,9 @@ QtObject {
                 var name = (f.name || f.displayName || "").toLowerCase();
                 if (name.indexOf(q) === -1) continue;
             }
-            searchModel.append(f);
+            hits.push(f);
         }
+        if (hits.length > 0) searchModel.append(hits);   // one append instead of one per hit
         chatsNav.updateEmptyHint();
     }
 

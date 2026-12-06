@@ -88,7 +88,7 @@ Container {
             scrollIndicatorMode: ScrollIndicatorMode.Default
             dataModel: ArrayDataModel { id: emojiModel }
             layout: GridListLayout {
-                columnCount: 7
+                columnCount: 8
                 cellAspectRatio: 1.0
                 headerMode: ListHeaderMode.None
             }

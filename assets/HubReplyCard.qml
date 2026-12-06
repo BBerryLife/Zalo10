@@ -208,6 +208,21 @@ Page {
             // What ChatBubbleItem and its bubbles read from their list (the same proxies as ChatView's list).
             property real   widthHint: msgListLUH.layoutFrame.width
             property bool   isDark: card.isDark
+            // BBM bubble metrics (stock BBM list/inner paddings in px), computed once here and read by the row
+            // delegates through ListItem.view. Phones: tall touch screens vs 720x720 vs 1440x1440 squares.
+            property bool   bubSq1440:  app.squareScreen && app.screenWidthPx >= 1440
+            property bool   bubTall:    !app.squareScreen
+            property int    bubPadInL:  bubSq1440 ? 124 : 45
+            property int    bubPadInR:  bubSq1440 ? 24 : (bubTall ? 13 : 8)
+            property int    bubPadOutL: bubSq1440 ? 24 : (bubTall ? 15 : 10)
+            property int    bubPadOutR: bubSq1440 ? 124 : 43
+            property int    bubInnerL:  (bubTall ? 20 : 12) + 5
+            property int    bubInnerR:  (bubTall ? 20 : 12) + 7
+            property int    bubInnerT:  (bubTall ? 20 : 12) + 4
+            property int    bubInnerB:  (bubTall ? 20 : 12) + 26
+            property int    bubThumb:   (bubSq1440 || bubTall) ? 160 : 139   // BBM picture cell size
+            property string bubbleDir:  isDark ? "dark/" : "bright/"
+            property real   bubbleFrameW: widthHint > (bubPadInL + bubPadInR) ? (widthHint - bubPadInL - bubPadInR) : ui.du(40)
             property bool   showRecalledMessages: app.getShowRecalledMessages()
             property bool   isAdminOrOwner: false
             property bool   isGroupChat: card.isGroup
@@ -250,6 +265,8 @@ Page {
                 card.reloadSoon();
             }
             function doSendReaction() {}   // RowReactions only shows pills; nothing is sent from the card
+            function openPhotoProxy(msgId, path) { card.tell("Open the conversation to view photos."); }
+            function fileSizeProxy(path) { return (path && path.length > 0) ? zService.getFileSize(path) : 0; }
 
             horizontalAlignment: HorizontalAlignment.Fill
             layoutProperties: StackLayoutProperties { spaceQuota: 1 }

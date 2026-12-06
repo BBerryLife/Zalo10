@@ -220,7 +220,10 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
         }
     }
 
-    bool syncTx = (syncGroup && m_db && sqlite3_exec(m_db, "BEGIN", 0, 0, 0) == SQLITE_OK);
+    // One transaction for the whole page: without it every saved message is its own commit (journal + fsync), which
+    // stalled the UI thread for a while each time a chat was opened. A BEGIN that fails (a transaction is already open)
+    // simply leaves the saves as they were.
+    bool syncTx = (m_db && sqlite3_exec(m_db, "BEGIN", 0, 0, 0) == SQLITE_OK);
     for (int i = 0; i < msgs.size(); ++i)
         dbSaveMessage(msgs[i].toMap(), tid);
     if (syncTx) sqlite3_exec(m_db, "COMMIT", 0, 0, 0);

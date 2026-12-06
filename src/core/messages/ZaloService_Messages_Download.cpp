@@ -1,5 +1,6 @@
 #include "core/messages/MessagesCommon.hpp"
 #include "core/MediaCache.hpp"
+#include <QImageReader>
 
 // Stores the cached picture of one message (path + size) so it survives restart and relogin.
 static void dbSetMessageImage(sqlite3 *db, const QString &msgId, const QString &path, int w, int h)
@@ -439,16 +440,36 @@ void ZaloService::onImageMsgDownloaded()
     else if (data.startsWith("BM")) ext = "bmp";
     else if (data.size() >= 12 && data.startsWith("RIFF") && data.mid(8, 4) == "WEBP") ext = "webp";
 
+    // ImageView decodes JPEG and PNG itself, so a JPEG within the size limit is stored byte for byte. WebP (which
+    // ImageView cannot show) is converted and oversized pictures are scaled down; both are saved as JPEG, or as PNG
+    // when the picture has transparency. Re-encoding every photo to a full-size PNG on the UI thread froze the chat
+    // for seconds per picture and produced files several times larger than the download.
+    static const int kMaxPhotoEdge = 1280;
     QByteArray finalData = data;
     if (ext == "webp" || ext == "jpg") {
-        QImage img;
-        if (img.loadFromData(data)) {
-            QByteArray pngBuf;
-            QBuffer buf(&pngBuf);
-            buf.open(QIODevice::WriteOnly);
-            if (img.save(&buf, "PNG")) {
-                finalData = pngBuf;
-                ext = "png";
+        bool keepOriginal = false;
+        if (ext == "jpg") {
+            QBuffer probeBuf;
+            probeBuf.setData(data);
+            probeBuf.open(QIODevice::ReadOnly);
+            QImageReader probe(&probeBuf);
+            const QSize probeSize = probe.size();   // header only, no decode
+            keepOriginal = probeSize.isValid() && qMax(probeSize.width(), probeSize.height()) <= kMaxPhotoEdge;
+        }
+        if (!keepOriginal) {
+            QImage img;
+            if (img.loadFromData(data)) {
+                if (qMax(img.width(), img.height()) > kMaxPhotoEdge)
+                    img = img.scaled(kMaxPhotoEdge, kMaxPhotoEdge, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                const bool hasAlpha = img.hasAlphaChannel();
+                QByteArray encoded;
+                QBuffer buf(&encoded);
+                buf.open(QIODevice::WriteOnly);
+                const bool saved = hasAlpha ? img.save(&buf, "PNG") : img.save(&buf, "JPEG", 88);
+                if (saved) {
+                    finalData = encoded;
+                    ext = hasAlpha ? "png" : "jpg";
+                }
             }
         }
     }

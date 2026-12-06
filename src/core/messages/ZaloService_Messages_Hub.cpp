@@ -29,6 +29,21 @@ void ZaloService::sendBannerNotification(const QString &title, const QString &bo
     dlg->show();
 }
 
+QString ZaloService::hubTitleFor(const QString &threadId, bool isGroup, const QString &senderName)
+{
+    const QString fallback = QString::fromLatin1("Zalo10");
+    if (isGroup) {
+        const QString g = m_groupNames.value(threadId);
+        return g.isEmpty() ? fallback : g;
+    }
+    // One-to-one: the thread id is the other person's uid. The wire dName is only a last resort (it can carry our
+    // own name in some echoes).
+    QString name = memberDisplayName(threadId);
+    if (name.isEmpty() && !senderName.isEmpty() && senderName != QLatin1String("Unknown") && !QRegExp("^[0-9]+$").exactMatch(senderName))
+        name = senderName;
+    return name.isEmpty() ? fallback : name;
+}
+
 QString ZaloService::hubThreadTitle(const QString &threadId) const
 {
     return m_hub ? m_hub->titleFor(threadId) : QString();

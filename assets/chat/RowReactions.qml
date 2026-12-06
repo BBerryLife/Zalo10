@@ -9,7 +9,7 @@ Container {
     topPadding: 2; bottomPadding: 4
     layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
 
-    Container { preferredWidth: rowRoot.mine ? 18 : 60; minWidth: rowRoot.mine ? 18 : 60; maxWidth: rowRoot.mine ? 18 : 60 }
+    Container { preferredWidth: rowRoot.padLeft; minWidth: rowRoot.padLeft; maxWidth: rowRoot.padLeft }
 
     Container {
         horizontalAlignment: rowRoot.mine ? HorizontalAlignment.Right : HorizontalAlignment.Left
@@ -101,5 +101,5 @@ Container {
         }
     }
 
-    Container { preferredWidth: rowRoot.mine ? 60 : 18; minWidth: rowRoot.mine ? 60 : 18; maxWidth: rowRoot.mine ? 60 : 18 }
+    Container { preferredWidth: rowRoot.padRight; minWidth: rowRoot.padRight; maxWidth: rowRoot.padRight }
 }

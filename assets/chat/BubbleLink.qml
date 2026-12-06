@@ -8,7 +8,7 @@ Container {
              && (ListItemData.msgType === 6 || ListItemData.msgType === "6")
     horizontalAlignment: HorizontalAlignment.Fill
     topMargin: 2; bottomMargin: 2
-    maxWidth: rowRoot.bubbleMaxW
+    maxWidth: rowRoot.contentMaxW
     background: rowRoot.isDark ? Color.create("#2a2a2a") : Color.create("#f2f2f2")
     layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
 

@@ -192,6 +192,8 @@ public:
     Q_INVOKABLE void changeGroupName(const QString &groupId, const QString &name);
     Q_INVOKABLE void changeGroupAvatar(const QString &groupId, const QString &localFilePath);
     Q_INVOKABLE void sendHubNotification(const QString &title, const QString &body, const QString &threadId, bool isGroup = false);
+    // Hub / banner title: the contact's name for a one-to-one chat, the group name for a group, "Zalo10" if unknown.
+    QString hubTitleFor(const QString &threadId, bool isGroup, const QString &senderName);
     // Banner shown even while the app is in the foreground (Hub banners only show when inactive).
     Q_INVOKABLE void sendBannerNotification(const QString &title, const QString &body, const QString &threadId, bool isGroup = false);
     void setAppForeground(bool foreground) {
@@ -750,6 +752,8 @@ private:
     // arrives before the HTTP response and can reuse the local file instead of re-downloading
     // (avoids grey images after relogin). Removed once used.
     QMap<QString, QVariantMap> m_pendingSentPhotoInfo;
+    // cacheLocalImage(): cached copy path -> the picked picture's original file name (see sendPhoto()).
+    QMap<QString, QString> m_localImageOrigName;
 
     // fileId (from asyncfile/upload) -> pending video/file info. Unlike photos, the URL is not in
     // the HTTP response: wait for WS cmd=601 act_type="file_done" before step 2 (asyncfile/msg).

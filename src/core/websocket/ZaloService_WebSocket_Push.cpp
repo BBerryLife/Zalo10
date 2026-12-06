@@ -436,9 +436,11 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
         int mt = out["msgType"].toInt();
         QString msgPreview = hubPreviewFor(mt, out["content"].toString());
         bool isGrp = out["isGroup"].toBool();
-        QString notifTitle = isGrp ? m_groupNames.value(threadId, "Zalo10") : "Zalo10";
-        sendHubNotification(notifTitle, senderName + ": " + msgPreview, threadId, isGrp);
-        sendBannerNotification(notifTitle, senderName + ": " + msgPreview, threadId, isGrp);
+        QString notifTitle = hubTitleFor(threadId, isGrp, out["dName"].toString());
+        // A group row shows who wrote it; in a one-to-one chat the title already is the sender.
+        QString notifBody = isGrp ? (senderName + ": " + msgPreview) : msgPreview;
+        sendHubNotification(notifTitle, notifBody, threadId, isGrp);
+        sendBannerNotification(notifTitle, notifBody, threadId, isGrp);
     }
     // Our own message echoed back (sent from the Hub reply card or another device): the Hub item shows it as the last one.
     if (isSelf) hubNoteOutgoing(threadId, out["msgType"].toInt(), out["content"].toString());

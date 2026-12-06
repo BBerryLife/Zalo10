@@ -153,6 +153,24 @@ Page {
             id: msgList
             property real   widthHint: msgListLUH.layoutFrame.width
             property bool   isDark: chatViewPage.isDark
+            // BBM bubble metrics (stock BBM list/inner paddings in px), computed once here and read by the row
+            // delegates through ListItem.view. Phones: tall touch screens vs 720x720 vs 1440x1440 squares.
+            // true = rebuild the whole model when a picture/sticker arrives (old behaviour, slower); false = patch one row.
+            property bool   fullRebuildOnMedia: false
+            property bool   bubSq1440:  app.squareScreen && app.screenWidthPx >= 1440
+            property bool   bubTall:    !app.squareScreen
+            property int    bubPadInL:  bubSq1440 ? 124 : 45
+            property int    bubPadInR:  bubSq1440 ? 24 : (bubTall ? 13 : 8)
+            property int    bubPadOutL: bubSq1440 ? 24 : (bubTall ? 15 : 10)
+            property int    bubPadOutR: bubSq1440 ? 124 : 43
+            property int    bubInnerL:  (bubTall ? 20 : 12) + 5
+            property int    bubInnerR:  (bubTall ? 20 : 12) + 7
+            property int    bubInnerT:  (bubTall ? 20 : 12) + 4
+            property int    bubInnerB:  (bubTall ? 20 : 12) + 26
+            property int    bubThumb:   (bubSq1440 || bubTall) ? 160 : 139   // BBM picture cell size
+            property int    callIconSize: bubSq1440 ? 152 : 82               // BBM videoVoiceBubbleIconSize
+            property string bubbleDir:  isDark ? "dark/" : "bright/"
+            property real   bubbleFrameW: widthHint > (bubPadInL + bubPadInR) ? (widthHint - bubPadInL - bubPadInR) : ui.du(40)
             property bool   showRecalledMessages: chatViewPage.showRecalledMessages
             property bool   isAdminOrOwner: chatViewPage.isCurrentUserAdminOrOwner
             property bool   isGroupChat: chatViewPage.isGroup
@@ -325,8 +343,11 @@ Page {
 
             // Pure: reactionsByMsg[msgId] -> [{icon, emoji, count, mine}] ordered by first reactor, so new
             // reactions add a pill on the right instead of reordering.
-            function summarizePills(msgId) {
-                var byUid = msgList.reactionsByMsg[msgId] || {};
+            // allOpt (optional): the reactionsByMsg map the caller already read once (the property returns a copy on
+            // every read, so a per-row read at chat open copied the whole thread's reactions for each row).
+            function summarizePills(msgId, allOpt) {
+                var all = allOpt ? allOpt : msgList.reactionsByMsg;
+                var byUid = all[msgId] || {};
                 var uids = Object.keys(byUid);
                 uids.sort(function(a, b) { return (byUid[a].ts || 0) - (byUid[b].ts || 0); });
 
@@ -420,6 +441,8 @@ Page {
                 zService.pinGroupMessage(chatViewPage.threadId, msgId || "", cliMsgId || "",
                     senderId || "", resolvedName, pinContent, wireMsgType);
             }
+            function openPhotoProxy(msgId, path) { chatViewPage.openPhotoPreview(msgId, path); }
+            function fileSizeProxy(path) { return (path && path.length > 0) ? zService.getFileSize(path) : 0; }
             function doDownload(msgId, localImage) {
                 if (!localImage || localImage.length === 0) {
                     errorToast.body = qsTr("Photo not downloaded yet");
@@ -672,7 +695,10 @@ Page {
     function windowOldestRow() { return chatHistory.windowOldestRow(); }
     function requestOlderMessages() { return chatHistory.requestOlderMessages(); }
     function doLoadOlderMessages() { return chatHistory.doLoadOlderMessages(); }
-    function rebuildGroups(scrollAfter, prependItems) { return chatHistory.rebuildGroups(scrollAfter, prependItems); }
+    function rebuildGroups(scrollAfter, prependItems, fromIndex) { return chatHistory.rebuildGroups(scrollAfter, prependItems, fromIndex); }
+    function seedRow(r, statesOpt) { return chatHistory.seedRow(r, statesOpt); }
+    function groupable(r) { return chatHistory.groupable(r); }
+    function computeGroups(items, from, size, first, states) { return chatHistory.computeGroups(items, from, size, first, states); }
     function buildExistingIds() { return chatHistory.buildExistingIds(); }
     function activeSlashToken(text) { return chatSending.activeSlashToken(text); }
     function refreshQuickMessageSuggestions(text) { return chatSending.refreshQuickMessageSuggestions(text); }
@@ -691,6 +717,7 @@ Page {
     function sendZaloSticker(stickerId, cateId, type) { return chatSending.sendZaloSticker(stickerId, cateId, type); }
     function sendStickerFile(path) { return chatSending.sendStickerFile(path); }
     function removeLocalImagePlaceholder() { return chatSending.removeLocalImagePlaceholder(); }
+    function openPhotoPreview(msgId, path) { photoPreviewSheet.openFor(msgId, path); }
     function openInviteMore() { return chatSession.openInviteMore(); }
     function startChat() { return chatSession.startChat(); }
     function syncTailActions() { return chatSession.syncTailActions(); }
@@ -797,6 +824,10 @@ Page {
             }
         },
         ForwardPickerSheet { id: forwardPickerSheet; isDark: chatViewPage.isDark },
+        PhotoPreviewSheet {
+            id: photoPreviewSheet
+            onSaveRequested: { msgList.doDownload(msgId, path); }
+        },
         ReactionPickerSheet {
             id: reactionPickerSheet
             onReacted: { msgList.doSendReaction(msgId, cliMsgId, msgType, icon); }

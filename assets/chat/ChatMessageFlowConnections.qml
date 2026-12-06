@@ -44,6 +44,11 @@ Connections {
             chatViewPage.hasMoreOlder = true;
         }
 
+        // dbIsMineCache / msgStates are `property variant`s that return a copy on every read: read them once here, not
+        // once per message. The new rows are appended in one go below.
+        var mineCache = chatViewPage.dbIsMineCache;
+        var flowStates = chatViewPage.msgStates;
+        var newRows = [];
         for (var j = 0; j < candidates.length; j++) {
             var msg = candidates[j];
             if (existing[msg.msgId]) continue;
@@ -55,27 +60,32 @@ Connections {
             var nm = msg;
             nm.selfName = chatViewPage.selfName || "Me";
             var rawMine = (nm.isMine === true || nm.isMine === 1 || nm.isMine === "true" || nm.isMine === "1");
-            var cachedMine = chatViewPage.dbIsMineCache[nm.msgId];
+            var cachedMine = mineCache[nm.msgId];
             nm.isMine = (cachedMine !== undefined) ? cachedMine : rawMine;
-            if (nm.msgId) {
-                var upd = chatViewPage.dbIsMineCache;
-                upd[nm.msgId] = nm.isMine;
-                chatViewPage.dbIsMineCache = upd;
-            }
-            msgModel.append(nm);
+            if (nm.msgId) mineCache[nm.msgId] = nm.isMine;
+            chatViewPage.seedRow(nm, flowStates);
+            newRows.push(nm);
             added = true;
-
-            if (nm.msgType === 2 || nm.msgType === "2") {
-                if (!nm.localImage || nm.localImage.length === 0) {
-                    var photoUrl2 = chatViewPage.extractPhotoUrl(nm.content || "");
-                    if (photoUrl2.length > 0)
-                        zService.downloadImageMessage(nm.msgId, photoUrl2, chatViewPage.threadId);
-                }
-            }
         }
 
+        chatViewPage.dbIsMineCache = mineCache;
         if (added) {
-            chatViewPage.rebuildGroups(true);
+            var firstNew = msgModel.size();   // after removeLocalPlaceholder() above, which can remove rows
+            msgModel.append(newRows);
+            chatViewPage.rebuildGroups(true, null, firstNew);
+
+            // Picture downloads start only now that the rows are in the model, so a result that comes back at once
+            // finds its row.
+            for (var d = 0; d < newRows.length; d++) {
+                var dn = newRows[d];
+                if (dn.msgType === 2 || dn.msgType === "2") {
+                    if (!dn.localImage || dn.localImage.length === 0) {
+                        var photoUrl2 = chatViewPage.extractPhotoUrl(dn.content || "");
+                        if (photoUrl2.length > 0)
+                            zService.downloadImageMessage(dn.msgId, photoUrl2, chatViewPage.threadId);
+                    }
+                }
+            }
         }
     }
 
@@ -112,6 +122,9 @@ Connections {
         }
 
         var handledInPlace = false;
+        // Final derived fields from the start: the row is built (or replaced) once with them, and the rebuild below
+        // then only has to look at the tail of the list.
+        chatViewPage.seedRow(msg);
 
         if (chatViewPage.normMine(msg.isMine)) {
             chatViewPage.updateClockOffset(msg.cliMsgId, msg.ts);
@@ -266,7 +279,7 @@ Connections {
             msgModel.append(msg);
         }
 
-        chatViewPage.rebuildGroups(true);
+        chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
 
         if (msg.msgType === 2 || msg.msgType === "2") {
             if (!msg.localImage || msg.localImage.length === 0) {

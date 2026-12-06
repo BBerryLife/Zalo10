@@ -120,6 +120,10 @@ CustomListItem {
                                    && !(rowRoot.showRecalledSetting
                                         && (rowRoot.recalledHasOriginalText || rowRoot.recalledIsPhoto))
 
+    // BBM sticker message: no bubble, the state icon moves into the header (left of the name), artwork below.
+    // BBM call event (missed / ended / canceled): no bubble, drawn by BubbleCall as a full-width row.
+    property bool isCall: !rowRoot.recalled && (ListItemData.msgType === 4 || ListItemData.msgType === "4")
+    property bool isSticker: !rowRoot.recalled && (ListItemData.msgType === 5 || ListItemData.msgType === "5")
     property string bubblePos: ListItemData.bubblePos || "full"
     property bool sendFailed: ListItemData.sendFailed === true
     property int outState: rowRoot.mine
@@ -129,19 +133,32 @@ CustomListItem {
         : -1
     onBubblePosChanged: {
     }
-    property real bubbleMaxW: rowLUH.layoutFrame.width > 94
-                               ? (rowLUH.layoutFrame.width - 94)
-                               : (ListItem.view.widthHint > 94
-                                  ? (ListItem.view.widthHint - 94)
-                                  : ui.du(40))
+    // BBM bubble geometry. All values come from the list (computed once per list, not per row), so no per-row
+    // LayoutUpdateHandler is needed to learn the row width.
+    property int  padLeft:    rowRoot.mine ? ListItem.view.bubPadOutL : ListItem.view.bubPadInL
+    property int  padRight:   rowRoot.mine ? ListItem.view.bubPadOutR : ListItem.view.bubPadInR
+    property real bubbleMaxW: ListItem.view.bubbleFrameW
+    // ListItem.view is only valid on the root node of a list item: nested nodes must read these root properties.
+    property string bubbleDir: ListItem.view.bubbleDir
+    property int  innerL: ListItem.view.bubInnerL
+    property int  innerR: ListItem.view.bubInnerR
+    property int  innerT: ListItem.view.bubInnerT
+    property int  innerB: ListItem.view.bubInnerB
+    // BBM padding by place in a run: only the top/standalone bubble has the top inset and only the bottom/standalone
+    // one has the bottom inset (the edge strip), so the pieces of a run join into one bubble.
+    property int  segPadT: (rowRoot.bubblePos === "full" || rowRoot.bubblePos === "top") ? rowRoot.innerT : 0
+    property int  segPadB: (rowRoot.bubblePos === "full" || rowRoot.bubblePos === "bottom") ? rowRoot.innerB : 0
+    property int  thumbSize: ListItem.view.bubThumb
+    property int  callIconSize: ListItem.view.callIconSize
+    property real contentMaxW: Math.max(0, rowRoot.bubbleMaxW - rowRoot.innerL - rowRoot.innerR)
 
     property bool hasQuote: !!(ListItemData.quoteMsgId && ListItemData.quoteMsgId.length > 0)
 
     property bool quoteIsMine: !!(ListItemData.quoteOwnerId && ListItemData.quoteOwnerId === ListItem.view.selfUidProxy)
-    property string quoteMemberName: ListItem.view.isGroupChat
+    property string quoteMemberName: (rowRoot.hasQuote && ListItem.view.isGroupChat)
         ? ListItem.view.memberDisplayNameProxy(ListItemData.quoteOwnerId || "")
         : ""
-    property string quoteSenderResolved: rowRoot.quoteIsMine
+    property string quoteSenderResolved: !rowRoot.hasQuote ? "" : rowRoot.quoteIsMine
         ? "Me"
         : ((!ListItem.view.isGroupChat && ListItem.view.threadNameProxy.length > 0)
            ? ListItem.view.threadNameProxy
@@ -151,7 +168,7 @@ CustomListItem {
 
     // Zalo's WS dName can carry OUR OWN name. 1-1: use chatViewPage.threadName; group:
     // memberDisplayNameProxy (m_memberNames from getmg-v2 currentMems). Falls back to the wire dName.
-    property string otherMemberName: ListItem.view.isGroupChat
+    property string otherMemberName: (ListItem.view.isGroupChat && !rowRoot.mine)
         ? ListItem.view.memberDisplayNameProxy(ListItemData.senderId || "")
         : ""
     property string otherDisplayName: (!ListItem.view.isGroupChat && ListItem.view.threadNameProxy.length > 0)
@@ -170,54 +187,45 @@ CustomListItem {
         layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
         // Constant offsets cancelling CustomListItem's invisible divider gap, tuned per bubblePos. They must be plain
         // constants: bindings to a measured height clip long messages.
-        property int gapCompensation:
-            rowRoot.bubblePos === "middle" ? -6 : -12
+        property int gapCompensation: -12
         bottomMargin: rowRoot.kind === "message" ? gapCompensation : 0
-        attachedObjects: [
-            LayoutUpdateHandler {
-                id: rowContentRootLUH
-                onLayoutFrameChanged: {
-                }
-            }
-        ]
 
     Container {
         horizontalAlignment: HorizontalAlignment.Fill
-        visible: rowRoot.kind === "message"
+        visible: rowRoot.kind === "message" && !rowRoot.isCall
         topPadding:    rowRoot.grouped ? 0 : 10
         bottomPadding: 0
+        leftPadding:   rowRoot.padLeft
+        rightPadding:  rowRoot.padRight
         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-        attachedObjects: [
-            LayoutUpdateHandler {
-                id: rowLUH
-                onLayoutFrameChanged: {
-                }
-            }
-        ]
 
-    Container {
-        preferredWidth: rowRoot.mine ? 18 : 60
-        minWidth:       rowRoot.mine ? 18 : 60
-        maxWidth:       rowRoot.mine ? 18 : 60
-    }
-
+    // BBM message bubble: a nine-slice image (white/dark body with a coloured bottom edge: blue = theirs, grey =
+    // mine) stretched behind the content. One ImageView per direction with a fixed source, toggled by visible,
+    // because rebinding imageSource on a recycled row is unreliable (see applyImageUpdate).
     Container {
         id: bubbleWrap
-        preferredWidth: rowRoot.bubbleMaxW
-        maxWidth:       rowRoot.bubbleMaxW
-        background: rowRoot.isHighlighted
-            ? Color.create("#fff3b0")
-            : (rowRoot.isDark
-                ? Color.create("#2a2a2a")
-                : Color.create("#FFFFFF"))
+        horizontalAlignment: HorizontalAlignment.Fill
+        layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+        layout: DockLayout {}
+
+        BubbleBg { mine: rowRoot.mine; pos: rowRoot.bubblePos; dir: rowRoot.bubbleDir; shown: !rowRoot.isSticker && !rowRoot.isCall }
+        // Search / jump-to-message highlight: a translucent wash over the bubble image.
+        Container {
+            visible: rowRoot.isHighlighted && !rowRoot.isSticker
+            horizontalAlignment: HorizontalAlignment.Fill
+            verticalAlignment:   VerticalAlignment.Fill
+            background: Color.create("#fff3b0")
+            opacity: rowRoot.isDark ? 0.35 : 0.6
+        }
 
         Container {
             background: Color.Transparent
             horizontalAlignment: HorizontalAlignment.Fill
-            topPadding:    rowRoot.grouped ? 6 : 10
-            bottomPadding: 10
-            leftPadding:   14
-            rightPadding:  14
+            verticalAlignment:   VerticalAlignment.Fill
+            topPadding:    rowRoot.isSticker ? 0 : rowRoot.segPadT
+            bottomPadding: rowRoot.isSticker ? 10 : rowRoot.segPadB
+            leftPadding:   rowRoot.isSticker ? 0 : rowRoot.innerL
+            rightPadding:  rowRoot.isSticker ? 0 : rowRoot.innerR
 
         Container {
             visible: !rowRoot.grouped
@@ -225,17 +233,65 @@ CustomListItem {
             horizontalAlignment: HorizontalAlignment.Fill
             bottomMargin: 2
 
+            Container {
+                visible: rowRoot.isSticker && rowRoot.mine
+                verticalAlignment: VerticalAlignment.Top
+                topPadding:   6
+                rightPadding: 6
+                Container {
+                    layout: DockLayout {}
+                    preferredWidth:  38
+                    minWidth:        38
+                    maxWidth:        38
+                    preferredHeight: 38
+                    minHeight:       38
+                    ImageView {
+                        visible: rowRoot.outState === 0
+                        imageSource: "asset:///images/ChatView/bubble/message_states/sending.png"
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Fill
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                    ImageView {
+                        visible: rowRoot.outState === 1
+                        imageSource: "asset:///images/ChatView/bubble/message_states/sent.png"
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Fill
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                    ImageView {
+                        visible: rowRoot.outState === 2
+                        imageSource: "asset:///images/ChatView/bubble/message_states/delivered.png"
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Fill
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                    ImageView {
+                        visible: rowRoot.outState === 3
+                        imageSource: "asset:///images/ChatView/bubble/message_states/read.png"
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Fill
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                    ImageView {
+                        visible: rowRoot.outState === 4
+                        imageSource: "asset:///images/ChatView/bubble/message_states/failed.png"
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Fill
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                }
+            }
+
             Label {
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                 text: rowRoot.mine
                       ? "Me"
                       : rowRoot.otherDisplayName
                 textStyle {
-                    fontSize:   FontSize.Small
-                    fontWeight: FontWeight.Bold
-                    color: rowRoot.mine
-                        ? (rowRoot.isDark ? Color.create("#aaaaaa") : Color.create("#555555"))
-                        : Color.create("#0073BC")
+                    fontSize:   FontSize.Medium
+                    fontWeight: FontWeight.W500
+                    color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
                 }
                 topMargin: 0; bottomMargin: 0
             }
@@ -243,7 +299,7 @@ CustomListItem {
             Label {
                 text: rowRoot.timestampLabel(ListItemData.latestTs, ListItemData.ts)
                 horizontalAlignment: HorizontalAlignment.Right
-                textStyle { fontSize: FontSize.XSmall; color: rowRoot.isDark ? Color.create("#888888") : Color.create("#777777") }
+                textStyle { fontSize: FontSize.XSmall; color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff323232") }
                 topMargin: 0; bottomMargin: 0
             }
         }
@@ -256,7 +312,7 @@ CustomListItem {
             // State icon: incoming = grey pellet; outgoing = sending, sent, delivered (D), read (R). One ImageView per state
             // toggled via visible, because rebinding imageSource on a replaced row is unreliable (see applyImageUpdate).
             Container {
-                visible: !rowRoot.recalled
+                visible: !rowRoot.recalled && !rowRoot.isSticker
                 verticalAlignment: VerticalAlignment.Top
                 topPadding:   7
                 rightPadding: 8
@@ -339,7 +395,9 @@ Container {
                           : rowRoot.recalledOriginal
                     textStyle {
                         base:  SystemDefaults.TextStyles.BodyText
-                        color: rowRoot.isDark ? Color.create("#eeeeee") : Color.create("#111111")
+                        fontWeight: FontWeight.W300
+                        fontSize: FontSize.Medium
+                        color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
                     }
                     multiline: true
                     topMargin: 0; bottomMargin: 0
@@ -363,10 +421,10 @@ Container {
                     visible: !!(ListItemData.localImage && ListItemData.localImage !== "")
                     horizontalAlignment: HorizontalAlignment.Left
                     preferredWidth:  (ListItemData.imgWidth  && ListItemData.imgWidth  > 0)
-                                     ? Math.min(rowRoot.bubbleMaxW, ListItemData.imgWidth) : Math.min(rowRoot.bubbleMaxW, ui.du(30))
+                                     ? Math.min(rowRoot.contentMaxW, ListItemData.imgWidth) : Math.min(rowRoot.contentMaxW, ui.du(30))
                     preferredHeight: (ListItemData.imgWidth  && ListItemData.imgWidth  > 0
                                       && ListItemData.imgHeight && ListItemData.imgHeight > 0)
-                                     ? (Math.min(rowRoot.bubbleMaxW, ListItemData.imgWidth) * (ListItemData.imgHeight / ListItemData.imgWidth))
+                                     ? (Math.min(rowRoot.contentMaxW, ListItemData.imgWidth) * (ListItemData.imgHeight / ListItemData.imgWidth))
                                      : ui.du(30)
                     scalingMethod: ScalingMethod.AspectFit
                     imageSource: ListItemData.localImage
@@ -437,12 +495,14 @@ Container {
                                   || ListItemData.content.indexOf("thumbUrl") >= 0
                                   || ListItemData.content.indexOf("thumb") >= 0
                                   || ListItemData.content.indexOf("href") >= 0))
-                maxWidth: Math.max(0, rowRoot.bubbleMaxW - 28)
+                maxWidth: rowRoot.contentMaxW
                 text: rowRoot.bubbleText(ListItemData.content, ListItemData.msgType,
                                           rowRoot.searchQuery, rowRoot.isCurrentSearchMatch)
                 textStyle {
                     base:  SystemDefaults.TextStyles.BodyText
-                    color: rowRoot.isDark ? Color.create("#eeeeee") : Color.create("#111111")
+                    fontWeight: FontWeight.W300
+                    fontSize: FontSize.Medium
+                    color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
                 }
                 multiline: true
                 topMargin: 0; bottomMargin: 0
@@ -452,34 +512,16 @@ Container {
 
             BubbleVideo {}
 
-            BubbleCall {}
-
             BubbleLink {}
 
             BubbleSticker {}
         }
         }
     }
-
-        // Accent strip on the bubble's bottom edge (gray = mine, blue = theirs), only on the last bubble of a group
-        // or a standalone one. Height 0 instead of visible: false, which does not release the layout space.
-        Container {
-            horizontalAlignment: HorizontalAlignment.Fill
-            property bool showStrip: rowRoot.bubblePos === "bottom" || rowRoot.bubblePos === "full"
-            preferredHeight: showStrip ? ui.du(0.8) : 0
-            minHeight: showStrip ? ui.du(0.8) : 0
-            maxHeight: showStrip ? ui.du(0.8) : 0
-            visible: showStrip
-            background: rowRoot.mine ? Color.create("#999999") : Color.create("#0073BC")
-        }
+    }
     }
 
-    Container {
-        preferredWidth: rowRoot.mine ? 60 : 18
-        minWidth:       rowRoot.mine ? 60 : 18
-        maxWidth:       rowRoot.mine ? 60 : 18
-    }
-    }
+    BubbleCall {}
 
     // Reaction pills (kind === "message" only): one chip per distinct icon, "+N" for the count
     // (msgList.summarizePills()). 6 fixed slots, no Repeater in this QtQuick version.

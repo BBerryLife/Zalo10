@@ -17,7 +17,13 @@ QtObject {
 
     signal reacted(string msgId, string cliMsgId, int msgType, string icon)
 
-    // existingIcon only pre-highlights a row (3rd arg of appendItem()); it doesn't affect what a tap reports.
+    // When the dialog was last shown (ms). A finish that arrives right after show() is not a tap (see onFinished).
+    property double shownAt: 0
+
+    // existingIcon is only marked with a check in its label. It is NOT pre-selected: a pre-selected row in a
+    // dismissOnSelection list dialog made the dialog finish by itself with that row selected, which doSendReaction()
+    // read as "tapped the same reaction again" and removed the reaction just given (the second reaction on a message
+    // closed the dialog and undid the first one).
     function openFor(msgId, cliMsgId, msgType, existingIcon) {
         root.pendingMsgId    = msgId || "";
         root.pendingCliMsgId = cliMsgId || "";
@@ -25,13 +31,15 @@ QtObject {
 
         dlg.clearList();
         var cur = existingIcon || "";
-        dlg.appendItem("\ud83d\udc4d  " + qsTr("Like"),      true, cur === "like");
-        dlg.appendItem("\u2764\ufe0f  " + qsTr("Heart"),     true, cur === "heart");
-        dlg.appendItem("\ud83d\ude04  " + qsTr("Haha"),      true, cur === "haha");
-        dlg.appendItem("\ud83d\ude31  " + qsTr("Surprised"), true, cur === "wow");
-        dlg.appendItem("\ud83d\ude2d  " + qsTr("Sad"),       true, cur === "cry");
-        dlg.appendItem("\ud83d\ude21  " + qsTr("Angry"),     true, cur === "angry");
+        var tick = "  \u2713";
+        dlg.appendItem("\ud83d\udc4d  " + qsTr("Like")      + (cur === "like"  ? tick : ""), true, false);
+        dlg.appendItem("\u2764\ufe0f  " + qsTr("Heart")     + (cur === "heart" ? tick : ""), true, false);
+        dlg.appendItem("\ud83d\ude04  " + qsTr("Haha")      + (cur === "haha"  ? tick : ""), true, false);
+        dlg.appendItem("\ud83d\ude31  " + qsTr("Surprised") + (cur === "wow"   ? tick : ""), true, false);
+        dlg.appendItem("\ud83d\ude2d  " + qsTr("Sad")       + (cur === "cry"   ? tick : ""), true, false);
+        dlg.appendItem("\ud83d\ude21  " + qsTr("Angry")     + (cur === "angry" ? tick : ""), true, false);
 
+        root.shownAt = new Date().getTime();
         dlg.show();
     }
 
@@ -44,6 +52,8 @@ QtObject {
         confirmButton.label: ""
 
         onFinished: {
+            // Nobody taps a row within 300 ms of the dialog appearing: that is the dialog closing itself.
+            if (new Date().getTime() - root.shownAt < 300) return;
             if (dlg.selectedIndices && dlg.selectedIndices.length > 0) {
                 var idx = dlg.selectedIndices[0];
                 if (idx >= 0 && idx < root.reactionIcons.length) {
