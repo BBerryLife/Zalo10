@@ -10,7 +10,7 @@ struct Span { size_t offset; size_t size; };
 
 bool deriveAesKey(const std::string &keyHex, unsigned char key[32]);
 
-bool decryptDbCrypt(const std::string &data, const std::string &aesKeyHex,
+bool decryptDbCrypt(const char *data, size_t dataLen, const std::string &aesKeyHex,
                     std::string &plain, bool &footerFound, std::string &err);
 
 bool xzDecodeAll(const std::string &plain, std::string &payload, size_t &xzOffset, std::string &err);

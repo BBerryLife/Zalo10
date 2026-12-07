@@ -64,20 +64,20 @@ bool deriveAesKey(const std::string &keyHex, unsigned char key[32])
     return true;
 }
 
-bool decryptDbCrypt(const std::string &data, const std::string &aesKeyHex,
+bool decryptDbCrypt(const char *data, size_t dataLen, const std::string &aesKeyHex,
                     std::string &plain, bool &footerFound, std::string &err)
 {
     unsigned char key[32];
     if (!deriveAesKey(aesKeyHex, key)) { err = "aes_key_hex quá ngắn"; return false; }
 
-    size_t tailStart = data.size() > 4096 ? data.size() - 4096 : 0;
+    size_t tailStart = dataLen > 4096 ? dataLen - 4096 : 0;
     long tlv = -1;
     {
-        std::string tail = data.substr(tailStart);
+        std::string tail(data + tailStart, dataLen - tailStart);
         tlv = findBytes(tail, TLV_MARKER, sizeof(TLV_MARKER), 0);
     }
     footerFound = (tlv >= 0);
-    size_t encLen = footerFound ? ((tailStart + (size_t)tlv) / 16) * 16 : (data.size() / 16) * 16;
+    size_t encLen = footerFound ? ((tailStart + (size_t)tlv) / 16) * 16 : (dataLen / 16) * 16;
 
     plain.assign(encLen, '\0');
     unsigned char iv[16];
@@ -96,7 +96,7 @@ bool decryptDbCrypt(const std::string &data, const std::string &aesKeyHex,
         if (EVP_DecryptInit_ex(ctx, EVP_aes_256_cbc(), NULL, key, iv) != 1) { err = "DecryptInit thất bại"; EVP_CIPHER_CTX_free(ctx); return false; }
         EVP_CIPHER_CTX_set_padding(ctx, 0);
         if (EVP_DecryptUpdate(ctx, (unsigned char *)&plain[off], &outl,
-                              (const unsigned char *)data.data() + off, (int)(realEnd - off)) != 1) {
+                              (const unsigned char *)data + off, (int)(realEnd - off)) != 1) {
             err = "DecryptUpdate thất bại"; EVP_CIPHER_CTX_free(ctx); return false;
         }
         EVP_DecryptFinal_ex(ctx, (unsigned char *)&plain[off] + outl, &finl);
@@ -153,11 +153,14 @@ bool xzDecodeAll(const std::string &plain, std::string &payload, size_t &xzOffse
     for (size_t i = 0; i < starts.size(); ++i) {
         size_t s = starts[i];
         size_t e = (i + 1 < starts.size()) ? starts[i + 1] : plain.size();
-        std::string one, e1;
-        if (xzDecodeOne((const unsigned char *)plain.data() + s, e - s, one, e1)) {
-            payload += one;
+        // xzDecodeOne appends to its output: decode into payload directly (no per-stream copy, no
+        // reallocation of the whole payload per stream). A failed stream is cut back out.
+        size_t before = payload.size();
+        std::string e1;
+        if (xzDecodeOne((const unsigned char *)plain.data() + s, e - s, payload, e1)) {
             any = true;
         } else {
+            payload.resize(before);
             lastErr = e1;
         }
     }

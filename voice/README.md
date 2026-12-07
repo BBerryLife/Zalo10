@@ -78,3 +78,18 @@ When a call ends the app log prints `[Voice] media: ...` with counters:
   ("Auto-filling the buffer", "Had to discard a playback frame", "discarded first playback frame"), and
   `cush_total` is how many silent frames were added in response. If `dev_autofill` stays high with
   `cush_total` at its cap, the underruns are not caused by queue depth.
+
+## Call log fields added for diagnosis (Z90)
+
+`zaloone_call.log` lines end with `devt=<ms> slow=<sections> drops=<reasons> engine=...`:
+
+- `devt`: speaker queue target in ms. 60 normally; grows by 20 ms (up to 180) after an engine loop stall over 45 ms
+  and shrinks back after 15 quiet seconds.
+- `slow`: sections of the engine loop that took 30 ms or more since the last line, as `name:count/worst_ms`
+  (`audio_tick`, `video_tick`, `udp_rx`, `tick`, `alert`, `remote_video`, `in_<action>`, e.g. `in_video_frame`).
+  This says which part stalls the loop when `tick_max_ms` is high.
+- `drops`: every refused incoming audio packet by reason and size class (`short`, `tag`, `pt`, `ssrc`, `replay`).
+  `zalo_diag.txt` also gets the hex of the first odd packets, samples at drop 25/100/every 400, and `tx first ...`
+  with the header of our first outgoing packet and the average Opus bytes we send (`tx_avg=<avg>/<packets>`).
+- When the SRTP tag fails, the last 30 bytes and the base64-decoded form of the session id are tried as voice keys
+  too (kept only if a packet authenticates).

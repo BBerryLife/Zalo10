@@ -373,13 +373,16 @@ protected:
     void run()
     {
         using namespace PhoneSyncCore;
-        std::string cryptS(crypt.constData(), (size_t)crypt.size());
         std::string plain, e;
         bool footer = false;
-        if (!decryptDbCrypt(cryptS, std::string(keyHex.toLatin1().constData()), plain, footer, e)) {
-            err = QString::fromUtf8(e.c_str()); return;
+        // Decrypt straight from the ciphertext byte array: no std::string copy of the 79 MB blob.
+        if (!decryptDbCrypt(crypt.constData(), (size_t)crypt.size(), std::string(keyHex.toLatin1().constData()),
+                            plain, footer, e)) {
+            err = QString::fromUtf8(e.c_str());
+            crypt.clear();
+            return;
         }
-        cryptS.clear(); crypt.clear();
+        crypt.clear();          // the ciphertext is not needed any more
         if (plain.compare(0, 6, "ZDB4.0") != 0) {
             err = QString::fromUtf8("wrong key or not a ZDB4.0 file"); return;
         }
@@ -399,9 +402,13 @@ protected:
             }
             tocPreview = pv;
         }
-        std::vector<Span> spans = splitSqlite(payload);
-        plain.clear();
+        // The ZDB buffer is only needed for the XZ streams above: free it before the big copies below.
+        std::string().swap(plain);
+        qDebug() << "[PhoneSync] decoded payload bytes" << (qint64)payload.size();
 
+        std::vector<Span> spans = splitSqlite(payload);
+
+        // Pass 1: every part goes to its own file. Only the file is kept, not its rows.
         QDir().mkpath(tmpDir);
         for (size_t i = 0; i < spans.size(); ++i) {
             PsPart part;
@@ -417,9 +424,19 @@ protected:
             if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { err = "cannot write temporary file"; return; }
             f.write(payload.data() + spans[i].offset, (qint64)spans[i].size);
             f.close();
+            // Kept until the import: unmatched parts move to psPendingDir(), the rest are deleted then.
+            part.filePath = path;
+            parts.append(part);
+        }
+        // Every part is on disk now: drop the decoded payload before the rows are read into memory.
+        std::string().swap(payload);
+        std::vector<Span>().swap(spans);
 
+        // Pass 2: schema and diagnostics per part, then its rows.
+        for (int pi = 0; pi < parts.size(); ++pi) {
+            PsPart &part = parts[pi];
             sqlite3 *db = 0;
-            if (sqlite3_open_v2(path.toUtf8().constData(), &db, SQLITE_OPEN_READONLY, 0) == SQLITE_OK) {
+            if (sqlite3_open_v2(part.filePath.toUtf8().constData(), &db, SQLITE_OPEN_READONLY, 0) == SQLITE_OK) {
                 {
                     QStringList tabs;
                     sqlite3_stmt *ss = 0;
@@ -494,10 +511,8 @@ protected:
                 }
                 sqlite3_close(db);
             }
-            // Kept until the import: unmatched parts move to psPendingDir(), the rest are deleted then.
-            part.filePath = path;
-            parts.append(part);
         }
+        qDebug() << "[PhoneSync] decoded parts" << parts.size();
         ok = true;
     }
 };

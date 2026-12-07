@@ -166,6 +166,7 @@ DUCK_GAIN=0.25           # microphone gain while the other side is heard (about 
 DUCK_DOUBLETALK=2.0      # local voice this many times louder than the (decaying) playback level: let it through
 DUCK_TALK_MIN=900        # ... and at least this loud
 DEVICE_TARGET_Z3=640*3    # Speaker buffer kept at about 60 ms
+DEVICE_TARGET_MAX_Z90=640*9   # ... grown up to about 180 ms while the loop is stalling
 JOIN_Z46=80               # 5 ms cross-fade (16 kHz) where the speaker stream jumps
 PEAK_Z3=True
 PLAYOUT_DELAY_Z2=0.16     # was 0.10
@@ -180,6 +181,7 @@ class RelayMedia:
         self.ready,self.early,self.failed,self.peer_end=ready,early,failed,peer_end
         self.clock=clock;self.root=root or os.path.dirname(os.path.abspath(__file__))
         self.sock=None;self.capture=self.playback=self.codec=self.dsp=None
+        self.prof={}   # Z90: sections of the engine loop that took 30 ms or more: name -> [count, worst seconds]
         self.call=None;self.active=False;self.candidates={};self.replies={};self.chosen=None
         self.video_frame=video_frame or (lambda key,data:None)
         self.muted=False
@@ -209,7 +211,8 @@ class RelayMedia:
                 continue
         if not self.candidates:
             self.failed('no_supported_ipv4_relay');return
-        self.diag_n=0;self.diag_probe=False
+        self.diag_n=0;self.diag_probe=False;self.drop_hist={}
+        self.dev_target_z90=DEVICE_TARGET_Z3;self.calm_since_z90=0
         try:   # what the call looks like (names and sizes only, no ids or keys)
             sess=call.get('session') or ''
             kinds=''.join(sorted(set(('d' if c.isdigit() else 'a' if c.isalpha() else 'x') for c in sess)))
@@ -373,6 +376,9 @@ class RelayMedia:
             header=audio_header(self.sequence,self.timestamp,self.call['local_uid'],self.twseq)
             packet=self.tx.protect(header,opus,self.roc)
             self.twseq=(self.twseq+1)&65535
+            if not getattr(self,'tx_logged_z90',False):
+                self.tx_logged_z90=True
+                self.diag_line('tx first len=%d opus=%d hdr=%s' % (len(packet),len(opus),''.join('%02x' % b for b in bytearray(packet[:20]))))
             self.send(wrap_audio(packet,self.replies[self.chosen]))
             self.stats['sent_audio_packets']+=1;self.sent_octets+=len(opus)
             self.sequence=(self.sequence+1)&65535
@@ -436,7 +442,7 @@ class RelayMedia:
             q=self.playback.queued()
             if q is not None and self.playback.rate()==48000:q=None   # No 60 ms cap at 48 kHz (the device starts after 160 ms)
             if q is not None:
-                room=max(0,DEVICE_TARGET_Z3-q)
+                room=max(0,getattr(self,'dev_target_z90',DEVICE_TARGET_Z3)-q)
                 if q>getattr(self,'queued_max_z3',0):self.queued_max_z3=q
             written=self.playback.write(self.playback_buffer[:min(3840,room)]) if room>=640 else 0
             if written>0:
@@ -581,7 +587,7 @@ class RelayMedia:
             if not final and now-getattr(self,'stats_at_z2',0)<5:return
             self.stats_at_z2=now
             st=self.stats
-            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d trim_ev=%d buf_max=%d duck=%d engine=%s\n' % (
+            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d trim_ev=%d buf_max=%d duck=%d devt=%d slow=%s drops=%s engine=%s\n' % (
                 time.strftime('%d/%m %H:%M:%S'),'end' if final else 'call',int(bool(self.call and self.call.get('video'))),
                 st['received_audio_packets'],st['concealed_frames'],st.get('waits',0),st.get('resyncs',0),st.get('catchups',0),st.get('trimmed_frames',0),
                 st['dropped_capture_frames'],st['dropped_auth_packets'],st['udp_errors'],
@@ -594,7 +600,11 @@ class RelayMedia:
                 getattr(self.capture,'audio_type','-') if self.capture else '-',
                 ('%d/%d'%(self.capture.diag(4),self.capture.diag(5))) if self.capture else '-',
                 getattr(self.playback,'audio_type','-') if self.playback else '-',self.playback.rate() if self.playback else '-',self.playback.diag(3) if self.playback else '-',
-                int(getattr(self,'tick_max_z2',0)*1000),st.get('trim_events',0),st.get('buffer_max',0),st.get('duck_frames',0),self.root)
+                int(getattr(self,'tick_max_z2',0)*1000),st.get('trim_events',0),st.get('buffer_max',0),st.get('duck_frames',0),
+                getattr(self,'dev_target_z90',DEVICE_TARGET_Z3)*1000//32000,
+                ','.join('%s:%d/%d' % (k,v[0],int(v[1]*1000)) for k,v in sorted(self.prof.items())) or '-',
+                ','.join('%s=%d' % kv for kv in sorted(getattr(self,'drop_hist',{}).items())) or '-',self.root)
+            self.prof={}
             self.tick_max_z2=0;self.queued_max_z3=0;st['peak_play']=0;st['peak_mic']=0;st['buffer_max']=0
             d=STATS_DIR_Z2
             if not os.path.isdir(d):os.makedirs(d)
@@ -611,6 +621,14 @@ class RelayMedia:
         if self.active:
             gap=now-getattr(self,'tick_last_z2',now);self.tick_last_z2=now
             if gap>getattr(self,'tick_max_z2',0):self.tick_max_z2=gap
+            # Z90: the speaker queue is kept near 60 ms so the echo canceller stays in step, so any loop stall longer
+            # than that empties it ("Auto-filling the buffer"). After a stall the target grows by 20 ms (up to 180 ms);
+            # after 15 quiet seconds it shrinks back by 20 ms. Calls without stalls keep the 60 ms target.
+            if gap>0.045:
+                self.calm_since_z90=now
+                if self.dev_target_z90<DEVICE_TARGET_MAX_Z90:self.dev_target_z90+=640
+            elif now-self.calm_since_z90>15 and self.dev_target_z90>DEVICE_TARGET_Z3:
+                self.dev_target_z90-=640;self.calm_since_z90=now
             self.log_stats_z2(now)
         if self.ready_at is None and now>=self.next_init:
             # A locked handset can take several seconds to resume its Wi-Fi route.
@@ -643,9 +661,23 @@ class RelayMedia:
             self.send(struct.pack('<BI',5,token)+packet);self.next_report=now+1
         if now-self.last_rx>20:
             self.failed('peer_audio_timeout');return
+        t0=time.time()
         self.audio_tick(now)
+        self.note_slow_z90('audio_tick',t0)
         if self.sock and self.call and self.call.get('video'):
+            t0=time.time()
             self.video_tick(now)
+            self.note_slow_z90('video_tick',t0)
+
+    def note_slow_z90(self,name,t0):
+        # Keeps the count and the worst time of engine sections that took 30 ms or more (shown as slow= in the call log)
+        dt=time.time()-t0
+        if dt<0.03:return
+        e=self.prof.get(name)
+        if e is None:self.prof[name]=[1,dt]
+        else:
+            e[0]+=1
+            if dt>e[1]:e[1]=dt
 
     def request_keyframe(self):
         now=self.clock()
@@ -686,6 +718,11 @@ class RelayMedia:
             if not self.video_sequence:self.video_roc+=1
             self.twseq=(self.twseq+1)&65535;self.next_video=now+.012
 
+    def tx_avg_z90(self):
+        # What we send: average Opus payload bytes per packet (0 would mean empty packets)
+        n=self.stats.get('sent_audio_packets',0)
+        return '%d/%d' % (self.sent_octets//max(1,n),n)
+
     def diag_line(self,text):
         try:
             d='/accounts/1000/shared/documents/zalo10/log'
@@ -698,8 +735,21 @@ class RelayMedia:
     def diag_drop(self,rtp,p2p):
         # Why audio packets are refused (first 10 of each call), and one probe of other key forms when the tag fails
         self.diag_n=getattr(self,'diag_n',0)+1
-        if self.diag_n>10:return
+        # Z90: count every refusal by reason and size class, so a call that drops everything says why
+        # (before this only the first 10 packets of a call were looked at).
+        why=getattr(self.rx,'why','?')
+        hist=self.drop_hist
+        key='%s/len%s' % (why,'<=20' if len(rtp)<=20 else '<=60' if len(rtp)<=60 else '>60')
+        hist[key]=hist.get(key,0)+1
+        if self.diag_n>10:
+            if self.diag_n in (25,100) or self.diag_n%400==0:
+                seen=getattr(self.rx,'seen',(0,0,len(rtp),0))
+                self.diag_line('drop %d why=%s len=%d pt=%d seq=%d hex=%s hist=%s tx_avg=%s' % (
+                    self.diag_n,why,seen[2],seen[1],seen[3],''.join('%02x' % b for b in bytearray(rtp[:24])),
+                    ' '.join('%s=%d' % kv for kv in sorted(hist.items())),self.tx_avg_z90()))
+            return
         seen=getattr(self.rx,'seen',(0,0,len(rtp),0))
+        if why!='tag':self.diag_line('drop %d hex=%s' % (self.diag_n,''.join('%02x' % b for b in bytearray(rtp[:32]))))
         self.diag_line('drop %d why=%s len=%d ssrc=%08x want=%08x pt=%d seq=%d p2p=%d first_bytes=%s' % (
             self.diag_n,getattr(self.rx,'why','?'),seen[2],seen[0]&0xffffffff,self.rx.ssrc&0xffffffff,seen[1],seen[3],int(bool(p2p)),
             ' '.join('%02x' % b for b in bytearray(rtp[:2]))))
@@ -730,6 +780,14 @@ class RelayMedia:
         k=self.call.get('srtp_key')
         if isinstance(k,str) and len(k.encode('utf-8'))>=30:out.append(('srtpKey',k.encode('utf-8')[:30]))
         out.append(('session',self.call['session'].encode('utf-8')[:30]))
+        # Z90: other forms of the session id; used only after the tag failed, and only kept if a packet authenticates
+        try:
+            sess=self.call['session'].encode('utf-8')
+            if len(sess)>30:out.append(('session_last30',sess[-30:]))
+            import base64
+            b=base64.b64decode(sess)
+            if len(b)>=30:out.append(('session_b64',b[:30]))
+        except Exception:pass
         return out
 
     def use_key_z84(self,named):

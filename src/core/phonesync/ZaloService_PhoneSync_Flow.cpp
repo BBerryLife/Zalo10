@@ -364,7 +364,8 @@ void ZaloService::onPhoneSyncRawDone()
     PsRawHttpsThread *th = rt->rawThread;
     bool ok = th->ok;
     int status = th->status;
-    QByteArray body = th->body;
+    QByteArray body;
+    body.swap(th->body);      // move, not copy: the thread object must not keep the 79 MB alive
     QString info = th->info;
     th->deleteLater();
     rt->rawThread = 0;

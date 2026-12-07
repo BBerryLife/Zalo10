@@ -168,6 +168,11 @@ class PhoneEngine:
         else:
             sys.stdout.write(json.dumps(event,sort_keys=True)+'\n');sys.stdout.flush()
 
+    def remote_video_z90(self,key,data):
+        t0=time.time()
+        self.emit({'event':'remote_video','key':key,'data':base64.b64encode(data).decode('ascii')})
+        if self.media:self.media.note_slow_z90('remote_video',t0)
+
     def drop_client(self):
         try:self.client.close()
         except (OSError,socket.error):pass
@@ -225,7 +230,7 @@ class PhoneEngine:
             self.media.stop()
         self.media=RelayMedia(self.core.media_ready,self.core.early_audio,
             lambda reason:self.core.finish(reason),lambda:self.core.finish('peer_ended',False),root=self.root,
-            video_frame=lambda key,data:self.emit({'event':'remote_video','key':key,'data':base64.b64encode(data).decode('ascii')}))
+            video_frame=self.remote_video_z90)
         self.media.muted=self.muted
         if call.get('video') and not self.speaker:self.speaker=True   # video calls start on the loudspeaker
         self.media.speaker_z19=self.speaker
@@ -472,7 +477,9 @@ class PhoneEngine:
                         line,self.api_buffer=self.api_buffer.split(b'\n',1)
                         self.api_event(json.loads(line.decode('utf-8')))
                 if self.media and self.media.sock and self.media.sock.fileno() in available:
+                    t0=time.time()
                     self.media.handle_udp()
+                    self.media.note_slow_z90('udp_rx',t0)
                 input_fd=self.client.fileno() if self.client else (None if self.args.socket else sys.stdin.fileno())
                 if not self.args.lookup and not self.args.test_peer_file and input_fd in available:
                     try:
@@ -491,8 +498,10 @@ class PhoneEngine:
                         line,self.input_buffer=self.input_buffer.split(b'\n',1)
                         frame=None
                         try:
+                            t0=time.time()
                             frame=json.loads(line.decode('utf-8'))
                             self.input(frame)
+                            if self.media and isinstance(frame,dict):self.media.note_slow_z90('in_'+str(frame.get('action','?'))[:14],t0)
                         except (ValueError,TypeError) as error:
                             # kind/where: exception class and the action (or control act); never data
                             where=''
@@ -501,10 +510,15 @@ class PhoneEngine:
                                 content=frame.get('content')
                                 if isinstance(content,dict):where+='/'+str(content.get('act',''))[:24]
                             self.emit({'event':'error','reason':'invalid_ui_command','kind':error.__class__.__name__,'where':where})
+                t0=time.time()
                 self.core.tick()
                 if self.media:
                     self.media.tick()
-                if self.alert:self.alert.tick()
+                    self.media.note_slow_z90('tick',t0)
+                t0=time.time()
+                if self.alert:
+                    self.alert.tick()
+                    if self.media:self.media.note_slow_z90('alert',t0)
                 if not self.ready and time.time()-startup>30:
                     self.emit({'event':'error','reason':'account_startup_timeout'});break
                 if self.test_started and time.time()-self.test_started>self.args.max_call_seconds:
