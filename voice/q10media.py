@@ -106,6 +106,84 @@ def derive_keys(master, library=None):
     return tuple(keys)
 
 
+class PlainRTP:
+    """RTP without encryption or tag, for a call whose other side negotiated srtpMode 0.
+
+    Same interface as SRTP (protect / unprotect / highest / last_index / why / seen). The other side then sends a plain
+    12-byte RTP header followed directly by the Opus frame, so that is what we send and expect too.
+    """
+    def __init__(self, ssrc, payload_types=(112,), stream='audio'):
+        self.ssrc = ssrc
+        self.sent_index = -1
+        self.highest = -1
+        self.window = 0
+        self.last_index = None
+        self.payload_types = tuple(payload_types)
+        self.stream = stream
+        self.why = ''
+
+    def protect(self, header, payload, roc=0):
+        seq, ssrc, size = parse_rtp(header)
+        if size != len(header) or ssrc != self.ssrc or not 0 <= roc <= 0xffffffff:
+            raise ValueError("Invalid sender RTP context")
+        index = roc*65536+seq
+        if index <= self.sent_index:
+            raise ValueError("Refusing sequence reuse")
+        if not payload or len(payload) > 4096:
+            raise ValueError("Invalid audio payload")
+        self.sent_index = index
+        # Fixed header without extension (the other side asked for no transport-wide numbers in this mode)
+        return struct.pack("!BBHII", 0x80, header[1], seq, struct.unpack_from("!I", header, 4)[0], ssrc) + payload
+
+    def unprotect(self, packet):
+        self.why = ''
+        if len(packet) > 8192:
+            self.why = 'size'
+            return None
+        try:
+            seq, ssrc, offset = parse_rtp(packet)
+        except (ValueError, struct.error):
+            self.why = 'rtp'
+            return None
+        self.seen = (ssrc, packet[1] & 127, len(packet), seq)
+        if ssrc != self.ssrc:
+            self.why = 'ssrc'
+            return None
+        if len(packet) <= offset:
+            self.why = 'short'
+            return None
+        if packet[1] & 127 not in self.payload_types:
+            self.why = 'pt'
+            return None
+        roc = 0 if self.highest < 0 else self.highest//65536
+        if self.highest >= 0:
+            last = self.highest & 65535
+            if last < 32768 and seq-last > 32768:
+                roc -= 1
+            elif last >= 32768 and last-seq > 32768:
+                roc += 1
+        if not 0 <= roc <= 0xffffffff:
+            return None
+        index = roc*65536+seq
+        distance = self.highest-index
+        if self.highest >= 0 and (distance >= 128 or (distance >= 0 and self.window & (1 << distance))):
+            self.why = 'replay'
+            return None
+        payload = packet[offset:]
+        if packet[0] & 32:
+            pad = payload[-1]
+            if not 0 < pad < len(payload):
+                return None
+            payload = payload[:-pad]
+        if index > self.highest:
+            self.window = ((self.window << min(index-self.highest,128)) | 1) & ((1 << 128)-1)
+            self.highest = index
+        else:
+            self.window |= 1 << distance
+        self.last_index = index
+        return payload
+
+
 def audio_header(seq, timestamp, ssrc, twseq, marker=False, payload_type=112):
     if not 0 <= seq <= 65535 or not 0 <= ssrc <= 0xffffffff:
         raise ValueError("Invalid RTP identifier")

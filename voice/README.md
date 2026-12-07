@@ -93,3 +93,17 @@ When a call ends the app log prints `[Voice] media: ...` with counters:
   with the header of our first outgoing packet and the average Opus bytes we send (`tx_avg=<avg>/<packets>`).
 - When the SRTP tag fails, the last 30 bytes and the base64-decoded form of the session id are tried as voice keys
   too (kept only if a packet authenticates).
+
+## Plain RTP when the other side answers srtpMode 0 (Z91)
+
+On a call we place, the answer's `extendData.srtpMode` can be `0`. The other side then sends **plain RTP**: a 12-byte
+header followed directly by the Opus frame (first payload byte `0x48`, identical silence frames repeating), no
+encryption and no 10-byte tag. Treating that as SRTP refused every packet (`short`/`tag` drops, `rx=0`) and our own
+SRTP packets were decoded as garbage by the other side, so neither side heard anything.
+
+- `callcore.srtp_mode_from()` reads the mode from the answer (as caller) or the request (as callee) and sets
+  `plain_rtp`; as callee we answer with the same `srtpMode`.
+- `q10media.PlainRTP` has the SRTP interface (protect/unprotect, replay window) without crypto and without the RTP
+  header extension; used for audio and video, both ways. The call log line shows `rtp=plain` or `rtp=srtp`.
+- Safety net: if the signalling did not say so, 6 consecutive packets of the right SSRC with the same first payload
+  byte switch the call to plain RTP (`zalo_diag.txt`: `rtp: plain, no SRTP (detected from the packets)`).

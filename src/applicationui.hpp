@@ -52,6 +52,9 @@ public slots:
     // Emoji panel: also show the Android 4.3 emoji (off = BBM emoticons only).
     Q_INVOKABLE void setMoreEmoji(bool more);
     Q_INVOKABLE bool getMoreEmoji();
+    // Chat bubble style: "merged" (default: consecutive messages share one bubble) or "separate" (one bubble each).
+    Q_INVOKABLE void setBubbleStyle(const QString &style);
+    Q_INVOKABLE QString getBubbleStyle();
     // UI language: "system" (follow the device), "en", "vi", "zh", "ko" or "ja". Applied at once.
     Q_INVOKABLE QString getLanguage();
     Q_INVOKABLE void setLanguage(const QString &lang);
@@ -92,6 +95,7 @@ signals:
     void openFeedsRequested();
     void replyCardRequested(const QString &threadId, bool isGroup);
     void showRecalledMessagesChanged(bool show);
+    void bubbleStyleChanged(const QString &style);
     void moreEmojiChanged(bool more);
     void darkThemeChanged(bool dark);
     void gridColumnsChanged(int columns);

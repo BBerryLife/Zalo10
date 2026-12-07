@@ -21,6 +21,16 @@ def obj(value):
     return value if isinstance(value,dict) else {}
 
 
+def srtp_mode_from(d):
+    # srtpMode of the call set-up (0 = the other side sends plain RTP). None when it is not stated.
+    d=obj(d);p=obj(d.get('params'))
+    for holder in (obj(p.get('extendData')),obj(d.get('extendData')),p,d):
+        if 'srtpMode' in holder:
+            try:return int(holder['srtpMode'])
+            except (ValueError,TypeError):return None
+    return None
+
+
 def extend_data(server,video=False):
     return {"callType":int(video),"fecTP":0,"gccAudio":1,"gccEarlyCall":0,"gccMode":1,"gccSVLR":1,
         "maxFT":60,"newZrtc":1,"p2p":[],"packetMode":2,"platform":2,"sP2P":0,
@@ -150,6 +160,7 @@ class CallCore:
             return
         c["server"]=server
         params=extend_data(server,c.get('video',False))
+        if c["role"]=="callee" and c.get('plain_rtp'):params["srtpMode"]=0
         if c["role"]=="callee" and c.get("video"):
             params.update({"numServers":0,"select2side":1,"supportCallBusy":0})
         data={"callId":c["id"],"codec":CODEC,"extendData":json.dumps(params,sort_keys=True,separators=(',',':'))+'\n',
@@ -217,7 +228,7 @@ class CallCore:
             self.call={"id":number,"peer":str(d.get("uidN","")),"role":"callee","state":"incoming",
                 "session":session,"local_uid":local_uid,"peer_uid":peer_uid,"deadline":self.clock()+45,
                 "servers":servers,"name":p.get("Dname",""),'video':extra.get('callType',0)==1,
-                "srtp_key":srtp_key_from(d,p)}
+                "srtp_key":srtp_key_from(d,p),"plain_rtp":str(extra.get("srtpMode","")).strip()=="0"}
             self.send(407,{"callId":number,"callerId":self.call["peer"]})
             self.status("incoming")
             return
@@ -231,6 +242,9 @@ class CallCore:
             try:
                 k=srtp_key_from(d)
                 if k and not c.get('srtp_key'):c['srtp_key']=k
+            except Exception:pass
+            try:
+                if c["role"]=="caller" and srtp_mode_from(d)==0:c['plain_rtp']=True
             except Exception:pass
             try:diag_log('answer data: '+show_diag('d',d)+' || params: '+show_diag('p',obj(d.get('params')))+' || extend: '+show_diag('x',obj(obj(d.get('params')).get('extendData') or d.get('extendData'))))
             except Exception as e:diag_log('answer show error %s' % type(e).__name__)

@@ -61,6 +61,21 @@ bool ApplicationUI::getShowRecalledMessages()
     return settings.value("showRecalledMessages", false).toBool();
 }
 
+void ApplicationUI::setBubbleStyle(const QString &style)
+{
+    const QString v = (style == "separate") ? "separate" : "merged";
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("bubbleStyle", v);
+    settings.sync();
+    emit bubbleStyleChanged(v);
+}
+
+QString ApplicationUI::getBubbleStyle()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("bubbleStyle", "merged").toString() == "separate" ? "separate" : "merged";
+}
+
 void ApplicationUI::setMoreEmoji(bool more)
 {
     QSettings settings("BerryLife", "Zalo10");

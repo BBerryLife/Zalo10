@@ -49,7 +49,7 @@ Zalo10 là ứng dụng nhắn tin Zalo được viết hoàn toàn bằng Casca
 
 > [!CAUTION]
 > - **Phiên đăng nhập là thông tin xác thực.** Sau khi quét QR, Zalo10 lưu khóa phiên trên máy để bạn không phải đăng nhập lại. Ai có được chúng đều truy cập được tài khoản của bạn mà không cần mật khẩu. **Tuyệt đối không chia sẻ, đăng hay đính kèm** thư mục dữ liệu của ứng dụng, cơ sở dữ liệu tin nhắn cục bộ hoặc log thô lên Issue, diễn đàn hay nhóm chat. Hãy kiểm tra và che thông tin nhạy cảm trong log trước khi gửi. Nếu nghi ngờ bị lộ, hãy đăng xuất thiết bị ngay từ ứng dụng Zalo trên điện thoại chính.
-> - **Chỉ kết nối máy chủ chính thức.** Zalo10 giao tiếp với máy chủ của Zalo bằng cùng giao thức web như Zalo Web. Ứng dụng không gửi nội dung tin nhắn đi nơi nào khác. Xem [`PRIVACY.md`](../PRIVACY.md) và [`TERMS.md`](../TERMS.md).
+> - **Chỉ kết nối máy chủ chính thức.** Zalo10 giao tiếp với máy chủ của Zalo bằng cùng giao thức web như Zalo Web. Ứng dụng không gửi nội dung tin nhắn đi nơi nào khác. Xem [`PRIVACY.md`](PRIVACY.md) và [`TERMS.md`](TERMS.md).
 > - **Tự chịu rủi ro.** Zalo có thể hạn chế tài khoản dùng ứng dụng không chính thức. Tác giả cung cấp phần mềm không kèm bảo hành (xem GPL v3.0) và không chịu trách nhiệm về việc tài khoản bị hạn chế hay mất dữ liệu.
 
 ---
@@ -59,7 +59,7 @@ Zalo10 là ứng dụng nhắn tin Zalo được viết hoàn toàn bằng Casca
 Chân thành cảm ơn **VNG Corporation** và đội ngũ **Zalo** đã xây dựng nền tảng phục vụ hàng triệu người dùng.
 
 - **Viết lại độc lập và nhãn hiệu:** Zalo10 được viết lại từ đầu bằng C++/Qt/QML dựa trên việc nghiên cứu giao thức Zalo Web có thể quan sát công khai, nhằm tương tác trên BlackBerry 10. Dự án không đóng gói hay phát hành lại ứng dụng Zalo chính thức hoặc mã nguồn của nó. `Zalo` và các logo thuộc về chủ sở hữu, dự án không tuyên bố quyền với chúng và chỉ dùng tên này để mô tả khả năng tương thích.
-- **Thành phần và tài nguyên bên thứ ba:** Các thư viện được liệt kê bên dưới kèm giấy phép (văn bản giấy phép của bộ máy cuộc gọi nằm trong [`licenses-voice/`](../licenses-voice/)). Mọi tài liệu của bên thứ ba trong kho mã này thuộc về chủ sở hữu tương ứng và sẽ được **gỡ ngay lập tức** khi có yêu cầu.
+- **Thành phần và tài nguyên bên thứ ba:** Các thư viện được liệt kê bên dưới kèm giấy phép (văn bản giấy phép của bộ máy cuộc gọi nằm trong [`licenses-voice/`](licenses-voice/)). Mọi tài liệu của bên thứ ba trong kho mã này thuộc về chủ sở hữu tương ứng và sẽ được **gỡ ngay lập tức** khi có yêu cầu.
 - **Cam kết xử lý trong 72 giờ:** Mọi yêu cầu hợp lệ từ VNG Corporation, đại diện Zalo hoặc chủ sở hữu quyền, gửi qua **GitHub Issues** hoặc **berrylife2025@gmail.com**, sẽ được phản hồi và xử lý trong vòng **72 giờ**.
 - **Giấy phép:** Zalo10 được phân phối theo **GNU GPL v3.0** (xem [`LICENSE`](../LICENSE)), phục vụ mục đích học tập và nghiên cứu kỹ thuật.
 

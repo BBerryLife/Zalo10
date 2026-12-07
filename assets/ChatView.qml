@@ -57,6 +57,8 @@ Page {
     property bool   pageVisible: false
     property bool   isDark: app.getDarkTheme()
     property bool   showRecalledMessages: app.getShowRecalledMessages()
+    // Settings > General > Chat bubbles: "merged" joins runs of messages into one bubble, "separate" keeps one each.
+    property bool   mergeBubbles: app.getBubbleStyle() !== "separate"
     property bool   searchVisible: false
     property string searchText: ""
     property variant searchMatches: []
@@ -370,13 +372,52 @@ Page {
                 return pills;
             }
 
+            // Pills for a merged bubble: the reactions of all its messages added up per icon (counts summed, "mine" when
+            // I reacted with it on any of them), in order of first appearance.
+            function summarizeRun(ids, allOpt) {
+                var all = allOpt ? allOpt : msgList.reactionsByMsg;
+                var order = [];
+                var counts = {};
+                var mineIcons = {};
+                for (var i = 0; i < ids.length; i++) {
+                    var pills = msgList.summarizePills(ids[i], all);
+                    for (var j = 0; j < pills.length; j++) {
+                        var p = pills[j];
+                        if (!(p.icon in counts)) { counts[p.icon] = 0; order.push(p.icon); }
+                        counts[p.icon] += p.count;
+                        if (p.mine) mineIcons[p.icon] = true;
+                    }
+                }
+                var out = [];
+                for (var k = 0; k < order.length; k++) {
+                    var ic = order[k];
+                    out.push({ icon: ic, emoji: msgList.reactionEmojiFor(ic), count: counts[ic], mine: !!mineIcons[ic] });
+                }
+                return out;
+            }
+
             function refreshReactionsRow(msgId) {
                 var idx = msgList.findMsgRowIndexById(msgId);
                 if (idx < 0) return;
-                var row = msgModel.value(idx);
-                row = JSON.parse(JSON.stringify(row));
-                row.reactions = msgList.summarizePills(msgId);
-                chatViewPage.safeReplaceRow(idx, row);
+                var cur = msgModel.value(idx);
+                var pos = cur.bubblePos || "full";
+                if (pos === "full") {
+                    var row = JSON.parse(JSON.stringify(cur));
+                    row.reactions = msgList.summarizePills(msgId);
+                    chatViewPage.safeReplaceRow(idx, row);
+                    return;
+                }
+                // Part of a merged bubble: every reaction of the bubble is shown under its last message.
+                var head = idx;
+                while (head > 0 && msgModel.value(head).bubblePos !== "top") head--;
+                var tail = idx;
+                var last = msgModel.size() - 1;
+                while (tail < last && msgModel.value(tail).bubblePos !== "bottom") tail++;
+                var ids = [];
+                for (var k = head; k <= tail; k++) ids.push(msgModel.value(k).msgId);
+                var tailRow = JSON.parse(JSON.stringify(msgModel.value(tail)));
+                tailRow.reactions = msgList.summarizeRun(ids);
+                chatViewPage.safeReplaceRow(tail, tailRow);
             }
 
             function applyReactionRecord(msgId, uid, icon) {
@@ -504,11 +545,35 @@ Page {
                         || c.indexOf("thumb") >= 0 || c.indexOf("href") >= 0)) return "photo";
                 return "text";
             }
-            function itemType(data, indexPath) { return msgList.rowTypeFor(data); }
+            // Text rows get one delegate type per bubble piece (text = standalone, text_top / text_middle / text_bottom
+            // = pieces of a merged bubble). The ListView recycles delegates per type: a piece without a header is
+            // never bound to a delegate that last held a taller row with one, which left an empty gap (the height of
+            // the hidden header) above every piece from the third message of a bubble on.
+            function itemTypeFor(data) {
+                var t = msgList.rowTypeFor(data);
+                if (t === "text" && data) {
+                    var bp = data.bubblePos;
+                    if (bp === "top" || bp === "middle" || bp === "bottom") return "text_" + bp;
+                }
+                return t;
+            }
+            function itemType(data, indexPath) { return msgList.itemTypeFor(data); }
 
             listItemComponents: [
                 ListItemComponent {
                     type: "text"
+                    ChatBubbleItemText {}
+                },
+                ListItemComponent {
+                    type: "text_top"
+                    ChatBubbleItemText {}
+                },
+                ListItemComponent {
+                    type: "text_middle"
+                    ChatBubbleItemText {}
+                },
+                ListItemComponent {
+                    type: "text_bottom"
                     ChatBubbleItemText {}
                 },
                 ListItemComponent {
@@ -698,6 +763,8 @@ Page {
     function rebuildGroups(scrollAfter, prependItems, fromIndex) { return chatHistory.rebuildGroups(scrollAfter, prependItems, fromIndex); }
     function seedRow(r, statesOpt) { return chatHistory.seedRow(r, statesOpt); }
     function groupable(r) { return chatHistory.groupable(r); }
+    function isReply(r) { return chatHistory.isReply(r); }
+    function canJoin(a, b) { return chatHistory.canJoin(a, b); }
     function computeGroups(items, from, size, first, states) { return chatHistory.computeGroups(items, from, size, first, states); }
     function buildExistingIds() { return chatHistory.buildExistingIds(); }
     function activeSlashToken(text) { return chatSending.activeSlashToken(text); }
@@ -899,6 +966,10 @@ Page {
             }
             onDarkThemeChanged: {
                 chatViewPage.isDark = dark;
+            }
+            onBubbleStyleChanged: {
+                chatViewPage.mergeBubbles = (style !== "separate");
+                chatViewPage.rebuildGroups(false);
             }
         },
 

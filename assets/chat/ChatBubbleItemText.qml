@@ -124,10 +124,13 @@ CustomListItem {
 
     property string bubblePos: ListItemData.bubblePos || "full"
     property bool sendFailed: ListItemData.sendFailed === true
+    // In a merged bubble only its last message shows the delivery state (-2 = none: the slot stays so the text lines
+    // up). A failed message always shows it.
     property int outState: rowRoot.mine
         ? (rowRoot.sendFailed ? 4
-            : ((String(ListItemData.msgId || "").indexOf("local_") === 0)
-                ? 0 : (ListItemData.msgState || 1)))
+            : ((rowRoot.bubblePos === "top" || rowRoot.bubblePos === "middle") ? -2
+                : ((String(ListItemData.msgId || "").indexOf("local_") === 0)
+                    ? 0 : (ListItemData.msgState || 1))))
         : -1
     onBubblePosChanged: {
     }
@@ -332,32 +335,23 @@ Container {
                 topMargin: 0; bottomMargin: 0
             }
 
-            Container {
+            // Recalled text that is shown (Settings > show recalled messages): the original text with a small grey
+            // "(recalled)" right after it, in the same label, so a recalled message stays one line of its bubble.
+            Label {
                 visible: rowRoot.recalled && !rowRoot.recalledHidden && !rowRoot.recalledIsPhoto
+                multiline: true
+                text: "<html>"
+                      + rowRoot.ListItem.view.highlightMatchesProxy(rowRoot.recalledOriginal, rowRoot.searchQuery,
+                                                                    rowRoot.isCurrentSearchMatch ? "#ff9800" : "#ffeb3b")
+                      + " <i><span style='color:" + (rowRoot.isDark ? "#888888" : "#999999") + ";'>"
+                      + qsTr("(recalled)") + "</span></i></html>"
+                textStyle {
+                    base:  SystemDefaults.TextStyles.BodyText
+                    fontWeight: FontWeight.W300
+                    fontSize: FontSize.Medium
+                    color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
+                }
                 topMargin: 0; bottomMargin: 0
-
-                Label {
-                    text: rowRoot.searchQuery.length > 0
-                          ? "<html>" + rowRoot.ListItem.view.highlightMatchesProxy(rowRoot.recalledOriginal, rowRoot.searchQuery, rowRoot.isCurrentSearchMatch ? "#ff9800" : "#ffeb3b") + "</html>"
-                          : rowRoot.recalledOriginal
-                    textStyle {
-                        base:  SystemDefaults.TextStyles.BodyText
-                        fontWeight: FontWeight.W300
-                        fontSize: FontSize.Medium
-                        color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
-                    }
-                    multiline: true
-                    topMargin: 0; bottomMargin: 0
-                }
-                Label {
-                    text: qsTr("(This message was recalled)")
-                    textStyle {
-                        base:       SystemDefaults.TextStyles.SmallText
-                        fontStyle:  FontStyle.Italic
-                        color: rowRoot.isDark ? Color.create("#888888") : Color.create("#999999")
-                    }
-                    topMargin: 2; bottomMargin: 0
-                }
             }
 
             Container {
@@ -377,7 +371,7 @@ Container {
                     imageSource: ListItemData.localImage
                 }
                 Label {
-                    text: qsTr("(This message was recalled)")
+                    text: qsTr("(recalled)")
                     textStyle {
                         base:       SystemDefaults.TextStyles.SmallText
                         fontStyle:  FontStyle.Italic

@@ -9,7 +9,7 @@ QtObject {
     // ListView builds the matching delegate.
     function safeReplaceRow(idx, row) {
         var old = msgModel.value(idx);
-        if (old && msgList.rowTypeFor(old) !== msgList.rowTypeFor(row)) {
+        if (old && msgList.itemTypeFor(old) !== msgList.itemTypeFor(row)) {
             msgModel.removeAt(idx);
             msgModel.insert(idx, row);
         } else {
@@ -338,16 +338,25 @@ QtObject {
         return r;
     }
 
-    // BBM runs: consecutive messages from the same sender on the same day merge into one bubble (top / middle /
-    // bottom pieces, header only on the first). Photos, files, videos and links are bubbles too and join a run like
-    // text does; rows that are not drawn as a bubble (call events, stickers, recalled placeholders, system rows) and
-    // replies (quote block) end a run, as in BBM's sameRun().
+    function isReply(r) { return !!(r && r.quoteMsgId && r.quoteMsgId.length > 0); }
+
+    // BBM runs: consecutive text messages from the same sender on the same day merge into one bubble (top / middle /
+    // bottom pieces, header only on the first). Media (pictures, files, video, links) keeps its own bubble, as in
+    // BBM's sameRun(), and so do call events, stickers and system rows. A recalled message is just a (short) text line
+    // and joins the run. With Settings > Chat bubbles = Separate nothing merges.
     function groupable(r) {
-        if (!r) return false;
-        if (r.kind && r.kind !== "message") return false;
-        var mt = String(r.msgType);
-        if (mt === "4" || mt === "5" || mt === "99") return false;
-        if (r.quoteMsgId && r.quoteMsgId.length > 0) return false;
+        if (!r || !chatViewPage.mergeBubbles) return false;
+        return msgList.rowTypeFor(r) === "text";
+    }
+
+    // May `b` (the row below) share a bubble with `a` (the row above)? Besides groupable(): a reply joins the row above
+    // only when that row is not mine and is not a reply itself, so a bubble never holds two replies (the later one
+    // starts a new bubble). A plain message below a reply may join it.
+    function canJoin(a, b) {
+        if (!chatViewPage.groupable(a) || !chatViewPage.groupable(b)) return false;
+        if (chatViewPage.isReply(b)) {
+            if (chatViewPage.normMine(a.isMine) || chatViewPage.isReply(a)) return false;
+        }
         return true;
     }
 
@@ -384,11 +393,10 @@ QtObject {
             var prevDay = prev ? dayOf(toMs(prev.ts, prevId.indexOf("local_") === 0)) : -1;
             var nextDay = next ? dayOf(toMs(next.ts, nextId.indexOf("local_") === 0)) : -1;
 
-            var curOk = chatViewPage.groupable(cur);
-            var samePrev = curOk && (prev !== null) && chatViewPage.groupable(prev)
+            var samePrev = (prev !== null) && chatViewPage.canJoin(prev, cur)
                            && (prevMine === curMine) && (prevDay === curDay)
                            && (!chatViewPage.isGroup || curMine || curSender === prevSender);
-            var sameNext = curOk && (next !== null) && chatViewPage.groupable(next)
+            var sameNext = (next !== null) && chatViewPage.canJoin(cur, next)
                            && (nextMine === curMine) && (nextDay === curDay)
                            && (!chatViewPage.isGroup || curMine || curSender === nextSender);
 
@@ -413,6 +421,27 @@ QtObject {
                     items[k].latestTs = cur.ts;
                 }
             }
+        }
+
+        // Reactions: a merged bubble shows all of its reactions once, under its last message; the other pieces show none.
+        var allR = msgList.reactionsByMsg;
+        var q = from;
+        while (q < size) {
+            var qi = items[q];
+            if (qi.bubblePos === "top") {
+                var ids = [qi.msgId];
+                var t = q + 1;
+                while (t < size && items[t].bubblePos === "middle") { ids.push(items[t].msgId); t++; }
+                if (t < size && items[t].bubblePos === "bottom") {
+                    ids.push(items[t].msgId);
+                    for (var z = q; z < t; z++) items[z].reactions = [];
+                    items[t].reactions = msgList.summarizeRun(ids, allR);
+                    q = t + 1;
+                    continue;
+                }
+            }
+            qi.reactions = msgList.summarizePills(qi.msgId || "", allR);
+            q++;
         }
     }
 
@@ -472,9 +501,12 @@ QtObject {
 
         chatViewPage.computeGroups(items, fast ? head : 0, size, first, states);
 
-        // Rows whose bubble piece (bubblePos) or grouped flag changed need a fresh delegate: replace() only swaps the
-        // data and does not re-measure. Few such rows (a new message joining a run) are rebuilt one by one with
-        // removeAt()+insert() (scroll position stays); many, or a prepend, go through one clear()+append().
+        // A row whose bubble piece (bubblePos) or grouped flag changed has a different height (the top/bottom insets
+        // differ per piece), and replace() / removeAt()+insert() on a row that is already laid out left it with its old
+        // height: an empty gap inside the bubble (e.g. the previous last message turning into a middle piece when the
+        // next message joined the run). So when a row that already existed changes, or on a prepend, the list is rebuilt
+        // by one clear() + deferred append(), which measures every row afresh. Rows that were only just appended (index
+        // >= fromIndex, not laid out yet) can take their final pieces with a plain replace().
         var layoutRows = [];
         var undefPrev = 0;
         for (var j = first; j < size; j++) {
@@ -485,7 +517,11 @@ QtObject {
             }
             if (prevGrouped[j] !== items[j].grouped || prevBubblePos[j] !== items[j].bubblePos) layoutRows.push(j);
         }
-        var fullRebuild = (prependCount > 0) || (undefPrev > 1) || (layoutRows.length > 4);
+        var oldRowChanged = false;
+        for (var m = 0; m < layoutRows.length; m++) {
+            if (!fast || layoutRows[m] < fromIndex) { oldRowChanged = true; break; }
+        }
+        var fullRebuild = (prependCount > 0) || (undefPrev > 1) || oldRowChanged;
         if (fullRebuild) {
             // A partial pass has not read the rows before `first`: redo it over every row.
             if (fast) return chatViewPage.rebuildGroups(scrollAfter, prependItems);
@@ -500,18 +536,12 @@ QtObject {
             return;
         }
 
-        var isLayout = {};
-        for (var q = 0; q < layoutRows.length; q++) {
-            var li = layoutRows[q];
-            isLayout[li] = true;
-            msgModel.removeAt(li);
-            msgModel.insert(li, items[li]);
-        }
-        // Rows whose other derived fields changed (state, time, side) are pushed back with the cheap in-place replace().
+        // Only just-appended rows changed their pieces, or only state / time / side changed: in-place replace().
         for (var i2 = first; i2 < size; i2++) {
-            if (isLayout[i2]) continue;
             var it2 = items[i2];
-            if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine) {
+            if (prevBubblePos[i2] !== it2.bubblePos || prevGrouped[i2] !== it2.grouped
+                || prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs
+                || prevIsMine[i2] !== it2.isMine) {
                 chatViewPage.safeReplaceRow(i2, it2);
             }
         }

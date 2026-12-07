@@ -190,6 +190,7 @@ OTHER_FILES += \
     assets/chat/BubbleActionsAdmin.qml \
     assets/chat/BubbleActionsFailed.qml \
     assets/chat/BubbleActionsMember.qml \
+    assets/chat/BubbleBg.qml \
     assets/chat/BubbleCall.qml \
     assets/chat/BubbleLink.qml \
     assets/chat/BubblePhoto.qml \

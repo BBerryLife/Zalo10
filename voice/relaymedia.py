@@ -12,7 +12,7 @@ except ImportError:
 import socket
 import struct
 import time
-from q10media import Audio, Opus, SRTP, VoiceDSP, audio_header, control_header, init_packet, u16string, unwrap_relay, wrap_audio
+from q10media import Audio, Opus, PlainRTP, SRTP, parse_rtp, VoiceDSP, audio_header, control_header, init_packet, u16string, unwrap_relay, wrap_audio
 from videowire import VideoAssembler,packetize
 
 
@@ -278,6 +278,8 @@ class RelayMedia:
                 continue
             if kind==4:
                 rtp=parsed['payload'];plain=self.rx.unprotect(rtp)
+                if plain is None and getattr(self.rx,'why','') in ('tag','short') and not self.key_locked_z84:
+                    plain=self.plain_probe_z91(rtp)
                 if plain is None and getattr(self.rx,'why','')=='tag':
                     plain=self.try_keys_z84(rtp)
                 elif plain is not None and not self.key_locked_z84:
@@ -327,6 +329,7 @@ class RelayMedia:
             return
         if not self.chosen or self.chosen not in self.replies:
             raise RuntimeError('No negotiated media server')
+        if self.call.get('plain_rtp'):self.enable_plain_z91('srtpMode 0 in the call set-up')
         try:
             self.codec=Opus(os.path.join(self.root,'libq10opus.so'))
             self.dsp=VoiceDSP(os.path.join(self.root,'libq10dsp.so'))
@@ -587,7 +590,7 @@ class RelayMedia:
             if not final and now-getattr(self,'stats_at_z2',0)<5:return
             self.stats_at_z2=now
             st=self.stats
-            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d trim_ev=%d buf_max=%d duck=%d devt=%d slow=%s drops=%s engine=%s\n' % (
+            line='%s %s video=%d rx=%d concealed=%d waits=%d resyncs=%d catchups=%d trimmed=%d cap_drop=%d auth_drop=%d udp_err=%d play_xrun=%s cap_xrun=%s jitter=%d dev_max=%d peak_play=%d peak_mic=%d clip_play=%d clip_mic=%d ts_step=%s pt=%s toc=%s rx_avg_bytes=%s mic_type=%s mic_fix=%s spk=%s/%s/fell%s tick_max_ms=%d trim_ev=%d buf_max=%d duck=%d devt=%d slow=%s drops=%s rtp=%s engine=%s\n' % (
                 time.strftime('%d/%m %H:%M:%S'),'end' if final else 'call',int(bool(self.call and self.call.get('video'))),
                 st['received_audio_packets'],st['concealed_frames'],st.get('waits',0),st.get('resyncs',0),st.get('catchups',0),st.get('trimmed_frames',0),
                 st['dropped_capture_frames'],st['dropped_auth_packets'],st['udp_errors'],
@@ -603,7 +606,8 @@ class RelayMedia:
                 int(getattr(self,'tick_max_z2',0)*1000),st.get('trim_events',0),st.get('buffer_max',0),st.get('duck_frames',0),
                 getattr(self,'dev_target_z90',DEVICE_TARGET_Z3)*1000//32000,
                 ','.join('%s:%d/%d' % (k,v[0],int(v[1]*1000)) for k,v in sorted(self.prof.items())) or '-',
-                ','.join('%s=%d' % kv for kv in sorted(getattr(self,'drop_hist',{}).items())) or '-',self.root)
+                ','.join('%s=%d' % kv for kv in sorted(getattr(self,'drop_hist',{}).items())) or '-',
+                'plain' if getattr(self,'plain_z91',False) else 'srtp',self.root)
             self.prof={}
             self.tick_max_z2=0;self.queued_max_z3=0;st['peak_play']=0;st['peak_mic']=0;st['buffer_max']=0
             d=STATS_DIR_Z2
@@ -794,13 +798,17 @@ class RelayMedia:
         name,master=named
         call=self.call
         self.key_name_z84=name
+        if getattr(self,'plain_z91',False):
+            self.tx,self.rx=PlainRTP(call['local_uid']),PlainRTP(call['peer_uid'],payload_types=(112,113))
+            self.vtx,self.vrx=PlainRTP(call['local_uid'],payload_types=(97,98),stream='video'),PlainRTP(call['peer_uid'],payload_types=(97,98))
+            return
         self.tx,self.rx=SRTP(master,call['local_uid'],nonce_guard=self.nonces),SRTP(master,call['peer_uid'],payload_types=(112,113))
         self.vtx=SRTP(master,call['local_uid'],payload_types=(97,98),nonce_guard=self.nonces,stream='video')
         self.vrx=SRTP(master,call['peer_uid'],payload_types=(97,98))
 
     def try_keys_z84(self,rtp):
         # The packet failed with the current key: does another candidate open it? Then use that key both ways.
-        if self.key_locked_z84:return None
+        if self.key_locked_z84 or getattr(self,'plain_z91',False):return None
         for named in self.key_list_z84():
             if named[0]==self.key_name_z84:continue
             probe=SRTP(named[1],self.call['peer_uid'],payload_types=(112,113))
@@ -809,6 +817,31 @@ class RelayMedia:
                 self.use_key_z84(named);self.rx=probe;self.key_locked_z84=named[0]
                 self.diag_line('key: using %s (the other side authenticated with it)' % named[0])
                 return plain
+        return None
+
+    def enable_plain_z91(self,how):
+        # Z91: the other side sends plain RTP (srtpMode 0 in its answer): no SRTP either way, for audio and video
+        if getattr(self,'plain_z91',False):return
+        self.plain_z91=True;self.key_locked_z84='plain'
+        self.use_key_z84(self.key_list_z84()[0])
+        self.diag_line('rtp: plain, no SRTP (%s)' % how)
+
+    def plain_probe_z91(self,rtp):
+        # Safety net when the signalling did not say so: SRTP payloads look random, so a stream whose first payload byte
+        # (the Opus TOC) never changes over 6 consecutive packets of the right SSRC is plain RTP.
+        if getattr(self,'plain_z91',False) or self.key_locked_z84:return None
+        try:seq,ssrc,off=parse_rtp(rtp)
+        except (ValueError,struct.error):return None
+        if ssrc!=self.call['peer_uid'] or (rtp[1]&127)!=112 or len(rtp)<=off or rtp[0]&16:
+            self.plain_run_z91=None;return None
+        st=getattr(self,'plain_run_z91',None)
+        if st and seq==((st[1]+1)&65535) and rtp[off]==st[2]:
+            st[0]+=1;st[1]=seq
+            if st[0]>=6:
+                self.enable_plain_z91('detected from the packets')
+                return self.rx.unprotect(rtp)
+        else:
+            self.plain_run_z91=[1,seq,rtp[off]]
         return None
 
     def set_speaker_z19(self,on):

@@ -49,7 +49,7 @@ Zalo10 is a Zalo messaging client built entirely with Cascades (Native C++/QML),
 
 > [!CAUTION]
 > - **Your login session is a credential.** After you scan the QR code, Zalo10 keeps the session keys on the device so you stay signed in. Anyone who obtains them can access your account without a password. **Never share, post, or attach** the app's data folder, its local message database, or raw logs in an Issue, forum, or chat. Review and redact logs before sharing them. If you think they leaked, sign the device out immediately from the Zalo app on your main phone.
-> - **Official servers only.** Zalo10 talks to Zalo's own servers using the same web protocol as Zalo Web. Message content is not sent anywhere else by the app. See [`PRIVACY.md`](PRIVACY.md) and [`TERMS.md`](TERMS.md).
+> - **Official servers only.** Zalo10 talks to Zalo's own servers using the same web protocol as Zalo Web. Message content is not sent anywhere else by the app. See [`PRIVACY.md`](docs/PRIVACY.md) and [`TERMS.md`](docs/TERMS.md).
 > - **Use at your own risk.** Zalo may restrict accounts that use unofficial clients. The author provides this software without warranty (see the GPL v3.0) and is not responsible for any account restriction or data loss.
 
 ---
@@ -59,7 +59,7 @@ Zalo10 is a Zalo messaging client built entirely with Cascades (Native C++/QML),
 We thank **VNG Corporation** and the **Zalo** team for building the platform used by millions of people.
 
 - **Independent reimplementation & trademarks:** Zalo10 is written from scratch in C++/Qt/QML from a study of the publicly observable Zalo Web protocol, for interoperability on BlackBerry 10. It does not bundle or redistribute the official Zalo app or its source code. `Zalo` and its logos belong to their owners, are not claimed by this project, and are used only to describe what the app is compatible with.
-- **Third-party components & assets:** Libraries are listed below with their licenses (call-engine license texts are in [`licenses-voice/`](licenses-voice/)). Any third-party material in this repository belongs to its respective owners and will be **removed immediately** upon request.
+- **Third-party components & assets:** Libraries are listed below with their licenses (call-engine license texts are in [`licenses-voice/`](docs/licenses-voice/)). Any third-party material in this repository belongs to its respective owners and will be **removed immediately** upon request.
 - **72-hour takedown commitment:** Any legitimate request from VNG Corporation, Zalo representatives, or a rights holder, sent through **GitHub Issues** or to **berrylife2025@gmail.com**, will receive a response and action within **72 hours**.
 - **License:** Zalo10 is distributed under the **GNU GPL v3.0** (see [`LICENSE`](LICENSE)), for educational and engineering research purposes.
 
@@ -79,7 +79,7 @@ Zalo10 stands on the shoulders of these projects:
 | [SQLite](https://www.sqlite.org/) | Local message and contact database, from the BB10 NDK | Public domain |
 | [zlib](https://zlib.net/) | Inflating compressed WebSocket frames and HTTP responses | zlib License |
 | [Qt 4.8](https://doc.qt.io/archives/qt-4.8/) and the BlackBerry 10 Cascades framework | UI, networking, JSON parsing | LGPL / BlackBerry SDK terms |
-| Call engine components (`voice/`): Opus, SpeexDSP, FFmpeg, an MPL-2.0 component, and [zalo-for-linux](https://github.com/doandat943) by doandat943 and Việt Nam Linux Family | Voice/video calling | Opus, SpeexDSP, FFmpeg (LGPL-2.1), MPL-2.0, BSD-3-Clause: texts in `licenses-voice/` |
+| Call engine components (`voice/`): Opus, SpeexDSP, FFmpeg, an MPL-2.0 component, and [zalo-for-linux](https://github.com/doandat943) by doandat943 and Việt Nam Linux Family | Voice/video calling | Opus, SpeexDSP, FFmpeg (LGPL-2.1), MPL-2.0, BSD-3-Clause: texts in `docs/licenses-voice/` |
 
 Thanks to the authors of all these projects.
 

@@ -450,6 +450,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>(This message was recalled)</source>
         <translation>(Tin nhắn này đã được thu hồi)</translation>
     </message>
+    <message>
+        <source>(recalled)</source>
+        <translation>(đã thu hồi)</translation>
+    </message>
 </context>
 <context>
     <name>ChatThreadEventConnections</name>
@@ -1154,6 +1158,26 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 </context>
 <context>
     <name>GeneralPage</name>
+    <message>
+        <source>Chat bubbles</source>
+        <translation>Kiểu bubble chat</translation>
+    </message>
+    <message>
+        <source>Merged</source>
+        <translation>Gộp</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Tách</translation>
+    </message>
+    <message>
+        <source>Consecutive messages from the same sender share one bubble, as in BBM</source>
+        <translation>Các tin nhắn liên tiếp của cùng một người dùng chung một bubble, như BBM</translation>
+    </message>
+    <message>
+        <source>One bubble for every message</source>
+        <translation>Mỗi tin nhắn một bubble riêng</translation>
+    </message>
     <message>
         <source>More Emoji</source>
         <translation>Nhiều emoji hơn</translation>
@@ -2616,4 +2640,31 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
         <translation>Nhắn tin</translation>
     </message>
 </context>
+  <context>
+    <name>BubbleCall</name>
+    <message>
+        <source>Canceled video chat.</source>
+        <translation>Đã hủy cuộc gọi video.</translation>
+    </message>
+    <message>
+        <source>Canceled voice chat.</source>
+        <translation>Đã hủy cuộc gọi thoại.</translation>
+    </message>
+    <message>
+        <source>Missed a video chat with %1.</source>
+        <translation>Cuộc gọi video nhỡ từ %1.</translation>
+    </message>
+    <message>
+        <source>Missed a voice chat with %1.</source>
+        <translation>Cuộc gọi thoại nhỡ từ %1.</translation>
+    </message>
+    <message>
+        <source>Video chat ended. Duration:%1.</source>
+        <translation>Cuộc gọi video đã kết thúc. Thời lượng: %1.</translation>
+    </message>
+    <message>
+        <source>Voice chat ended. Duration:%1.</source>
+        <translation>Cuộc gọi thoại đã kết thúc. Thời lượng: %1.</translation>
+    </message>
+  </context>
 </TS>

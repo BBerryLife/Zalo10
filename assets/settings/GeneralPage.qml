@@ -27,6 +27,20 @@ Page {
                     }
                 }
             }
+            Container {
+                horizontalAlignment: HorizontalAlignment.Fill
+                topPadding: ui.du(2); leftPadding: ui.du(2); rightPadding: ui.du(2)
+                DropDown {
+                    id: bubbleDrop
+                    title: qsTr("Chat bubbles")
+                    property bool ready: false
+                    Option { text: qsTr("Merged"); description: qsTr("Consecutive messages from the same sender share one bubble, as in BBM"); value: "merged" }
+                    Option { text: qsTr("Separate"); description: qsTr("One bubble for every message"); value: "separate" }
+                    onSelectedOptionChanged: {
+                        if (ready && selectedOption) app.setBubbleStyle(selectedOption.value);
+                    }
+                }
+            }
             SettingsToggleRow {
                 id: recalledRow
                 title: qsTr("Show Recalled Messages")
@@ -50,5 +64,10 @@ Page {
             if (languageDrop.at(i).value === lang) { languageDrop.selectedIndex = i; break; }
         }
         languageDrop.ready = true;
+        var bs = app.getBubbleStyle();
+        for (var j = 0; j < bubbleDrop.count(); j++) {
+            if (bubbleDrop.at(j).value === bs) { bubbleDrop.selectedIndex = j; break; }
+        }
+        bubbleDrop.ready = true;
     }
 }
