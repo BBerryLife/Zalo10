@@ -4,10 +4,13 @@ import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
 
-CustomListItem {
+// Plain Container root, not CustomListItem: CustomListItem is never shorter than a standard list row (110 px here;
+// minHeight: 0 does not lower it), and a one-line middle piece of a merged bubble is only ~47 px tall, so the row was
+// padded by ~63 px and the pieces of a bubble drifted apart. A Container row takes exactly its content height and has
+// no divider gap either (so no gap compensation below).
+Container {
     id: rowRoot
-    highlightAppearance: HighlightAppearance.None
-    dividerVisible: false
+    horizontalAlignment: HorizontalAlignment.Fill
 
     // Multi-statement bindings must go through named functions: block-body bindings ({ var x; ...; return x; })
     // are a parse error on this QtQuick1/Cascades engine.
@@ -86,7 +89,14 @@ CustomListItem {
                 : (rowRoot.isAdminOrOwner ? bubbleActionsAdmin : bubbleActionsMember))
     ]
 
+    // TEMP layout diagnostics ([Bub] lines in the log): remove once the merged-bubble gap is understood.
+    function dbg(tag, h) {
+        console.log("[Bub] #" + rowRoot.ListItem.indexPath[0] + " " + rowRoot.bubblePos + " g=" + rowRoot.grouped
+                    + " " + tag + " h=" + Math.round(h));
+    }
+
     attachedObjects: [
+        LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("ROW", layoutFrame.height) },
         BubbleActionsCard { id: bubbleActionsCard },
         BubbleActionsMember { id: bubbleActionsMember },
         BubbleActionsFailed { id: bubbleActionsFailed },
@@ -185,10 +195,11 @@ CustomListItem {
         id: rowContentRoot
         horizontalAlignment: HorizontalAlignment.Fill
         layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
-        // Constant offsets cancelling CustomListItem's invisible divider gap, tuned per bubblePos. They must be plain
-        // constants: bindings to a measured height clip long messages.
-        property int gapCompensation: -12
+        // The row is a plain Container (no divider gap), so nothing to cancel. Keep it a plain constant: bindings to a
+        // measured height clip long messages.
+        property int gapCompensation: 0
         bottomMargin: rowRoot.kind === "message" ? gapCompensation : 0
+        attachedObjects: [ LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("content", layoutFrame.height) } ]
 
     Container {
         horizontalAlignment: HorizontalAlignment.Fill
@@ -204,6 +215,7 @@ CustomListItem {
     // because rebinding imageSource on a recycled row is unreliable (see applyImageUpdate).
     Container {
         id: bubbleWrap
+        attachedObjects: [ LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("wrap", layoutFrame.height) } ]
         horizontalAlignment: HorizontalAlignment.Fill
         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
         layout: DockLayout {}

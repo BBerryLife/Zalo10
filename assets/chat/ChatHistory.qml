@@ -501,12 +501,11 @@ QtObject {
 
         chatViewPage.computeGroups(items, fast ? head : 0, size, first, states);
 
-        // A row whose bubble piece (bubblePos) or grouped flag changed has a different height (the top/bottom insets
-        // differ per piece), and replace() / removeAt()+insert() on a row that is already laid out left it with its old
-        // height: an empty gap inside the bubble (e.g. the previous last message turning into a middle piece when the
-        // next message joined the run). So when a row that already existed changes, or on a prepend, the list is rebuilt
-        // by one clear() + deferred append(), which measures every row afresh. Rows that were only just appended (index
-        // >= fromIndex, not laid out yet) can take their final pieces with a plain replace().
+        // A row whose bubble piece (bubblePos) or grouped flag changed has a different height. Text rows use one delegate
+        // type per piece (itemTypeFor: text_top / text_middle / text_bottom), so removeAt()+insert() of such a row builds a
+        // fresh delegate of the right type and measures it from scratch, and the scroll position stays. Only a prepend,
+        // or many rows changing at once, goes through one clear() + deferred append(): clear() resets the scroll to the
+        // top, which is what made the list fly up and back down every time a message joined a run.
         var layoutRows = [];
         var undefPrev = 0;
         for (var j = first; j < size; j++) {
@@ -517,11 +516,7 @@ QtObject {
             }
             if (prevGrouped[j] !== items[j].grouped || prevBubblePos[j] !== items[j].bubblePos) layoutRows.push(j);
         }
-        var oldRowChanged = false;
-        for (var m = 0; m < layoutRows.length; m++) {
-            if (!fast || layoutRows[m] < fromIndex) { oldRowChanged = true; break; }
-        }
-        var fullRebuild = (prependCount > 0) || (undefPrev > 1) || oldRowChanged;
+        var fullRebuild = (prependCount > 0) || (undefPrev > 1) || (layoutRows.length > 4);
         if (fullRebuild) {
             // A partial pass has not read the rows before `first`: redo it over every row.
             if (fast) return chatViewPage.rebuildGroups(scrollAfter, prependItems);
@@ -531,17 +526,25 @@ QtObject {
             msgModel.clear();
             rebuildFlushTimer.pendingItems = items;
             rebuildFlushTimer.pendingScroll = !!scrollAfter;
+            // The list was just emptied and sits at the top: go to the end at once, not by animation from the top.
+            rebuildFlushTimer.pendingScrollInstant = !!scrollAfter;
             rebuildFlushTimer.pendingAnchor = (prependCount > 0) ? prependCount : -1;
             rebuildFlushTimer.start();
             return;
         }
 
-        // Only just-appended rows changed their pieces, or only state / time / side changed: in-place replace().
+        var isLayout = {};
+        for (var q = 0; q < layoutRows.length; q++) {
+            var li = layoutRows[q];
+            isLayout[li] = true;
+            msgModel.removeAt(li);
+            msgModel.insert(li, items[li]);
+        }
+        // Rows whose other derived fields changed (state, time, side) are pushed back with the cheap in-place replace().
         for (var i2 = first; i2 < size; i2++) {
+            if (isLayout[i2]) continue;
             var it2 = items[i2];
-            if (prevBubblePos[i2] !== it2.bubblePos || prevGrouped[i2] !== it2.grouped
-                || prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs
-                || prevIsMine[i2] !== it2.isMine) {
+            if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine) {
                 chatViewPage.safeReplaceRow(i2, it2);
             }
         }
