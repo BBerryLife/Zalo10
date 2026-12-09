@@ -53,10 +53,6 @@ Connections {
             var msg = candidates[j];
             if (existing[msg.msgId]) continue;
 
-            if (chatViewPage.normMine(msg.isMine)) {
-                chatViewPage.removeLocalPlaceholder(msg.content);
-            }
-
             var nm = msg;
             nm.selfName = chatViewPage.selfName || "Me";
             var rawMine = (nm.isMine === true || nm.isMine === 1 || nm.isMine === "true" || nm.isMine === "1");
@@ -64,6 +60,16 @@ Connections {
             nm.isMine = (cachedMine !== undefined) ? cachedMine : rawMine;
             if (nm.msgId) mineCache[nm.msgId] = nm.isMine;
             chatViewPage.seedRow(nm, flowStates);
+
+            if (chatViewPage.normMine(nm.isMine)) {
+                // My own message coming back from a sync: it takes over its "sending" bubble in place (no fake bubble
+                // removed and a real one appended). Anything else with the same text is left as it is.
+                if (chatViewPage.adoptTextPlaceholder(nm)) {
+                    existing[nm.msgId] = true;
+                    continue;
+                }
+                chatViewPage.removeLocalPlaceholder(nm.content);
+            }
             newRows.push(nm);
             added = true;
         }
@@ -100,7 +106,8 @@ Connections {
             chatViewPage.markSendFailed();
             chatViewPage.rebuildGroups();
         } else {
-            chatViewPage.removeLocalPlaceholder(chatViewPage.pendingMsg);
+            // The confirmed message already took over its bubble in place (newMessage); nothing is removed here.
+            chatViewPage.dropStalePlaceholder(chatViewPage.pendingMsg);
         }
         chatViewPage.pendingMsg = "";
         sendAction.enabled = true;
@@ -149,7 +156,7 @@ Connections {
                 var placeholderIdx = -1;
                 for (var pi = msgModel.size() - 1; pi >= 0; pi--) {
                     var pitem = msgModel.value(pi);
-                    if (pitem.msgId && pitem.msgId.indexOf("local_img_") === 0) {
+                    if (pitem.msgId && pitem.msgId.indexOf("local_img_") === 0 && pitem.sendFailed !== true) {
                         savedLocalImage = pitem.localImage || "";
                         savedImgWidth  = pitem.imgWidth  || 0;
                         savedImgHeight = pitem.imgHeight || 0;
@@ -172,7 +179,7 @@ Connections {
                 }
 
                 if (placeholderIdx >= 0) {
-                    chatViewPage.safeReplaceRow(placeholderIdx, msg);
+                    chatViewPage.promoteRow(placeholderIdx, msg);
                     handledInPlace = true;
                 } else if (savedLocalImage.length === 0 && msg.localImage && msg.localImage.length > 0) {
                     for (var li = msgModel.size() - 1; li >= 0; li--) {
@@ -225,7 +232,7 @@ Connections {
                     }
                 }
                 if (vPlaceholderIdx >= 0) {
-                    chatViewPage.safeReplaceRow(vPlaceholderIdx, msg);
+                    chatViewPage.promoteRow(vPlaceholderIdx, msg);
                     handledInPlace = true;
                 }
             } else if (msg.msgType === 6 || msg.msgType === "6") {
@@ -254,7 +261,7 @@ Connections {
                     }
                 }
                 if (lPlaceholderIdx >= 0) {
-                    chatViewPage.safeReplaceRow(lPlaceholderIdx, msg);
+                    chatViewPage.promoteRow(lPlaceholderIdx, msg);
                     handledInPlace = true;
                 }
             } else {

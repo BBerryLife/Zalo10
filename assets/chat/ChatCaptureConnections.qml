@@ -10,7 +10,7 @@ Connections {
     onScreenCaptured: {
         if (!chatViewPage.captureRequested) return;
         chatViewPage.captureRequested = false;
-        captureSheet.openWith(path, imgWidth, imgHeight);
+        chatViewPage.getCaptureSheet().openWith(path, imgWidth, imgHeight);
     }
     onScreenCaptureFailed: {
         if (!chatViewPage.captureRequested) return;

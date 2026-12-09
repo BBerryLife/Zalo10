@@ -15,6 +15,10 @@ NavigationPane {
         // The group info / profile pages sit on top of a chat that stays active.
         if (page && page.auxPage === true) return;
         zService.clearActiveThread();
+        // The navigation pane does not delete a page it popped, so every chat ever opened stayed alive with all its rows
+        // and kept reacting to every service signal. Empty the left chat page: it then ignores all signals (they are
+        // filtered by threadId) and gives its rows and caches back.
+        if (page && typeof page.flushPendingImages === "function") page.threadId = "";
     }
 
     onPushTransitionEnded: {

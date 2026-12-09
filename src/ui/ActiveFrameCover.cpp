@@ -1,44 +1,49 @@
 #include "ui/ActiveFrameCover.hpp"
 
-#include <bb/cascades/Container>
-#include <bb/cascades/DockLayout>
-#include <bb/cascades/HorizontalAlignment>
-#include <bb/cascades/VerticalAlignment>
-#include <bb/cascades/ScalingMethod>
+#include <bb/cascades/AbstractCover>
+#include <bb/cascades/QmlDocument>
 #include <bb/device/DisplayInfo>
 
 #include <QDebug>
+#include <QSize>
+#include <QString>
 
 using namespace bb::cascades;
-using namespace bb::device;
 
-ActiveFrameCover::ActiveFrameCover()
+AbstractCover *ActiveFrameCover::create(QObject *parent)
 {
-    DisplayInfo display;
+    bb::device::DisplayInfo display;
     QSize px = display.pixelSize();
     int w = px.width(), h = px.height();
     if (w > h) { int t = w; w = h; h = t; }
 
-    QString imgPath;
-    if (w >= 1440)
-        imgPath = "asset:///images/ActiveFrame/activeframe_zl10_big.png";
-    else if (h >= 1280)
-        imgPath = "asset:///images/ActiveFrame/activeframe_zl10_big.png";
-    else
-        imgPath = "asset:///images/ActiveFrame/activeframe_zl10_medium.png";
+    const QString dir = "asset:///images/ActiveFrame/";
+    const QString big = dir + "activeframe_zl10_big.png";
+    const QString medium = dir + "activeframe_zl10_medium.png";
+    const QString small = dir + "Activeframe_zl10_Small.png";   // file name is case-sensitive on device
 
-    Container *root = Container::create()
-        .layout(new DockLayout())
-        .horizontal(HorizontalAlignment::Fill)
-        .vertical(VerticalAlignment::Fill);
+    // Passport: large frame -> big image, small frame -> small image. Other devices have one
+    // tile, so both levels get the same image they always had (big on the tall 1280 px
+    // screens, medium on the 720x720 ones).
+    QString large, little;
+    if (w >= 1440) {
+        large = big;
+        little = small;
+    } else if (h >= 1280) {
+        large = big;
+        little = big;
+    } else {
+        large = medium;
+        little = medium;
+    }
 
-    ImageView *img = ImageView::create()
-        .horizontal(HorizontalAlignment::Fill)
-        .vertical(VerticalAlignment::Fill)
-        .scalingMethod(ScalingMethod::AspectFill);
-
-    img->setImageSource(imgPath);
-
-    root->add(img);
-    this->setContent(root);
+    QmlDocument *qml = QmlDocument::create("asset:///ActiveFrameCover.qml").parent(parent);
+    AbstractCover *cover = qml->createRootObject<AbstractCover>();
+    if (cover) {
+        cover->setProperty("largeImage", large);
+        cover->setProperty("smallImage", little);
+    } else {
+        qDebug() << "[ActiveFrame] ActiveFrameCover.qml failed to load";
+    }
+    return cover;
 }
