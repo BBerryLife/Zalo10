@@ -18,6 +18,15 @@ Page {
     property bool   initialized: false
     property bool   emojiPanelOpen: false
     property variant emojiPanelRef: null
+    // Heavy sheets are built the first time they are needed (get*Sheet() below), not when the chat opens: building
+    // them all up front was a large part of the delay before a chat appeared.
+    property variant forwardSheetRef: null
+    property variant photoPreviewRef: null
+    property variant shareSheetRef: null
+    property variant inviteSheetRef: null
+    property variant attachSheetRef: null
+    property variant voiceSheetRef: null
+    property variant captureSheetRef: null
     // This page asked for a screen capture and waits for app.screenCaptured (the singleton signals every live page).
     property bool   captureRequested: false
     property string pendingAttachPath: ""
@@ -463,7 +472,7 @@ Page {
                 }
                 zService.recallMessage(chatViewPage.threadId, chatViewPage.isGroup, msgId, cliMsgId);
             }
-            function doForward(msgId, content, msgType, ts) { forwardPickerSheet.openFor(content || "", msgType || 0, msgId || "", ts || ""); }
+            function doForward(msgId, content, msgType, ts) { chatViewPage.getForwardSheet().openFor(content || "", msgType || 0, msgId || "", ts || ""); }
             function doPin(msgId, cliMsgId, senderId, isMine, rawDName, content, msgType) {
                 if (!chatViewPage.isGroup) {
                     errorToast.body = qsTr("Pinning is only available in group chats");
@@ -520,8 +529,9 @@ Page {
                     errorToast.show();
                     return;
                 }
-                sharePicker.pendingShareIsImage = false;
-                sharePicker.pendingShareText = content;
+                var shareSh = chatViewPage.getShareSheet();
+                shareSh.pendingShareIsImage = false;
+                shareSh.pendingShareText = content;
                 shareDimDialog.open();
             }
             function doCreateEvent(msgId)  { createEventUnderDevDialog.show(); }
@@ -624,7 +634,7 @@ Page {
                 rightMargin: ui.du(0.8)
                 defaultImageSource: chatViewPage.isDark ? "asset:///images/ChatView/attach_icon.png" : "asset:///images/ChatView/ic_attach.png"
                 pressedImageSource: chatViewPage.isDark ? "asset:///images/ChatView/attach_icon.png" : "asset:///images/ChatView/ic_attach.png"
-                onClicked: { attachPickerSheet.open() }
+                onClicked: { chatViewPage.getAttachSheet().open() }
             }
 
             TextField {
@@ -744,6 +754,8 @@ Page {
 
     // Forwarders: other files call these through chatViewPage; the code lives in chat/ChatHistory, ChatSending and ChatSearch.
     function safeReplaceRow(idx, row) { return chatHistory.safeReplaceRow(idx, row); }
+    function promoteRow(idx, msg) { return chatHistory.promoteRow(idx, msg); }
+    function applyStatesChanged(newStates) { return chatHistory.applyStatesChanged(newStates); }
     function rebuildKeepingScroll(items) { return chatHistory.rebuildKeepingScroll(items); }
     function applyImageUpdate(msgId, localPath, imgWidth, imgHeight) { return chatHistory.applyImageUpdate(msgId, localPath, imgWidth, imgHeight); }
     function applyStickerUpdate(stickerId, localPath) { return chatHistory.applyStickerUpdate(stickerId, localPath); }
@@ -781,10 +793,11 @@ Page {
     function markSendFailed() { return chatSending.markSendFailed(); }
     function resendMessage(msgId) { return chatSending.resendMessage(msgId); }
     function removeLocalPlaceholder(content) { return chatSending.removeLocalPlaceholder(content); }
+    function dropStalePlaceholder(content) { return chatSending.dropStalePlaceholder(content); }
     function sendZaloSticker(stickerId, cateId, type) { return chatSending.sendZaloSticker(stickerId, cateId, type); }
     function sendStickerFile(path) { return chatSending.sendStickerFile(path); }
     function removeLocalImagePlaceholder() { return chatSending.removeLocalImagePlaceholder(); }
-    function openPhotoPreview(msgId, path) { photoPreviewSheet.openFor(msgId, path); }
+    function openPhotoPreview(msgId, path) { chatViewPage.getPhotoPreviewSheet().openFor(msgId, path); }
     function openInviteMore() { return chatSession.openInviteMore(); }
     function startChat() { return chatSession.startChat(); }
     function syncTailActions() { return chatSession.syncTailActions(); }
@@ -797,6 +810,57 @@ Page {
     function loadBoardItems() { return chatSearch.loadBoardItems(); }
     function highlightMatches(text, query, color) { return chatSearch.highlightMatches(text, query, color); }
     function applyPresence(lastMs) { return chatSearch.applyPresence(lastMs); }
+
+    function getForwardSheet() {
+        if (!chatViewPage.forwardSheetRef) chatViewPage.forwardSheetRef = forwardSheetDef.createObject();
+        chatViewPage.forwardSheetRef.isDark = chatViewPage.isDark;
+        return chatViewPage.forwardSheetRef;
+    }
+    function getPhotoPreviewSheet() {
+        if (!chatViewPage.photoPreviewRef) {
+            var pp = photoPreviewDef.createObject();
+            photoPreviewCon.target = pp;
+            chatViewPage.photoPreviewRef = pp;
+        }
+        return chatViewPage.photoPreviewRef;
+    }
+    function getShareSheet() {
+        if (!chatViewPage.shareSheetRef) chatViewPage.shareSheetRef = shareSheetDef.createObject();
+        return chatViewPage.shareSheetRef;
+    }
+    function getInviteSheet() {
+        if (!chatViewPage.inviteSheetRef) {
+            var gi = inviteSheetDef.createObject();
+            inviteSheetCon.target = gi;
+            chatViewPage.inviteSheetRef = gi;
+        }
+        chatViewPage.inviteSheetRef.isDark = chatViewPage.isDark;
+        return chatViewPage.inviteSheetRef;
+    }
+    function getAttachSheet() {
+        if (!chatViewPage.attachSheetRef) {
+            var at = attachSheetDef.createObject();
+            attachSheetCon.target = at;
+            chatViewPage.attachSheetRef = at;
+        }
+        return chatViewPage.attachSheetRef;
+    }
+    function getVoiceSheet() {
+        if (!chatViewPage.voiceSheetRef) {
+            var vn = voiceSheetDef.createObject();
+            voiceSheetCon.target = vn;
+            chatViewPage.voiceSheetRef = vn;
+        }
+        return chatViewPage.voiceSheetRef;
+    }
+    function getCaptureSheet() {
+        if (!chatViewPage.captureSheetRef) {
+            var cs = captureSheetDef.createObject();
+            captureSheetCon.target = cs;
+            chatViewPage.captureSheetRef = cs;
+        }
+        return chatViewPage.captureSheetRef;
+    }
 
     attachedObjects: [
         ChatHistory { id: chatHistory },
@@ -890,23 +954,26 @@ Page {
                 if (mediaDlModel.size() === 0) mediaDlTimer.stop();
             }
         },
-        ForwardPickerSheet { id: forwardPickerSheet; isDark: chatViewPage.isDark },
-        PhotoPreviewSheet {
-            id: photoPreviewSheet
+        ComponentDefinition { id: forwardSheetDef; source: "ForwardPickerSheet.qml" },
+        ComponentDefinition { id: photoPreviewDef; source: "PhotoPreviewSheet.qml" },
+        Connections {
+            id: photoPreviewCon
+            target: null
             onSaveRequested: { msgList.doDownload(msgId, path); }
         },
+        // A QtObject (SystemListDialog wrapper), not a Sheet: ComponentDefinition cannot create it, and it is light.
         ReactionPickerSheet {
             id: reactionPickerSheet
             onReacted: { msgList.doSendReaction(msgId, cliMsgId, msgType, icon); }
         },
 
-        SharePickerSheet { id: sharePicker },
+        ComponentDefinition { id: shareSheetDef; source: "SharePickerSheet.qml" },
 
         Connections {
             target: app
             onShareTargetsReady: {
                 shareDimFadeOut.play();
-                sharePicker.openWithTargets(targets);
+                chatViewPage.getShareSheet().openWithTargets(targets);
             }
         },
 
@@ -922,10 +989,11 @@ Page {
                         id: shareDimFadeIn
                         duration: 150; toOpacity: 1.0
                         onEnded: {
-                            if (sharePicker.pendingShareIsImage && sharePicker.pendingShareImagePath.length > 0) {
-                                app.queryShareTargetsForImage(sharePicker.pendingShareImagePath);
+                            var sp = chatViewPage.getShareSheet();
+                            if (sp.pendingShareIsImage && sp.pendingShareImagePath.length > 0) {
+                                app.queryShareTargetsForImage(sp.pendingShareImagePath);
                             } else {
-                                app.queryShareTargets(sharePicker.pendingShareText);
+                                app.queryShareTargets(sp.pendingShareText);
                             }
                         }
                     },
@@ -939,9 +1007,10 @@ Page {
             onOpened: { shareDimFadeIn.play(); }
         },
 
-        GroupInviteSheet {
-            id: groupInviteSheet
-            isDark: chatViewPage.isDark
+        ComponentDefinition { id: inviteSheetDef; source: "GroupInviteSheet.qml" },
+        Connections {
+            id: inviteSheetCon
+            target: null
             onGroupCreated: {
                 chatViewPage.createdGroupId     = newGroupId;
                 chatViewPage.createdGroupName   = newName;
@@ -976,18 +1045,22 @@ Page {
         ChatMessageFlowConnections {},
         ChatThreadEventConnections {},
 
-        AttachPickerSheet {
-            id: attachPickerSheet
+        ComponentDefinition { id: attachSheetDef; source: "AttachPickerSheet.qml" },
+        Connections {
+            id: attachSheetCon
+            target: null
             onPictureSelected:  { imagePicker.open(); }
             onVideoSelected:    { videoPicker.open(); }
             onFileSelected:     { filePicker.open(); }
             onAudioSelected:    { audioPicker.open(); }
-            onVoiceNoteSelected: { voiceNoteSheet.open(); }
+            onVoiceNoteSelected: { chatViewPage.getVoiceSheet().open(); }
             onContactSelected:  { zService.pickContact(chatViewPage.threadId); }
         },
 
-        VoiceNoteSheet {
-            id: voiceNoteSheet
+        ComponentDefinition { id: voiceSheetDef; source: "VoiceNoteSheet.qml" },
+        Connections {
+            id: voiceSheetCon
+            target: null
             onVoiceNoteReady: {
                 chatViewPage.stageAndSendLocalFile(path);
             }
@@ -1058,8 +1131,10 @@ Page {
 
         ChatCaptureConnections {},
 
-        ScreenCaptureSheet {
-            id: captureSheet
+        ComponentDefinition { id: captureSheetDef; source: "ScreenCaptureSheet.qml" },
+        Connections {
+            id: captureSheetCon
+            target: null
             onImageReady: { chatViewPage.attachCapturedImage(path); }
         },
 

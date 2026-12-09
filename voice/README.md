@@ -107,3 +107,12 @@ SRTP packets were decoded as garbage by the other side, so neither side heard an
   header extension; used for audio and video, both ways. The call log line shows `rtp=plain` or `rtp=srtp`.
 - Safety net: if the signalling did not say so, 6 consecutive packets of the right SSRC with the same first payload
   byte switch the call to plain RTP (`zalo_diag.txt`: `rtp: plain, no SRTP (detected from the packets)`).
+
+## Incoming call that never rings (Z92)
+
+A request that the engine refuses now leaves a line in `zalo_diag.txt` (`request ignored: ...` with the reason:
+call already running, id already ended, callType, short session, bad ids, or a `ts` older than 60 s), and so does any
+frame for a call we do not know (`ignored cancel/answer: no call in progress`). In the app log, the WebSocket
+dispatcher prints `[WS] unhandled frame cmd=.. sub=..` for every command it does not know, `[WS] 601 without
+controls` for an envelope that decoded to nothing, and `[WS] 601 control not handled: act_type=..` for a control
+that is not voip/group/file_done/syncmsgmb.

@@ -9,6 +9,12 @@ NavigationPane {
     signal myProfileRequested()
     peekEnabled: false
 
+    // A chat page opened from here stays alive after it is popped (the pane does not delete it): empty it so it stops
+    // reacting to every service signal and gives its rows back.
+    onPopTransitionEnded: {
+        if (page && page.auxPage !== true && typeof page.flushPendingImages === "function") page.threadId = "";
+    }
+
     property string selfName: ""
     property string selfAvatar: ""
     onSelfNameChanged: contactsPage.selfName = selfName

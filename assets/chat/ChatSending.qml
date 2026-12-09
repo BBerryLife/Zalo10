@@ -238,7 +238,8 @@ QtObject {
         var hasQuote = !!(msg.quoteMsgId && String(msg.quoteMsgId).length > 0);
         var byQuote = -1;
         var target = -1;
-        for (k = msgModel.size() - 1; k >= 0; k--) {
+        // Oldest first: two identical messages sent one after the other are confirmed in the same order.
+        for (k = 0; k < msgModel.size(); k++) {
             it = msgModel.value(k);
             if (!chatViewPage.isTextPlaceholderId(it.msgId) || it.sendFailed === true) continue;
             if (it.content === msg.content) { target = k; break; }
@@ -254,8 +255,33 @@ QtObject {
             msg.quoteMsgType    = it.quoteMsgType;
             msg.quoteOwnerId    = it.quoteOwnerId;
         }
-        chatViewPage.safeReplaceRow(target, msg);
+        chatViewPage.promoteRow(target, msg);
         return true;
+    }
+
+    // Safety net after messageSent(true): the confirmed message normally took over its placeholder in place already
+    // (adoptTextPlaceholder). Only if a confirmed copy of the same text exists next to a placeholder that is still
+    // waiting (the real row was added by a history sync first) is that stale placeholder dropped. Never removes a
+    // placeholder just because another message has the same text.
+    function dropStalePlaceholder(content) {
+        if (!content || content.length === 0) return;
+        var ph = -1, k, it;
+        for (k = 0; k < msgModel.size(); k++) {
+            it = msgModel.value(k);
+            if (chatViewPage.isTextPlaceholderId(it.msgId) && it.sendFailed !== true && it.content === content) { ph = k; break; }
+        }
+        if (ph < 0) return;
+        var phTs = chatViewPage.msgTsMs(msgModel.value(ph).ts);
+        for (k = msgModel.size() - 1; k >= 0; k--) {
+            it = msgModel.value(k);
+            if (k === ph || String(it.msgId || "").indexOf("local_") === 0) continue;
+            if (chatViewPage.normMine(it.isMine) && it.content === content
+                && Math.abs(chatViewPage.msgTsMs(it.ts) - phTs) < 30000) {
+                msgModel.removeAt(ph);
+                chatViewPage.rebuildGroups(false, null, Math.max(1, Math.min(ph, msgModel.size() - 1)));
+                return;
+            }
+        }
     }
 
     // messageSent(false): keep the unsent bubble flagged as failed (red X + Resend in its

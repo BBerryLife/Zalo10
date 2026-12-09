@@ -199,25 +199,33 @@ class CallCore:
         if d.get("ts"):
             try:
                 if self.clock()*1000-float(d["ts"]) > 60000:
+                    diag_log('%s ignored: ts is %d s old (device clock or a late frame)' % (action,int(self.clock()-float(d["ts"])/1000)))
                     return
             except (ValueError,TypeError):
+                diag_log('%s ignored: ts not a number' % action)
                 return
         c=self.call
         if action=="request":
+            # Z92: each of these refusals used to be silent, so a call that never rang left no trace
             if c or str(call_id) in self.ended:
+                diag_log('request ignored: %s' % ('a call is already in progress (state=%s)' % c.get('state') if c else 'call id already ended'))
                 return
             p=obj(d.get("params"));extra=obj(p.get("extendData"))
             if extra.get("callType",0) not in (0,1):
+                diag_log('request ignored: callType=%s' % extra.get("callType"))
                 return
             session=d.get("session") or p.get("sessId")
             if not session or len(session.encode("utf-8"))<30:
+                diag_log('request ignored: session missing or short (%s)' % (len(session.encode("utf-8")) if session else 0))
                 return
             try:
                 local_uid,peer_uid=int(d.get("uidTo",0)),int(d.get("uidFrom",0))
                 number=int(call_id)
             except (ValueError,TypeError):
+                diag_log('request ignored: ids not numeric uidTo=%s uidFrom=%s callId=%s' % (type(d.get("uidTo")).__name__,type(d.get("uidFrom")).__name__,type(call_id).__name__))
                 return
             if not 0<number<0x80000000 or not 0<local_uid<=0xffffffff or not 0<peer_uid<=0xffffffff:
+                diag_log('request ignored: ids out of range number_ok=%s local_ok=%s peer_ok=%s' % (0<number<0x80000000,0<local_uid<=0xffffffff,0<peer_uid<=0xffffffff))
                 return
             try:diag_log('in request data: '+show_diag('d',d)+' || params: '+show_diag('p',p)+' || extend: '+show_diag('x',extra))
             except Exception as e:diag_log('in request show error %s' % type(e).__name__)
@@ -235,6 +243,9 @@ class CallCore:
         if not c or (call_id is not None and str(call_id)!=str(c["id"])):
             if action in ("cancel","end_call","reject") and call_id is not None:
                 self.ended[str(call_id)]=self.clock()
+            self.unknown_z92=getattr(self,'unknown_z92',0)+1
+            if self.unknown_z92<=30:
+                diag_log('ignored %s: %s' % (action,'no call in progress' if not c else 'for another call id'))
             return
         if action=="ring_ring" and c["role"]=="caller" and c["state"] in ("calling","negotiating"):
             self.status("ringing");c["deadline"]=self.clock()+45

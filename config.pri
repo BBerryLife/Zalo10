@@ -347,6 +347,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/ic_menu_white.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_microphone.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_notifications_off.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/ic_notifications_on.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_open.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_pin.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_pin_dark.png) \

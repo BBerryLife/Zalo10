@@ -138,8 +138,9 @@ ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NU
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     Application::instance()->setScene(root);
 
-    ActiveFrameCover *cover = new ActiveFrameCover();
-    Application::instance()->setCover(cover);
+    bb::cascades::AbstractCover *cover = ActiveFrameCover::create(this);
+    if (cover)
+        Application::instance()->setCover(cover);
 }
 
 void ApplicationUI::onCardAboutToQuit()

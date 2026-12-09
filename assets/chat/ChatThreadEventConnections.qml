@@ -6,6 +6,8 @@ Connections {
     target: zService
 
     onImageMsgReady: {
+        // A page that was left (see releasePage) must not queue pictures forever.
+        if (chatViewPage.threadId === "") return;
         if (chatViewPage.pageVisible) {
             chatViewPage.applyImageUpdate(msgId, localPath, width, height);
         } else {
@@ -34,8 +36,8 @@ Connections {
 
     onMessageStatesChanged: {
         if (threadId !== chatViewPage.threadId) return;
-        chatViewPage.msgStates = zService.getThreadMessageStates(threadId) || {};
-        chatViewPage.rebuildGroups();
+        // Patch only the messages whose state changed (was: a full regroup of every row on each delivered / read event).
+        chatViewPage.applyStatesChanged(zService.getThreadMessageStates(threadId) || {});
     }
 
     onMessageRecalledDone: {

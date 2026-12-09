@@ -76,7 +76,7 @@
     </invoke-target>
 
     <name>Zalo10</name>
-    <versionNumber>1.7.0</versionNumber>
+    <versionNumber>1.7.1</versionNumber>
     <description>The Zalo10 application for BB10</description>
     <author>BerryLife</author>
     <buildId>0</buildId>
@@ -144,7 +144,6 @@
     <asset path="voice/libq10camera.so" type="Qnx/Elf">voice/libq10camera.so</asset>
     <asset path="voice/libq10video.so" type="Qnx/Elf">voice/libq10video.so</asset>
     <asset path="voice/libq10tls.so" type="Qnx/Elf">voice/libq10tls.so</asset>
-    <asset path="docs/licenses-voice">licenses</asset>
     <asset path="res_hub" public="true">res_hub</asset>
     <asset path="translations" dest="qm">
         <include name="*.qm"/>

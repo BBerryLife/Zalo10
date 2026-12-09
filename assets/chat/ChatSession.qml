@@ -7,11 +7,11 @@ import QtQuick 1.0
 QtObject {
     function openInviteMore() {
         if (chatViewPage.isGroup) {
-            groupInviteSheet.openInvite(chatViewPage.threadId, chatViewPage.threadName, chatViewPage.avatarUrl);
+            chatViewPage.getInviteSheet().openInvite(chatViewPage.threadId, chatViewPage.threadName, chatViewPage.avatarUrl);
         } else {
             var av = chatViewPage.avatarUrl;
             var isLink = (av.indexOf("http") === 0);
-            groupInviteSheet.openCreate(chatViewPage.threadId, chatViewPage.threadName,
+            chatViewPage.getInviteSheet().openCreate(chatViewPage.threadId, chatViewPage.threadName,
                                         isLink ? av : "", (!isLink && av.indexOf("asset:") !== 0) ? av : "");
         }
     }

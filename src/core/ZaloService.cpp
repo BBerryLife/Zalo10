@@ -130,6 +130,11 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
 
     QString dbPath = QDir::homePath() + "/zalo_messages.db";
     if (sqlite3_open(dbPath.toUtf8().constData(), &m_db) == SQLITE_OK) {
+        // Every message / state / reaction write outside a transaction is its own commit, and with the default
+        // synchronous=FULL each commit waits for the flash to sync, on the UI thread. NORMAL keeps the rollback journal
+        // but syncs far less often. The journal mode is left alone (WAL needs shared memory the QNX build may lack).
+        sqlite3_exec(m_db, "PRAGMA synchronous=NORMAL;", 0, 0, 0);
+        sqlite3_exec(m_db, "PRAGMA temp_store=MEMORY;", 0, 0, 0);
         const char *sql =
             "CREATE TABLE IF NOT EXISTS messages ("
             "  msgId      TEXT PRIMARY KEY,"

@@ -89,14 +89,7 @@ Container {
                 : (rowRoot.isAdminOrOwner ? bubbleActionsAdmin : bubbleActionsMember))
     ]
 
-    // TEMP layout diagnostics ([Bub] lines in the log): remove once the merged-bubble gap is understood.
-    function dbg(tag, h) {
-        console.log("[Bub] #" + rowRoot.ListItem.indexPath[0] + " " + rowRoot.bubblePos + " g=" + rowRoot.grouped
-                    + " " + tag + " h=" + Math.round(h));
-    }
-
     attachedObjects: [
-        LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("ROW", layoutFrame.height) },
         BubbleActionsCard { id: bubbleActionsCard },
         BubbleActionsMember { id: bubbleActionsMember },
         BubbleActionsFailed { id: bubbleActionsFailed },
@@ -134,11 +127,14 @@ Container {
 
     property string bubblePos: ListItemData.bubblePos || "full"
     property bool sendFailed: ListItemData.sendFailed === true
-    // In a merged bubble only its last message shows the delivery state (-2 = none: the slot stays so the text lines
-    // up). A failed message always shows it.
+    // In a merged bubble only its last two messages show their delivery state (ListItemData.showState, set by
+    // computeGroups()); the other pieces get -2 = none (the slot stays so the text lines up). Each message uses its OWN
+    // state, so an older message can already be "read" while the one below it is only "delivered". A failed message
+    // always shows it.
+    property bool showState: ListItemData.showState === true
     property int outState: rowRoot.mine
         ? (rowRoot.sendFailed ? 4
-            : ((rowRoot.bubblePos === "top" || rowRoot.bubblePos === "middle") ? -2
+            : ((rowRoot.bubblePos !== "full" && rowRoot.bubblePos !== "bottom" && !rowRoot.showState) ? -2
                 : ((String(ListItemData.msgId || "").indexOf("local_") === 0)
                     ? 0 : (ListItemData.msgState || 1))))
         : -1
@@ -199,7 +195,6 @@ Container {
         // measured height clip long messages.
         property int gapCompensation: 0
         bottomMargin: rowRoot.kind === "message" ? gapCompensation : 0
-        attachedObjects: [ LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("content", layoutFrame.height) } ]
 
     Container {
         horizontalAlignment: HorizontalAlignment.Fill
@@ -215,7 +210,6 @@ Container {
     // because rebinding imageSource on a recycled row is unreliable (see applyImageUpdate).
     Container {
         id: bubbleWrap
-        attachedObjects: [ LayoutUpdateHandler { onLayoutFrameChanged: rowRoot.dbg("wrap", layoutFrame.height) } ]
         horizontalAlignment: HorizontalAlignment.Fill
         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
         layout: DockLayout {}

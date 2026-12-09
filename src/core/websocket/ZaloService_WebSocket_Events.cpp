@@ -214,10 +214,24 @@ void ZaloService::handleWsGroupEvent(const QByteArray &data)
     QVariantMap d = decodeWsEnvelope(outer, "cmd601");
 
     QVariantList controls = d["controls"].toList();
+    if (controls.isEmpty()) {
+        // An envelope that decoded to nothing could be a call request we failed to decrypt: say what it looked like.
+        static int s_empty = 0;
+        if (++s_empty <= 30)
+            qDebug() << "[WS] 601 without controls: bytes=" << data.size() << "enc="
+                     << (outer.contains("encrypt") ? outer["encrypt"].toInt() : -1)
+                     << "outerKeys=" << outer.keys() << "decodedKeys=" << d.keys();
+    }
     for (int i = 0; i < controls.size(); ++i) {
         QVariantMap control = controls[i].toMap();
         QVariantMap content = control["content"].toMap();
         QString actType = content["act_type"].toString();
+        if (actType != "voip" && actType != "group" && actType != "file_done" && actType != "syncmsgmb") {
+            static int s_other = 0;
+            if (++s_other <= 60)
+                qDebug() << "[WS] 601 control not handled: act_type=" << actType << "act=" << content["act"].toString()
+                         << "contentKeys=" << content.keys() << "controlKeys=" << control.keys();
+        }
 
         // Video/file upload completion arrives asynchronously here, not in the asyncfile/upload HTTP
         // response. content.data may be a map or a JSON string. fileId is matched against

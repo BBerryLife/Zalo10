@@ -17,6 +17,53 @@ QtObject {
         }
     }
 
+    // A confirmed message takes the place of its "sending" bubble. It inherits the bubble's piece / grouping / header
+    // time / state flag, so (same delegate type) the row is updated in place with replace(): no remove + insert, no
+    // delegate rebuild, no flicker. If the kind changed (e.g. a plain-text placeholder that became a link card) the
+    // row is rebuilt as a standalone one instead.
+    function promoteRow(idx, msg) {
+        var old = msgModel.value(idx);
+        if (old) {
+            msg.bubblePos = old.bubblePos || "full";
+            msg.grouped   = (old.grouped === true);
+            msg.latestTs  = old.latestTs || msg.ts;
+            msg.showState = (old.showState === true);
+            if (old.reactions) msg.reactions = old.reactions;
+            if (msgList.itemTypeFor(old) !== msgList.itemTypeFor(msg)) {
+                msg.bubblePos = "full";
+                msg.grouped   = false;
+                msg.latestTs  = msg.ts;
+                msg.showState = true;
+            }
+        }
+        chatViewPage.safeReplaceRow(idx, msg);
+    }
+
+    // Delivered / read events: only the rows whose state really changed are patched in place. No group recompute, no
+    // other row is touched (the layout of a bubble does not depend on its state).
+    function applyStatesChanged(newStates) {
+        chatViewPage.flushPendingRebuild();
+        var old = chatViewPage.msgStates;   // a copy: read once
+        chatViewPage.msgStates = newStates;
+        var changed = {};
+        var left = 0;
+        for (var id in newStates) {
+            if (newStates[id] !== old[id]) { changed[id] = newStates[id]; left++; }
+        }
+        if (left === 0) return;
+        // The newest rows are the ones that change, so walk from the end and stop once every changed id was found.
+        for (var k = msgModel.size() - 1; k >= 0 && left > 0; k--) {
+            var row = msgModel.value(k);
+            var rid = row.msgId || "";
+            var ns = changed[rid];
+            if (ns === undefined) continue;
+            left--;
+            if (chatViewPage.normMine(row.isMine) !== true || row.msgState === ns) continue;
+            row.msgState = ns;
+            msgModel.replace(k, row);
+        }
+    }
+
     // clear() + deferred re-append of `items`, keeping the reading position: at the bottom -> back to the bottom,
     // otherwise back to the row that was first on screen (clear() alone resets the scroll to the top).
     function rebuildKeepingScroll(items) {
@@ -335,6 +382,7 @@ QtObject {
         r.grouped   = false;
         r.latestTs  = r.ts;
         r.msgState  = mine ? (st[r.msgId || ""] || 1) : 0;
+        r.showState = mine;
         return r;
     }
 
@@ -410,6 +458,9 @@ QtObject {
             cur.grouped   = samePrev;
             cur.isMine    = curMine;
             cur.msgState  = curMine ? (states[curId] || 1) : 0;
+            // Delivery state: a single message and the last piece of a merged bubble show it (see the pass below for
+            // the piece above that).
+            cur.showState = curMine && (pos === "full" || pos === "bottom");
 
             // The run's header shows the time of its last message.
             if (!sameNext) {
@@ -421,6 +472,12 @@ QtObject {
                     items[k].latestTs = cur.ts;
                 }
             }
+        }
+
+        // My merged bubble shows the state of its last TWO messages: the piece right above the bottom one gets its own
+        // state icon too. Each message keeps its own msgState, so they can differ (upper read, lower only delivered).
+        for (var sI = Math.max(from, 1); sI < size; sI++) {
+            if (items[sI].bubblePos === "bottom" && chatViewPage.normMine(items[sI].isMine)) items[sI - 1].showState = true;
         }
 
         // Reactions: a merged bubble shows all of its reactions once, under its last message; the other pieces show none.
@@ -479,6 +536,7 @@ QtObject {
         var prevMsgState = [];
         var prevLatestTs = [];
         var prevIsMine = [];
+        var prevShowState = [];
         for (var pp = 0; pp < prependCount; pp++) {
             items[pp] = prependItems[pp];
             prevGrouped[pp] = undefined;
@@ -486,6 +544,7 @@ QtObject {
             prevMsgState[pp] = undefined;
             prevLatestTs[pp] = undefined;
             prevIsMine[pp] = undefined;
+            prevShowState[pp] = undefined;
         }
         var curSize = size - prependCount;
         for (var i0 = first; i0 < curSize; i0++) {
@@ -497,6 +556,7 @@ QtObject {
             prevMsgState[ix] = v.msgState;
             prevLatestTs[ix] = v.latestTs;
             prevIsMine[ix] = v.isMine;
+            prevShowState[ix] = v.showState;
         }
 
         chatViewPage.computeGroups(items, fast ? head : 0, size, first, states);
@@ -544,7 +604,8 @@ QtObject {
         for (var i2 = first; i2 < size; i2++) {
             if (isLayout[i2]) continue;
             var it2 = items[i2];
-            if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine) {
+            if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine
+                || prevShowState[i2] !== it2.showState) {
                 chatViewPage.safeReplaceRow(i2, it2);
             }
         }
