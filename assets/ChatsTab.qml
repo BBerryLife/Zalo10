@@ -43,12 +43,21 @@ NavigationPane {
     // Chats that still have unread messages (yellow pellet). main.qml shows the tab's red spark
     // while this is above 0, so the spark only goes away once those chats have been read.
     property int unreadCount: 0
+    // Of those, the group chats: main.qml lights the Groups tab spark from this (the Groups tab is built lazily).
+    property int groupUnreadCount: 0
     function recountUnread() {
-        var n = 0;
+        var n = 0, g = 0;
         for (var k = 0; k < friendModel.size(); k++) {
-            if (friendModel.value(k).hasUnread === true) n++;
+            var rd = friendModel.value(k);
+            if (rd.hasUnread === true) { n++; if (rd.isGroup === true) g++; }
+        }
+        // Conversations that are not shown yet (scroll-driven paging) count too.
+        var waiting = chatsNav.pendingRows;
+        for (var w = chatsNav.pendingPos; w < waiting.length; w++) {
+            if (waiting[w].hasUnread === true) { n++; if (waiting[w].isGroup === true) g++; }
         }
         chatsNav.unreadCount = n;
+        chatsNav.groupUnreadCount = g;
     }
     property variant activeChatPage: null
     property variant activeQmPage: null
@@ -282,7 +291,13 @@ NavigationPane {
                     }
                 }
                 attachedObjects: [
-                    ListScrollStateHandler { id: friendScroll }
+                    ListScrollStateHandler {
+                        id: friendScroll
+                        onFirstVisibleItemChanged: {
+                            chatsNav.loadMoreIfNeeded();
+                            chatsNav.requestVisibleAvatars();
+                        }
+                    }
                 ]
             }
 
@@ -600,6 +615,10 @@ NavigationPane {
     property variant pendingRows: []
     property int pendingPos: 0
     property bool pendingRestore: false
+    // Scroll-driven paging: only the first pageSize conversations go into the list, the next pageSize follow when the
+    // user scrolls near the end (the rest waits in pendingRows). false = old behaviour (every row, in timed slices).
+    property bool pagedLoad: true
+    property int  pageSize: 40
 
     attachedObjects: [
         ChatsLogic { id: chatsLogic }
@@ -607,6 +626,10 @@ NavigationPane {
 
     // Forwarders to ChatsLogic.
     function appendPending(n) { return chatsLogic.appendPending(n); }
+    function takePendingRow(tid) { return chatsLogic.takePending(tid); }
+    function patchPendingRow(tid, fn) { return chatsLogic.patchPending(tid, fn); }
+    function loadMoreIfNeeded() { return chatsLogic.loadMoreIfNeeded(); }
+    function requestVisibleAvatars() { return chatsLogic.requestVisibleAvatars(); }
     function buildChats(threads, restoreAvatars) { return chatsLogic.buildChats(threads, restoreAvatars); }
     function applyProfile(uid, profile) { return chatsLogic.applyProfile(uid, profile); }
     function isPrefixedPin(id) { return chatsLogic.isPrefixedPin(id); }
@@ -657,6 +680,7 @@ NavigationPane {
     // The model's membership changed (row added / removed): the avatar index and the empty hint follow.
     function rowsChanged() {
         AvatarHub.invalidate("chats");
+        chatsNav.requestVisibleAvatars();
         chatsNav.updateEmptyHint();
         if (chatsNav.listFiltered) chatsNav.filterList();
     }

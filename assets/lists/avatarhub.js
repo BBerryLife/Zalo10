@@ -96,6 +96,18 @@ function enqueue(name, id, url) {
     q.items.push({ id: id, url: url });
 }
 
+// Same as enqueue(), but each (id, url) is handed out only once until reset(name): used by lists that ask for the
+// avatars of the rows near the screen, again and again while the user scrolls.
+function enqueueOnce(name, id, url) {
+    if (!id || !url || id.length === 0 || url.length === 0) return;
+    var q = getQueue(name);
+    if (!q.asked) q.asked = {};
+    var key = id + "\n" + url;
+    if (q.asked[key]) return;
+    q.asked[key] = true;
+    enqueue(name, id, url);
+}
+
 // Call from the avatarReady handler: the download for `id` finished, free its slot.
 function arrived(name, id) {
     var q = queues[name];

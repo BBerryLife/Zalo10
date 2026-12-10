@@ -141,7 +141,17 @@ NavigationPane {
         page.startChat();
     }
 
-    onCreationCompleted: { groupsNav.reloadGroups(); }
+    // The tab is built the first time it is selected (main.qml), after the login signal has gone by: show the saved
+    // list at once, then fetch the group list (what the login handler of GroupsServiceConnections does).
+    onCreationCompleted: {
+        groupsNav.reloadGroups();
+        if (zService.loggedIn) {
+            groupsNav.refreshCooldown = true;
+            groupsRefreshCooldownTimer.restart();
+            if (groupModel.size() === 0) groupsLoading.visible = true;
+            zService.fetchConversations();
+        }
+    }
 
     function firstUnpinnedIndex() {
         var n = 0;

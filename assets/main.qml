@@ -14,21 +14,96 @@ TabbedPane {
     property string selfAvatar: ""
     property int feedsUnreadCount: 0
 
+    // Counts shown as tab subtitles. -1 = the tab has not been built yet (nothing known), so no subtitle.
+    property int contactCount: -1
+    property int groupCount: -1
+    property int inviteCount: 0
+    // Tabs other than Chats are built the first time they are selected (Delegate, see the Tab items below), so
+    // start-up does not pay for their lists, timers and network fetches.
+    property bool feedsWired: false
+    property bool contactsWired: false
+    property bool groupsWired: false
+    property bool invitesWired: false
+
     onActiveTabChanged: {
         zService.setFeedsViewing(activeTab === feedsTab);
+        // The delegate is created by the tab switch; the poll below wires it as soon as the object exists.
+        tabWireTimer.restart();
     }
+
+    onSelfNameChanged:   { root.pushSelf(); }
+    onSelfAvatarChanged: { root.pushSelf(); }
+
+    // Hands the own name / picture to every tab that is built (they cannot see this file's ids).
+    function pushTabSelf(obj) {
+        if (!obj) return;
+        obj.selfName   = root.selfName;
+        obj.selfAvatar = root.selfAvatar;
+    }
+    function pushSelf() {
+        if (root.feedsWired)    root.pushTabSelf(feedsConn.target);
+        if (root.contactsWired) root.pushTabSelf(contactsConn.target);
+        if (root.groupsWired)   root.pushTabSelf(groupsConn.target);
+        if (root.invitesWired)  root.pushTabSelf(invitesConn.target);
+    }
+    // Connects a freshly built tab to main.qml (profile tap, counts, own name). Returns true once done.
+    function wireTabs() {
+        var pending = false;
+        if (!root.feedsWired && feedsDelegate.object) {
+            feedsConn.target = feedsDelegate.object;
+            root.feedsWired = true;
+            root.pushTabSelf(feedsDelegate.object);
+        } else if (!root.feedsWired && activeTab === feedsTab) pending = true;
+        if (!root.contactsWired && contactsDelegate.object) {
+            contactsConn.target = contactsDelegate.object;
+            root.contactsWired = true;
+            root.contactCount = contactsDelegate.object.contactCount;
+            root.pushTabSelf(contactsDelegate.object);
+        } else if (!root.contactsWired && activeTab === contactsTab) pending = true;
+        if (!root.groupsWired && groupsDelegate.object) {
+            groupsConn.target = groupsDelegate.object;
+            root.groupsWired = true;
+            root.groupCount = groupsDelegate.object.groupCount;
+            root.pushTabSelf(groupsDelegate.object);
+        } else if (!root.groupsWired && activeTab === groupsTab) pending = true;
+        if (!root.invitesWired && invitesDelegate.object) {
+            invitesConn.target = invitesDelegate.object;
+            root.invitesWired = true;
+            root.pushTabSelf(invitesDelegate.object);
+        } else if (!root.invitesWired && activeTab === invitesTab) pending = true;
+        return !pending;
+    }
+
+    // Settings and About are built the first time they are opened.
+    property variant settingsRef: null
+    property variant aboutRef: null
+    function getSettings() {
+        if (!root.settingsRef) root.settingsRef = settingsDef.createObject();
+        return root.settingsRef;
+    }
+    function getAbout() {
+        if (!root.aboutRef) {
+            var ab = aboutDef.createObject();
+            if (ab) ab.zService = zService;
+            root.aboutRef = ab;
+        }
+        return root.aboutRef;
+    }
+    function openSettings()  { var sh = root.getSettings(); if (sh) sh.open(); }
+    function openAbout()     { var ab = root.getAbout();    if (ab) ab.open(); }
+    function openPhoneSync() { var sh = root.getSettings(); if (sh) sh.openPhoneSync(); }
     
     Menu.definition: MenuDefinition {
         actions: [
             ActionItem {
                 title: qsTr("About")
                 imageSource: "asset:///images/ic_info.png"
-                onTriggered: { aboutSheet.open(); }
+                onTriggered: { root.openAbout(); }
             },
             ActionItem {
                 title: qsTr("Settings")
                 imageSource: "asset:///images/ic_settings.png"
-                onTriggered: { settingsSheet.open(); }
+                onTriggered: { root.openSettings(); }
             },
             ActionItem {
                 title: qsTr("Feedback")
@@ -79,7 +154,6 @@ TabbedPane {
     }
 
     onCreationCompleted: {
-        aboutSheet.zService = zService;
         if (app.getTosAccepted()) {
             startLogin();
         } else {
@@ -99,7 +173,7 @@ TabbedPane {
         ChatsTab {
             id: chatsTabContent
             onMyProfileRequested: root.openMyProfile(chatsTabContent)
-            onPhoneSyncRequested: settingsSheet.openPhoneSync()
+            onPhoneSyncRequested: root.openPhoneSync()
             selfAvatar: root.selfAvatar
         }
     }
@@ -110,52 +184,38 @@ TabbedPane {
         description: root.feedsUnreadCount + (root.feedsUnreadCount === 1 ? qsTr(" New Update") : qsTr(" New Updates"))
         imageSource: "asset:///images/updates.png"
         newContentAvailable: root.feedsUnreadCount > 0
-        FeedsTab {
-            id: feedsTabContent
-            onMyProfileRequested: root.openMyProfile(feedsTabContent)
-            selfName: root.selfName
-            selfAvatar: root.selfAvatar
-        }
+        delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
+        delegate: Delegate { id: feedsDelegate; source: "asset:///FeedsTab.qml" }
     }
 
     Tab {
         id: contactsTab
         title: qsTr("Contacts")
-        description: contactsTabContent.contactCount + (contactsTabContent.contactCount === 1 ? qsTr(" Contact") : qsTr(" Contacts"))
+        description: root.contactCount < 0 ? "" : (root.contactCount + (root.contactCount === 1 ? qsTr(" Contact") : qsTr(" Contacts")))
         imageSource: "asset:///images/ic_contact.png"
-        ContactsTab {
-            id: contactsTabContent
-            onMyProfileRequested: root.openMyProfile(contactsTabContent)
-            selfAvatar: root.selfAvatar
-        }
+        delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
+        delegate: Delegate { id: contactsDelegate; source: "asset:///ContactsTab.qml" }
     }
     
     Tab {
         id: groupsTab
         title: qsTr("Groups")
-        description: groupsTabContent.groupCount + (groupsTabContent.groupCount === 1 ? qsTr(" Group") : qsTr(" Groups"))
+        description: root.groupCount < 0 ? "" : (root.groupCount + (root.groupCount === 1 ? qsTr(" Group") : qsTr(" Groups")))
         imageSource: "asset:///images/ic_groups_white.png"
-        newContentAvailable: groupsTabContent.unreadCount > 0
-        GroupsTab {
-            id: groupsTabContent
-            onMyProfileRequested: root.openMyProfile(groupsTabContent)
-            onPhoneSyncRequested: settingsSheet.openPhoneSync()
-            selfAvatar: root.selfAvatar
-        }
+        // Counted from the Chats list (groups are in it too), so the spark works before the Groups tab is built.
+        newContentAvailable: chatsTabContent.groupUnreadCount > 0
+        delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
+        delegate: Delegate { id: groupsDelegate; source: "asset:///GroupsTab.qml" }
     }
     
     Tab {
         id: invitesTab
         title: qsTr("Invites")
-        description: invitesTabContent.inviteCount + (invitesTabContent.inviteCount === 1 ? qsTr(" New Invite") : qsTr(" New Invites"))
+        description: root.inviteCount + (root.inviteCount === 1 ? qsTr(" New Invite") : qsTr(" New Invites"))
         imageSource: "asset:///images/ic_add_contact.png"
-        newContentAvailable: invitesTabContent.inviteCount > 0
-        InvitesTab {
-            id: invitesTabContent
-            onMyProfileRequested: root.openMyProfile(invitesTabContent)
-            selfName: root.selfName
-            selfAvatar: root.selfAvatar
-        }
+        newContentAvailable: root.inviteCount > 0
+        delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
+        delegate: Delegate { id: invitesDelegate; source: "asset:///InvitesTab.qml" }
     }
     
     // Sticker Shop (free sticker packs from BBerryLife.github.io).
@@ -164,9 +224,8 @@ TabbedPane {
         title: qsTr("Shop")
         description: qsTr("Store")
         imageSource: "asset:///images/ic_buy.png"
-        StickerShopPage {
-            id: shopTabContent
-        }
+        delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
+        delegate: Delegate { id: shopDelegate; source: "asset:///sticker/StickerShopPage.qml" }
     }
 
     attachedObjects: [
@@ -184,12 +243,36 @@ TabbedPane {
             }
         },
         
-        SettingsSheet { id: settingsSheet },
+        // Built on first use (getSettings / getAbout), not at start-up.
+        ComponentDefinition { id: settingsDef; source: "asset:///SettingsSheet.qml" },
+        ComponentDefinition { id: aboutDef;    source: "asset:///AboutSheet.qml" },
         ComponentDefinition {
             id: myProfileDef
             source: "asset:///MyProfilePage.qml"
         },
-        AboutSheet    { id: aboutSheet },
+        Timer {
+            // A tab's delegate object appears a moment after the tab is selected: poll until it is wired.
+            id: tabWireTimer
+            interval: 60
+            repeat: true
+            onTriggered: { if (root.wireTabs()) tabWireTimer.stop(); }
+        },
+        Connections { id: feedsConn; target: null
+            onMyProfileRequested: root.openMyProfile(feedsConn.target)
+        },
+        Connections { id: contactsConn; target: null
+            onMyProfileRequested: root.openMyProfile(contactsConn.target)
+            onContactCountChanged: { root.contactCount = contactsConn.target.contactCount; }
+        },
+        Connections { id: groupsConn; target: null
+            onMyProfileRequested: root.openMyProfile(groupsConn.target)
+            onPhoneSyncRequested: root.openPhoneSync()
+            onGroupCountChanged: { root.groupCount = groupsConn.target.groupCount; }
+        },
+        Connections { id: invitesConn; target: null
+            onMyProfileRequested: root.openMyProfile(invitesConn.target)
+            onInviteCountChanged: { root.inviteCount = invitesConn.target.inviteCount; }
+        },
         CallScreen    { id: callScreen },
         
         Connections {
@@ -200,12 +283,16 @@ TabbedPane {
                 if (typeof displayName !== "undefined" && displayName.length > 0) {
                     root.selfName = displayName;
                     chatsTabContent.selfName    = displayName;
-                    groupsTabContent.selfName   = displayName;
-                    contactsTabContent.selfName = displayName;
                 }
                 zService.fetchSelfProfile();
                 zService.startFeedsWatch();
                 root.feedsUnreadCount = zService.unseenFeedCount();
+                // Friend requests: counted here so the Invites tab shows its spark before it is ever opened.
+                zService.fetchInvites();
+            }
+            onInvitesReady: { if (!root.invitesWired) root.inviteCount = invites.length; }
+            onFriendRequestResponded: {
+                if (success && !root.invitesWired && root.inviteCount > 0) root.inviteCount = root.inviteCount - 1;
             }
             onFeedEventsChanged: { root.feedsUnreadCount = unseen; }
             // Own avatar: me-v2 gives the link, the normal avatar downloader caches it under the id "self".
@@ -213,8 +300,6 @@ TabbedPane {
                 if (displayName.length > 0) {
                     root.selfName = displayName;
                     chatsTabContent.selfName    = displayName;
-                    groupsTabContent.selfName   = displayName;
-                    contactsTabContent.selfName = displayName;
                 }
                 if (avatarUrl.length > 0) zService.downloadAvatar("self", avatarUrl);
             }

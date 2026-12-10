@@ -53,6 +53,32 @@ NavigationPane {
         if (AvatarHub.pending("contacts") && !contactsAvatarTimer.running) contactsAvatarTimer.start();
     }
 
+    // Fills the grid / list from a friend list (first fetch, or the one already cached when the tab is built).
+    function showFriends(friends) {
+        contactsLoading.visible = false;
+        contactsPage.populated = true;
+        contactsNav.contactCount = friends.length;
+        contactsNav.resetPending();
+        contactModel.clear();
+        AvatarHub.invalidate("contacts");
+        contactsNav.pendingRows = friends;
+        contactsNav.appendPending(60);
+        if (contactsNav.pendingPos < friends.length) contactAppendTimer.restart();
+        contactsEmpty.visible = (friends.length === 0);
+    }
+
+    // The tab is built the first time it is selected (main.qml), after the login signal has gone by: load now.
+    onCreationCompleted: {
+        if (!zService.loggedIn) return;
+        var cf = zService.cachedFriends();
+        if (cf && cf.length > 0) {
+            contactsNav.showFriends(cf);
+        } else {
+            contactsLoading.visible = true;
+            zService.fetchFriends();
+        }
+    }
+
     // Reloads the friend list from the server (Refresh action; also after a friend request is accepted).
     function refreshFriends() {
         contactsNav.resetPending();
@@ -486,15 +512,7 @@ NavigationPane {
                     contactsLoading.visible = false
                     if (contactsPage.populated && contactModel.size() > 0)
                         return
-                    contactsPage.populated = true
-                    contactsNav.contactCount = friends.length
-                    contactsNav.resetPending()
-                    contactModel.clear()
-                    AvatarHub.invalidate("contacts")
-                    contactsNav.pendingRows = friends
-                    contactsNav.appendPending(60)
-                    if (contactsNav.pendingPos < friends.length) contactAppendTimer.restart()
-                    contactsEmpty.visible = (friends.length === 0)
+                    contactsNav.showFriends(friends)
                 }
 
                 onAvatarReady: {

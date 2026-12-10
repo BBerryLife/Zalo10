@@ -7,21 +7,94 @@ import "lists/avatarhub.js" as AvatarHub
 // Chat list building, filtering and thread opening for ChatsTab.
 // Reached through the same-named forwarders on the page.
 QtObject {
+    // Moves the next n not-yet-shown rows into the model (one batch append). Avatars are NOT requested here:
+    // only the rows near the screen ask for theirs (requestVisibleAvatars), so a long list does not start
+    // hundreds of downloads for rows nobody has scrolled to.
     function appendPending(n) {
         var rows = chatsNav.pendingRows;
         var end = Math.min(rows.length, chatsNav.pendingPos + n);
-        for (var j = chatsNav.pendingPos; j < end; j++) {
-            var ff = rows[j];
-            friendModel.append(ff);
-            var furl = ff.avatar || "";
-            var ftid = ff.threadId || ff.uid || "";
-            if (furl.length > 0 && ftid.length > 0 && !(chatsNav.pendingRestore && ff.localAvatar))
-                AvatarHub.enqueue("chats", ftid, furl);
-        }
+        if (end > chatsNav.pendingPos) friendModel.append(rows.slice(chatsNav.pendingPos, end));
         chatsNav.pendingPos = end;
-        if (AvatarHub.pending("chats") && !avatarPaceTimer.running) avatarPaceTimer.start();
+        chatsNav.requestVisibleAvatars();
         // The filtered list is built from the model: redo it once the last slice is in.
         if (end >= rows.length && chatsNav.filterMode !== "all") chatsNav.refilter();
+    }
+
+    // The rest of the list goes into the model at once (search / filter work on the model).
+    function appendAllPending() {
+        if (chatsNav.pendingPos >= chatsNav.pendingRows.length) return;
+        friendAppendTimer.stop();
+        var rows = chatsNav.pendingRows;
+        friendModel.append(rows.slice(chatsNav.pendingPos));
+        chatsNav.pendingPos = rows.length;
+        chatsNav.requestVisibleAvatars();
+    }
+
+    // Scroll-driven paging: the next slice goes in when the user gets near the end of what is loaded.
+    function loadMoreIfNeeded() {
+        if (chatsNav.listFiltered || chatsNav.pendingPos >= chatsNav.pendingRows.length) return;
+        var fv = friendScroll.firstVisibleItem;
+        var idx = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        if (idx + chatsNav.pageSize >= friendModel.size()) chatsNav.appendPending(chatsNav.pageSize);
+    }
+
+    // Avatar requests for the rows around the first visible one (the model that the list shows).
+    function requestVisibleAvatars() {
+        var m = friendList.dataModel;
+        var n = m.size();
+        if (n === 0) return;
+        var fv = friendScroll.firstVisibleItem;
+        var from = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        from = Math.max(0, from - 3);
+        var to = Math.min(n, from + 20);
+        for (var i = from; i < to; i++) {
+            var r = m.value(i);
+            if (!r) continue;
+            var url = r.avatar || "";
+            var tid = r.threadId || r.uid || "";
+            if (url.length > 0 && tid.length > 0 && !r.localAvatar) AvatarHub.enqueueOnce("chats", tid, url);
+        }
+        if (AvatarHub.pending("chats") && !avatarPaceTimer.running) avatarPaceTimer.start();
+    }
+
+    // Rows that are not in the model yet (scroll-driven paging) still have to follow service events. These look up
+    // / patch / take one of them by thread id. `pendingRows` is a copy on every read, so each call reads it once.
+    function pendingIndexIn(rows, tid) {
+        for (var i = chatsNav.pendingPos; i < rows.length; i++) {
+            var r = rows[i];
+            if ((r.threadId || r.uid || "") === tid) return i;
+        }
+        return -1;
+    }
+    function pendingRow(tid) {
+        var rows = chatsNav.pendingRows;
+        var i = chatsLogic.pendingIndexIn(rows, tid);
+        return i >= 0 ? rows[i] : null;
+    }
+    // patchFn(row) edits the row in place; true when the row was waiting.
+    function patchPending(tid, patchFn) {
+        var rows = chatsNav.pendingRows;
+        var i = chatsLogic.pendingIndexIn(rows, tid);
+        if (i < 0) return false;
+        patchFn(rows[i]);
+        chatsNav.pendingRows = rows;
+        unreadRecountTimer.restart();
+        return true;
+    }
+    // Removes the waiting row and returns it (null when it was not waiting).
+    function takePending(tid) {
+        var rows = chatsNav.pendingRows;
+        var i = chatsLogic.pendingIndexIn(rows, tid);
+        if (i < 0) return null;
+        var row = rows.splice(i, 1)[0];
+        chatsNav.pendingRows = rows;
+        return row;
+    }
+    // Row of a thread, from the model or from the rows still waiting (read only).
+    function rowFor(tid) {
+        var hit = AvatarHub.find("chats", friendModel, tid);
+        if (hit) return hit.row;
+        return chatsLogic.pendingRow(tid);
     }
 
     function buildChats(threads, restoreAvatars) {
@@ -140,8 +213,16 @@ QtObject {
         chatsNav.pendingRows = outArr;
         chatsNav.pendingPos = 0;
         chatsNav.pendingRestore = restoreAvatars;
-        chatsNav.appendPending(60);
-        if (chatsNav.pendingPos < outArr.length) friendAppendTimer.restart();
+        if (chatsNav.pagedLoad) {
+            // First page only (at least every pinned row, so new messages land under the pinned block); the rest
+            // follows when the user scrolls (loadMoreIfNeeded).
+            var pinnedRows = 0;
+            for (var pr = 0; pr < outArr.length && outArr[pr].isPinned; pr++) pinnedRows++;
+            chatsNav.appendPending(Math.max(chatsNav.pageSize, pinnedRows + 10));
+        } else {
+            chatsNav.appendPending(60);
+            if (chatsNav.pendingPos < outArr.length) friendAppendTimer.restart();
+        }
         chatsNav.updateEmptyHint(outArr.length === 0);
         for (var np = 0; np < needProfile.length && np < 40; np++)
             chatsNav.queueProfile(needProfile[np].id, needProfile[np].isGroup);
@@ -177,7 +258,14 @@ QtObject {
     function applyProfile(uid, profile) {
         var hit = AvatarHub.find("chats", friendModel, uid);
         if (!hit) {
-            chatsNav.addPinnedRow(uid, false, profile.zaloName || profile.displayName || "", profile.avatar || "");
+            var pnm = profile.zaloName || profile.displayName || "";
+            var pav = profile.avatar || "";
+            // A row that is still waiting to be shown gets the name / picture too.
+            if (chatsLogic.patchPending(uid, function(r) {
+                    if (pnm.length > 0 && (!r.name || r.name.length === 0)) r.name = pnm;
+                    if (pav.length > 0 && !r.avatar && !r.localAvatar) r.avatar = pav;
+                })) return;
+            chatsNav.addPinnedRow(uid, false, pnm, pav);
             return;
         }
         var row = hit.row;
@@ -198,7 +286,14 @@ QtObject {
     function applyGroupInfo(gid, info) {
         var hit = AvatarHub.find("chats", friendModel, gid);
         if (!hit) {
-            chatsNav.addPinnedRow(gid, true, info.name || "", info.avatar || "");
+            var gnm = info.name || "";
+            var gav = info.avatar || "";
+            if (chatsLogic.patchPending(gid, function(r) {
+                    r.isGroup = true;
+                    if (gnm.length > 0) r.name = gnm;
+                    if (gav.length > 0 && !r.avatar && !r.localAvatar) r.avatar = gav;
+                })) return;
+            chatsNav.addPinnedRow(gid, true, gnm, gav);
             return;
         }
         var row = hit.row;
@@ -218,6 +313,7 @@ QtObject {
     }
 
     function removeThread(tid) {
+        chatsLogic.takePending(tid);
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
             if ((d.threadId || d.uid || "") === tid) {
@@ -259,6 +355,8 @@ QtObject {
         if (hit && hit.row.localAvatar !== localPath) {
             hit.row.localAvatar = localPath;
             friendModel.replace(hit.i, hit.row);
+        } else if (!hit) {
+            chatsLogic.patchPending(tid, function(r) { r.localAvatar = localPath; });
         }
         if (chatsNav.listFiltered) {
             var sh = AvatarHub.find("chatsSearch", searchModel, tid);
@@ -273,6 +371,8 @@ QtObject {
     function filterList() {
         var q = chatsNav.searchText.toLowerCase().trim();
         var mode = chatsNav.filterMode;
+        // Search and filters look at every conversation: load the rest of the list into the model first.
+        if (q.length > 0 || mode !== "all") chatsLogic.appendAllPending();
         searchModel.clear();
         AvatarHub.invalidate("chatsSearch");
         var hits = [];
@@ -320,10 +420,10 @@ QtObject {
         if (!page) return;
         var threadName = "";
         var avatarUrl  = "";
-        var hit = AvatarHub.find("chats", friendModel, threadId);
-        if (hit) {
-            threadName = hit.row.name || hit.row.displayName || "";
-            avatarUrl  = hit.row.localAvatar || hit.row.avatar || "";
+        var known = chatsLogic.rowFor(threadId);
+        if (known) {
+            threadName = known.name || known.displayName || "";
+            avatarUrl  = known.localAvatar || known.avatar || "";
         }
         if (threadName.length === 0 || avatarUrl.length === 0) {
             var pf = chatsNav.personFor(threadId, nameHint || "", isGroup === true);

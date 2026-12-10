@@ -70,11 +70,27 @@ Connections {
             }
         }
 
+        // A conversation that is in the list but not shown yet (scroll-driven paging): bring it to the top now.
+        if (!found && tid.length > 0) {
+            var waiting = chatsNav.takePendingRow(tid);
+            if (waiting) {
+                waiting.lastMessage    = snippet;
+                waiting.lastMsgIsMine  = isMine;
+                waiting.lastMsgId      = message.msgId || "";
+                waiting.lastMsgState   = isMine ? 1 : 0;
+                waiting.lastSenderName = senderName;
+                waiting.hasUnread      = unread;
+                waiting.sortTs         = tsNum;
+                waiting.lastTime       = chatsNav.formatTime(tsNum);
+                friendModel.insert(waiting.isPinned ? chatsNav.firstPinnedSlot(tid) : chatsNav.firstUnpinnedIndex(), waiting);
+                chatsNav.rowsChanged();
+                found = true;
+            }
+        }
+
         // A thread is listed only once it has a message, so the first message of a new chat (sent by us
         // from the New Chat sheet, or received from a stranger / opened from the Hub) creates its row.
-        // Skipped while the list is still being filled slice by slice: that build already reads the
-        // message from the database.
-        if (!found && tid.length > 0 && chatsNav.pendingPos >= chatsNav.pendingRows.length) {
+        if (!found && tid.length > 0) {
             // For a group the sender of the message is not the group's name: unknown names are asked for below.
             var who = chatsNav.personFor(tid, (isMine || isGrp) ? "" : senderName, isGrp);
             var nr = {
@@ -110,13 +126,16 @@ Connections {
     }
 
     onThreadRead: {
+        var readShown = false;
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
             if ((d.threadId || d.uid || "") === threadId) {
                 if (d.hasUnread) { d.hasUnread = false; friendModel.replace(i, d); }
+                readShown = true;
                 break;
             }
         }
+        if (!readShown) chatsNav.patchPendingRow(threadId, function(r) { r.hasUnread = false; });
         for (var j = 0; j < searchModel.size(); j++) {
             var sd = searchModel.value(j);
             if ((sd.threadId || sd.uid || "") === threadId) {
@@ -128,13 +147,16 @@ Connections {
     }
 
     onThreadMarkedUnread: {
+        var unreadShown = false;
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
             if ((d.threadId || d.uid || "") === threadId) {
                 if (!d.hasUnread) { d.hasUnread = true; friendModel.replace(i, d); }
+                unreadShown = true;
                 break;
             }
         }
+        if (!unreadShown) chatsNav.patchPendingRow(threadId, function(r) { r.hasUnread = true; });
         for (var j = 0; j < searchModel.size(); j++) {
             var sd = searchModel.value(j);
             if ((sd.threadId || sd.uid || "") === threadId) {
@@ -147,6 +169,7 @@ Connections {
 
     onMessageStatesChanged: {
         var states = zService.getThreadMessageStates(threadId) || {};
+        var stateShown = false;
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
             if ((d.threadId || d.uid || "") === threadId) {
@@ -154,9 +177,13 @@ Connections {
                     var st = states[d.lastMsgId] || 1;
                     if (st !== d.lastMsgState) { d.lastMsgState = st; friendModel.replace(i, d); }
                 }
+                stateShown = true;
                 break;
             }
         }
+        if (!stateShown) chatsNav.patchPendingRow(threadId, function(r) {
+            if (r.lastMsgIsMine === true && r.lastMsgId) r.lastMsgState = states[r.lastMsgId] || 1;
+        });
         for (var j = 0; j < searchModel.size(); j++) {
             var sd = searchModel.value(j);
             if ((sd.threadId || sd.uid || "") === threadId) {
@@ -171,6 +198,7 @@ Connections {
 
     onMessageSent: {
         if (success) return;
+        var failShown = false;
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);
             if ((d.threadId || d.uid || "") === threadId) {
@@ -179,9 +207,13 @@ Connections {
                 d.lastMsgId     = "";
                 d.lastMsgState  = 4;
                 friendModel.replace(i, d);
+                failShown = true;
                 break;
             }
         }
+        if (!failShown) chatsNav.patchPendingRow(threadId, function(r) {
+            r.lastMessage = "Message not sent"; r.lastMsgIsMine = true; r.lastMsgId = ""; r.lastMsgState = 4;
+        });
     }
 
     onClearHistoryDone: {

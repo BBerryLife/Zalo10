@@ -16,6 +16,9 @@ NavigationPane {
     // Number of pending invites, shown as the Invites tab subtitle ("N New Invites") by main.qml.
     property int inviteCount: 0
 
+    // Built the first time the tab is selected: main.qml's earlier fetch has already been answered, so ask again.
+    onCreationCompleted: { if (zService.loggedIn) zService.fetchInvites(); }
+
     function filterList() {
         var q = invitesNav.searchText.toLowerCase().trim();
         searchModel.clear();
@@ -280,7 +283,7 @@ NavigationPane {
                     }
                 }
 
-                onLoginSuccess: { zService.fetchInvites(); }
+                // The login-time fetch is done by main.qml (it counts the invites before this tab exists).
             }
         ]
     }

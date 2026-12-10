@@ -27,6 +27,12 @@
        <asset entryPointId="Zalo10" path="x86/o-g/Zalo10" entry="true" type="Qnx/Elf">Zalo10</asset>
         <asset entryPointId="Zalo10Headless" path="headless/x86/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
     </configuration>
+    <configuration name="Device-Coverage">       <platformArchitecture>armle-v7</platformArchitecture>
+</configuration>
+    <configuration name="Simulator-Profile">       <platformArchitecture>x86</platformArchitecture>
+</configuration>
+    <configuration name="Simulator-Coverage">       <platformArchitecture>x86</platformArchitecture>
+</configuration>
 
     <!-- Two entry points: the UI (Zalo10) and the headless service (headless/ project,
          see src/core/ServiceHandoff.hpp). -->
