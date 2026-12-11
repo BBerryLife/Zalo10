@@ -68,6 +68,8 @@ Page {
     property bool   showRecalledMessages: app.getShowRecalledMessages()
     // Settings > General > Chat bubbles: "merged" joins runs of messages into one bubble, "separate" keeps one each.
     property bool   mergeBubbles: app.getBubbleStyle() !== "separate"
+    // Settings > General > Compact Mode: no bubbles, tight spacing (rows read it through msgList.compactMode).
+    property bool   compactMode: app.getCompactMode()
     property bool   searchVisible: false
     property string searchText: ""
     property variant searchMatches: []
@@ -170,14 +172,16 @@ Page {
             property bool   fullRebuildOnMedia: false
             property bool   bubSq1440:  app.squareScreen && app.screenWidthPx >= 1440
             property bool   bubTall:    !app.squareScreen
-            property int    bubPadInL:  bubSq1440 ? 124 : 45
-            property int    bubPadInR:  bubSq1440 ? 24 : (bubTall ? 13 : 8)
-            property int    bubPadOutL: bubSq1440 ? 24 : (bubTall ? 15 : 10)
-            property int    bubPadOutR: bubSq1440 ? 124 : 43
-            property int    bubInnerL:  (bubTall ? 20 : 12) + 5
-            property int    bubInnerR:  (bubTall ? 20 : 12) + 7
-            property int    bubInnerT:  (bubTall ? 20 : 12) + 4
-            property int    bubInnerB:  (bubTall ? 20 : 12) + 26
+            // Compact mode: no bubble image, so no room is kept for its tail / edge strip: text uses the full width.
+            property bool   compactMode: chatViewPage.compactMode
+            property int    bubPadInL:  compactMode ? 10 : (bubSq1440 ? 124 : 45)
+            property int    bubPadInR:  compactMode ? 10 : (bubSq1440 ? 24 : (bubTall ? 13 : 8))
+            property int    bubPadOutL: compactMode ? 10 : (bubSq1440 ? 24 : (bubTall ? 15 : 10))
+            property int    bubPadOutR: compactMode ? 10 : (bubSq1440 ? 124 : 43)
+            property int    bubInnerL:  compactMode ? 2 : ((bubTall ? 20 : 12) + 5)
+            property int    bubInnerR:  compactMode ? 2 : ((bubTall ? 20 : 12) + 7)
+            property int    bubInnerT:  compactMode ? 2 : ((bubTall ? 20 : 12) + 4)
+            property int    bubInnerB:  compactMode ? 4 : ((bubTall ? 20 : 12) + 26)
             property int    bubThumb:   (bubSq1440 || bubTall) ? 160 : 139   // BBM picture cell size
             property int    callIconSize: bubSq1440 ? 152 : 82               // BBM videoVoiceBubbleIconSize
             property string bubbleDir:  isDark ? "dark/" : "bright/"
@@ -1038,6 +1042,10 @@ Page {
             }
             onBubbleStyleChanged: {
                 chatViewPage.mergeBubbles = (style !== "separate");
+                chatViewPage.rebuildGroups(false);
+            }
+            onCompactModeChanged: {
+                chatViewPage.compactMode = compact;
                 chatViewPage.rebuildGroups(false);
             }
         },

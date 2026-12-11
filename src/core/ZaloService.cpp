@@ -80,7 +80,7 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
       m_wsSslCtx(0), m_wsSsl(0), m_wsUseSsl(false), m_wsTlsEstablished(false),
       m_wsConnected(false), m_wsHandshakeSent(false),
       m_userAgent(USER_AGENT), m_language("vi"), m_loggedIn(false), m_qrCancelled(false), m_isAutoRenew(false), m_renewRetry(0),
-      m_isFetchingFriends(false), m_isFetchingConversations(false), m_loginEmitted(false),
+      m_isFetchingFriends(false), m_isFetchingConversations(false), m_groupsFetchedOnce(false), m_loginEmitted(false),
       m_lastFetchFriendsTime(0), m_lastFetchConvoTime(0), m_db(0),
       m_updateReply(0), m_videoDownloadReply(0), m_contactPicker(0),
       m_hub(new HubIntegration(this)), m_cardMode(cardMode)

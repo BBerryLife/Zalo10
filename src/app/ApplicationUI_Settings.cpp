@@ -37,8 +37,10 @@ int ApplicationUI::getGridColumns()
 void ApplicationUI::setViewMode(const QString &tab, const QString &mode)
 {
     QSettings settings("BerryLife", "Zalo10");
-    settings.setValue("viewMode_" + tab, mode == "list" ? "list" : "grid");
+    const QString v = (mode == "list") ? "list" : "grid";
+    settings.setValue("viewMode_" + tab, v);
     settings.sync();
+    emit viewModeChanged(tab, v);
 }
 
 QString ApplicationUI::getViewMode(const QString &tab)
@@ -74,6 +76,20 @@ QString ApplicationUI::getBubbleStyle()
 {
     QSettings settings("BerryLife", "Zalo10");
     return settings.value("bubbleStyle", "merged").toString() == "separate" ? "separate" : "merged";
+}
+
+void ApplicationUI::setCompactMode(bool compact)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("compactMode", compact);
+    settings.sync();
+    emit compactModeChanged(compact);
+}
+
+bool ApplicationUI::getCompactMode()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("compactMode", false).toBool();
 }
 
 void ApplicationUI::setMoreEmoji(bool more)

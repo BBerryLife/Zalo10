@@ -55,6 +55,9 @@ public slots:
     // Chat bubble style: "merged" (default: consecutive messages share one bubble) or "separate" (one bubble each).
     Q_INVOKABLE void setBubbleStyle(const QString &style);
     Q_INVOKABLE QString getBubbleStyle();
+    // Compact chat: no message bubbles at all (text, pictures, files, links), tighter spacing.
+    Q_INVOKABLE void setCompactMode(bool compact);
+    Q_INVOKABLE bool getCompactMode();
     // UI language: "system" (follow the device), "en", "vi", "zh", "ko" or "ja". Applied at once.
     Q_INVOKABLE QString getLanguage();
     Q_INVOKABLE void setLanguage(const QString &lang);
@@ -96,6 +99,8 @@ signals:
     void replyCardRequested(const QString &threadId, bool isGroup);
     void showRecalledMessagesChanged(bool show);
     void bubbleStyleChanged(const QString &style);
+    void compactModeChanged(bool compact);
+    void viewModeChanged(const QString &tab, const QString &mode);
     void moreEmojiChanged(bool more);
     void darkThemeChanged(bool dark);
     void gridColumnsChanged(int columns);

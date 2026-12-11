@@ -140,6 +140,8 @@ CustomListItem {
     property real bubbleMaxW: ListItem.view.bubbleFrameW
     // ListItem.view is only valid on the root node of a list item: nested nodes must read these root properties.
     property string bubbleDir: ListItem.view.bubbleDir
+    // Settings > General > Compact Mode (undefined in the Hub reply card's list = off).
+    property bool   compact: ListItem.view.compactMode === true
     property int  innerL: ListItem.view.bubInnerL
     property int  innerR: ListItem.view.bubInnerR
     property int  innerT: ListItem.view.bubInnerT
@@ -208,7 +210,7 @@ CustomListItem {
         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
         layout: DockLayout {}
 
-        BubbleBg { mine: rowRoot.mine; pos: rowRoot.bubblePos; dir: rowRoot.bubbleDir; shown: !rowRoot.isSticker && !rowRoot.isCall }
+        BubbleBg { mine: rowRoot.mine; pos: rowRoot.bubblePos; dir: rowRoot.bubbleDir; shown: !rowRoot.compact && !rowRoot.isSticker && !rowRoot.isCall }
         // Search / jump-to-message highlight: a translucent wash over the bubble image.
         Container {
             visible: rowRoot.isHighlighted && !rowRoot.isSticker

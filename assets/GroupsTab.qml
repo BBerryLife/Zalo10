@@ -148,8 +148,15 @@ NavigationPane {
         if (zService.loggedIn) {
             groupsNav.refreshCooldown = true;
             groupsRefreshCooldownTimer.restart();
-            if (groupModel.size() === 0) groupsLoading.visible = true;
-            zService.fetchConversations();
+            if (zService.groupsFetchedThisSession()) {
+                // The list was fetched and saved at login (main.qml): it is already what reloadGroups() showed.
+            } else if (zService.isFetchingGroups()) {
+                // The login fetch is still running: onConversationsReady fills the list when it ends.
+                if (groupModel.size() === 0) groupsLoading.visible = true;
+            } else {
+                if (groupModel.size() === 0) groupsLoading.visible = true;
+                zService.fetchConversations();
+            }
         }
     }
 
@@ -205,17 +212,6 @@ NavigationPane {
         ]
 
         actions: [
-            // One action that turns into the other: shows the view it will switch to.
-            ActionItem {
-                title: groupsNav.listMode ? qsTr("Grid View") : qsTr("List View")
-                imageSource: groupsNav.listMode ? "asset:///images/GroupsTab/ic_view_grid.png"
-                                                : "asset:///images/GroupsTab/ic_view_list.png"
-                ActionBar.placement: ActionBarPlacement.OnBar
-                onTriggered: {
-                    groupsNav.listMode = !groupsNav.listMode;
-                    app.setViewMode("groups", groupsNav.listMode ? "list" : "grid");
-                }
-            },
             ActionItem {
                 title: qsTr("Sync Messages")
                 imageSource: "asset:///images/GroupsTab/ic_cloud_sync.png"
@@ -464,6 +460,8 @@ NavigationPane {
                 target: app
                 onDarkThemeChanged: { groupsNav.isDark = dark; groupList.isDark = dark; }
                 onGridColumnsChanged: { groupsNav.gridColumns = columns; }
+                // Settings > Appearance > Groups view (Grid / List).
+                onViewModeChanged: { if (tab === "groups") groupsNav.listMode = (mode === "list"); }
             },
             Connections {
                 id: groupBoardTriggerConn

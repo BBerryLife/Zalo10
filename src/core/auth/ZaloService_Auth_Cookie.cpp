@@ -7,6 +7,7 @@ void ZaloService::startQRLogin()
     m_loggedIn                 = false;
     m_isFetchingFriends        = false;
     m_isFetchingConversations  = false;
+    m_groupsFetchedOnce        = false;
     m_loginEmitted             = false;
     m_lastFetchFriendsTime     = 0;
     m_lastFetchConvoTime       = 0;

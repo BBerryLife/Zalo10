@@ -308,7 +308,7 @@ void ZaloService::finishGroups(bool complete)
         emit conversationsReady(QVariantList());
         return;
     }
-    if (complete) saveGroupCache(threads);
+    if (complete) { saveGroupCache(threads); m_groupsFetchedOnce = true; }
     emit conversationsReady(threads);
     startGroupSync();
 }

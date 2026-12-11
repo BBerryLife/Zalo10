@@ -65,6 +65,14 @@ inline int registerItemAction(void *udsHandle, long long accountId, const char *
     return rc;
 }
 
+// Saved in the app's settings (deleted by an uninstall) once the Hub account was set up: a missing value on a
+// device that has no saved Hub item state means a fresh install, which gets a clean Hub start (see init()).
+// Raise it to force one more clean start for everybody.
+static const int HUB_SCHEMA = 1;
+// uds_get_service_status(): 1 = NEW (Hub has no data of this service), 2 = EXISTS. uds_* error 505 = timeout.
+static const int HUB_REGISTRATION_NEW = 1;
+static const int HUB_ERROR_TIMEOUT = 505;
+
 // category_id = 1 (a single category for all items). It was the only field missing compared to
 // the official sample; a guess, NOT a confirmed cause of the short-tap bug.
 static const long long HUB_CATEGORY_ID = 1;

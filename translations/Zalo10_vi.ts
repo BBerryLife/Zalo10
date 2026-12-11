@@ -103,6 +103,18 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>How many tiles the Contacts and Groups tabs show per row in grid view.</source>
         <translation>Số ô mỗi dòng của tab Danh bạ và Nhóm khi xem dạng lưới.</translation>
     </message>
+    <message>
+        <source>Groups View</source>
+        <translation>Kiểu hiển thị nhóm</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Lưới</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>Danh sách</translation>
+    </message>
 </context>
 <context>
     <name>AttachPickerSheet</name>
@@ -1205,6 +1217,14 @@ Không cần NodeJS, không cần trình duyệt.</translation>
     <message>
         <source>Zalo10 exclusive: when someone recalls a message, keep showing what they originally sent with a "(This message was recalled)" tag instead of hiding it.</source>
         <translation>Chỉ có ở Zalo10: khi ai đó thu hồi tin nhắn, vẫn hiện nội dung họ đã gửi kèm nhãn "(Tin nhắn này đã được thu hồi)" thay vì ẩn đi.</translation>
+    </message>
+    <message>
+        <source>Compact Mode</source>
+        <translation>Chế độ gọn</translation>
+    </message>
+    <message>
+        <source>Chat view without message bubbles: text, pictures, files and links are drawn straight on the background with tighter spacing.</source>
+        <translation>Khung chat không có bong bóng tin nhắn: chữ, ảnh, tệp và liên kết hiển thị thẳng trên nền với khoảng cách gọn hơn.</translation>
     </message>
 </context>
 <context>

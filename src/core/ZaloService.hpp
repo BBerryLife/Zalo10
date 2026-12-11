@@ -60,6 +60,10 @@ public:
     Q_INVOKABLE void closeWebSocketGracefully();
 
     Q_INVOKABLE void fetchConversations();
+    // The group list is fetched once at login (main.qml), before the Groups tab exists. The tab asks these two so it
+    // does not fetch again: true once a complete fetch has been saved this session / while one is running.
+    Q_INVOKABLE bool groupsFetchedThisSession() const { return m_groupsFetchedOnce; }
+    Q_INVOKABLE bool isFetchingGroups() const { return m_isFetchingConversations; }
     Q_INVOKABLE void fetchFriends();
     Q_INVOKABLE void fetchProfileDetails(const QString &uid);
     // Own avatar from a file on the device (zca-js changeAccountAvatar: profile/upavatar). The picture is
@@ -631,6 +635,7 @@ private:
     int  m_renewRetry;
     bool m_isFetchingFriends;
     bool m_isFetchingConversations;  // true when step7/step8 run from refreshSessionKey (not the QR flow)
+    bool m_groupsFetchedOnce;        // a complete group list fetch was saved since login
     bool m_loginEmitted;
     qint64 m_lastFetchFriendsTime;
     qint64 m_lastFetchConvoTime;

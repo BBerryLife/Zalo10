@@ -42,6 +42,12 @@ Page {
                 }
             }
             SettingsToggleRow {
+                id: compactRow
+                title: qsTr("Compact Mode")
+                description: qsTr("Chat view without message bubbles: text, pictures, files and links are drawn straight on the background with tighter spacing.")
+                onUserToggled: { app.setCompactMode(value); }
+            }
+            SettingsToggleRow {
                 id: recalledRow
                 title: qsTr("Show Recalled Messages")
                 description: qsTr("Zalo10 exclusive: when someone recalls a message, keep showing what they originally sent with a \"(This message was recalled)\" tag instead of hiding it.")
@@ -57,6 +63,7 @@ Page {
     }
 
     onCreationCompleted: {
+        compactRow.checked = app.getCompactMode();
         recalledRow.checked = app.getShowRecalledMessages();
         moreEmojiRow.checked = app.getMoreEmoji();
         var lang = app.getLanguage();

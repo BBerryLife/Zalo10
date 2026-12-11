@@ -18,6 +18,20 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Fill
                 topPadding: ui.du(2); leftPadding: ui.du(2); rightPadding: ui.du(2)
                 DropDown {
+                    id: groupsViewDrop
+                    title: qsTr("Groups View")
+                    property bool ready: false
+                    Option { text: qsTr("Grid"); value: "grid" }
+                    Option { text: qsTr("List"); value: "list" }
+                    onSelectedOptionChanged: {
+                        if (ready && selectedOption) app.setViewMode("groups", selectedOption.value);
+                    }
+                }
+            }
+            Container {
+                horizontalAlignment: HorizontalAlignment.Fill
+                topPadding: ui.du(2); leftPadding: ui.du(2); rightPadding: ui.du(2)
+                DropDown {
                     id: gridDrop
                     title: qsTr("Grid Layout")
                     property bool ready: false
@@ -44,5 +58,10 @@ Page {
             if (gridDrop.at(i).value === cols) { gridDrop.selectedIndex = i; break; }
         }
         gridDrop.ready = true;
+        var gv = app.getViewMode("groups");
+        for (var g = 0; g < groupsViewDrop.count(); g++) {
+            if (groupsViewDrop.at(g).value === gv) { groupsViewDrop.selectedIndex = g; break; }
+        }
+        groupsViewDrop.ready = true;
     }
 }

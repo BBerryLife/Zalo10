@@ -311,6 +311,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/color_dot_active.png) \
         $$quote($$BASEDIR/assets/images/ChatView/color_dot_outline.png) \
         $$quote($$BASEDIR/assets/images/ChatView/color_wheel.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/cs_down.png) \
         $$quote($$BASEDIR/assets/images/ChatView/darkkeyboard.png) \
         $$quote($$BASEDIR/assets/images/ChatView/default_caller.png) \
         $$quote($$BASEDIR/assets/images/ChatView/default_caller_2.png) \

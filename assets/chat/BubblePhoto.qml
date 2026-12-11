@@ -94,7 +94,7 @@ Container {
     }
 
     ImageView {
-        visible: photoCaptionLbl.visible
+        visible: photoCaptionLbl.visible && !rowRoot.compact
         imageSource: "asset:///images/ChatView/bubble/bbm/Dotted_grey.png"
         horizontalAlignment: HorizontalAlignment.Fill
         scalingMethod: ScalingMethod.Fill

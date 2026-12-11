@@ -9,7 +9,7 @@ Container {
     horizontalAlignment: HorizontalAlignment.Fill
     topMargin: 2; bottomMargin: 2
     maxWidth: rowRoot.contentMaxW
-    background: rowRoot.isDark ? Color.create("#2a2a2a") : Color.create("#f2f2f2")
+    background: rowRoot.compact ? Color.Transparent : (rowRoot.isDark ? Color.create("#2a2a2a") : Color.create("#f2f2f2"))
     layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
 
     function extractJsonStringField(content, key) {

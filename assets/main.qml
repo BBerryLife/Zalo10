@@ -289,6 +289,9 @@ TabbedPane {
                 root.feedsUnreadCount = zService.unseenFeedCount();
                 // Friend requests: counted here so the Invites tab shows its spark before it is ever opened.
                 zService.fetchInvites();
+                // The group list is fetched now, not when the Groups tab is first opened. Only the list (names, ids) is
+                // saved; the pictures are queued by the Groups tab itself once it is built.
+                groupsPrefetchTimer.restart();
             }
             onInvitesReady: { if (!root.invitesWired) root.inviteCount = invites.length; }
             onFriendRequestResponded: {
@@ -331,6 +334,14 @@ TabbedPane {
                     : ("Cannot create event: " + error);
                 eventResultDialog.show();
             }
+        },
+
+        Timer {
+            // A moment after login so the first requests (profile, feeds, invites) go out first.
+            id: groupsPrefetchTimer
+            interval: 1500
+            repeat: false
+            onTriggered: { zService.fetchConversations(); }
         },
 
         Timer {

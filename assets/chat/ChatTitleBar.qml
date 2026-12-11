@@ -19,24 +19,26 @@ TitleBar {
             layout: DockLayout {}
 
             Container {
+                implicitLayoutAnimationsEnabled: false
                 visible: !chatViewPage.searchVisible
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill
                 layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                 // The avatar's width is learned from the header height after the first layout pass (titleBarLUH); the
                 // implicit layout animation turned that correction into a visible slide to the right once the chat had
-                // loaded. Header geometry must settle without animating.
-                implicitLayoutAnimationsEnabled: false
+                // loaded. Header geometry must settle without animating: every control of the header (also the picture
+                // inside the block, which is resized with it) has the animation off, not only the containers.
 
                 Container {
-                    id: avatarBlock
                     implicitLayoutAnimationsEnabled: false
+                    id: avatarBlock
                     verticalAlignment: VerticalAlignment.Fill
                     layout: DockLayout {}
                     preferredWidth: titleBarLUH.layoutFrame.height > 0 ? titleBarLUH.layoutFrame.height : ui.du(7)
                     minWidth:       titleBarLUH.layoutFrame.height > 0 ? titleBarLUH.layoutFrame.height : ui.du(7)
 
                     ImageView {
+                        implicitLayoutAnimationsEnabled: false
                         horizontalAlignment: HorizontalAlignment.Fill
                         verticalAlignment:   VerticalAlignment.Fill
                         scalingMethod: ScalingMethod.AspectFill
@@ -44,12 +46,14 @@ TitleBar {
                         visible: chatViewPage.avatarUrl.length > 0
                     }
                     Container {
+                        implicitLayoutAnimationsEnabled: false
                         horizontalAlignment: HorizontalAlignment.Fill
                         verticalAlignment:   VerticalAlignment.Fill
                         background: Color.create("#1a5fc8")
                         layout: DockLayout {}
                         visible: chatViewPage.avatarUrl.length === 0
                         Label {
+                            implicitLayoutAnimationsEnabled: false
                             text: chatViewPage.threadName.length > 0 ? chatViewPage.threadName.charAt(0).toUpperCase() : "?"
                             horizontalAlignment: HorizontalAlignment.Center
                             verticalAlignment:   VerticalAlignment.Center
@@ -67,11 +71,13 @@ TitleBar {
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                     gestureHandlers: TapHandler { onTapped: titleBarTapped() }
                     Label {
+                        implicitLayoutAnimationsEnabled: false
                         text: chatViewPage.threadName.length > 0 ? chatViewPage.threadName : "..."
                         textStyle { color: Color.White; base: SystemDefaults.TextStyles.TitleText; fontWeight: FontWeight.Bold }
                         topMargin: 0; bottomMargin: 0
                     }
                     Label {
+                        implicitLayoutAnimationsEnabled: false
                         text: chatViewPage.isGroup ? qsTr("Group")
                               : (chatViewPage.presenceText.length > 0 ? chatViewPage.presenceText : "Zalo Contact")
                         textStyle { color: chatViewPage.presenceOnline ? Color.create("#7dff9b") : Color.create("#b3d4ff"); fontSize: FontSize.XSmall }
@@ -80,6 +86,7 @@ TitleBar {
                 }
 
                 ImageButton {
+                    implicitLayoutAnimationsEnabled: false
                     visible: !chatViewPage.isGroup
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: ui.du(8); preferredHeight: ui.du(8)
@@ -90,6 +97,7 @@ TitleBar {
                 }
                 // Shown in groups too (the voice icon isn't); group calls aren't supported yet.
                 ImageButton {
+                    implicitLayoutAnimationsEnabled: false
                     verticalAlignment: VerticalAlignment.Center
                     preferredWidth: ui.du(8); preferredHeight: ui.du(8)
                     defaultImageSource: "asset:///images/ChatView/ic_bbm_video_answer.png"
@@ -104,11 +112,13 @@ TitleBar {
                     }
                 }
                 Container {
+                    implicitLayoutAnimationsEnabled: false
                     preferredWidth: ui.du(0.2)
                 }
             }
 
             Container {
+                implicitLayoutAnimationsEnabled: false
                 visible: chatViewPage.searchVisible
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Center
@@ -117,6 +127,7 @@ TitleBar {
                 layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
 
                 TextField {
+                    implicitLayoutAnimationsEnabled: false
                     id: chatSearchField
                     hintText: qsTr("Search in this chat...")
                     verticalAlignment: VerticalAlignment.Center
@@ -131,6 +142,7 @@ TitleBar {
                     }
                 }
                 Label {
+                    implicitLayoutAnimationsEnabled: false
                     text: chatViewPage.searchMatches.length > 0
                           ? (chatViewPage.searchMatchPos + 1) + "/" + chatViewPage.searchMatches.length
                           : (chatViewPage.searchText.length > 0 ? "0/0" : "")
@@ -139,6 +151,7 @@ TitleBar {
                     textStyle { color: Color.create("#cfe2ff"); fontSize: FontSize.Small }
                 }
                 Button {
+                    implicitLayoutAnimationsEnabled: false
                     text: "\u25B2"
                     preferredWidth: ui.du(7)
                     verticalAlignment: VerticalAlignment.Center
@@ -146,6 +159,7 @@ TitleBar {
                     onClicked: chatViewPage.gotoSearchMatch(-1)
                 }
                 Button {
+                    implicitLayoutAnimationsEnabled: false
                     text: "\u25BC"
                     preferredWidth: ui.du(7)
                     verticalAlignment: VerticalAlignment.Center
@@ -154,6 +168,7 @@ TitleBar {
                     onClicked: chatViewPage.gotoSearchMatch(1)
                 }
                 Button {
+                    implicitLayoutAnimationsEnabled: false
                     text: qsTr("Cancel")
                     preferredWidth: ui.du(12)
                     verticalAlignment: VerticalAlignment.Center

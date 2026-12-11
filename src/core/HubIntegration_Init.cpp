@@ -66,13 +66,42 @@ bool HubIntegration::init()
 
     // Keep the 72x72 icons: the 81x81 recommended in the UDS header looked off-size on device.
 
-    // Hub keeps its own database across uninstall/reinstall, including the cached account icon. The account id
-    // changes to get a clean record, and earlier ids are removed so they do not linger as duplicate accounts.
-    int oldRemoved = 0, oldNotRemoved = 0;
-    for (long long oldId = 424242001LL; oldId < ACCOUNT_ID; ++oldId) {
-        if (uds_account_removed(m_udsHandle, oldId) == UDS_SUCCESS) ++oldRemoved; else ++oldNotRemoved;
+    // Hub keeps its own database across an uninstall: the account, its categories and its items stay behind, and
+    // so does the service registration. A reinstall therefore met one of two states and got a different log each
+    // time: "account update rc=0" (the old account was still there, so it was reused with its stale items, icon
+    // and categories) or "rc=501" (it was gone, so it was added). That is why a reinstall was sometimes clean
+    // and sometimes not. A clean start is now forced when it matters:
+    //  - fresh install: the schema marker below lives in the app's settings, which an uninstall deletes;
+    //  - the registration is NEW: Hub dropped its data (OS update, restore), nothing of ours exists any more.
+    // In both cases every Zalo10 account id ever used is removed (that drops its categories and items too, even
+    // the ones whose ids were changed in older builds) and the account is added from scratch. An upgrade (marker
+    // missing, but saved item state present) is NOT wiped: that would delete the user's Hub items.
+    bool freshInstall = false;
+    {
+        QSettings marker("BerryLife", "Zalo10");
+        marker.sync();
+        const bool hasItemState = marker.childGroups().contains(QLatin1String("hubItems"));
+        freshInstall = (marker.value("hubSchema", 0).toInt() != HUB_SCHEMA) && !hasItemState;
     }
-    qDebug() << "[Hub] old accounts removed=" << oldRemoved << "not removable=" << oldNotRemoved;
+    const bool wipe = freshInstall || regStatus == HUB_REGISTRATION_NEW;
+
+    int oldRemoved = 0, oldNotRemoved = 0;
+    const long long lastOldId = wipe ? ACCOUNT_ID : ACCOUNT_ID - 1;   // a wipe also removes the current id
+    for (long long oldId = 424242001LL; oldId <= lastOldId; ++oldId) {
+        // 505 = timeout: ask again. Any other failure = the account does not exist (nothing to remove).
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            const int removeRc = uds_account_removed(m_udsHandle, oldId);
+            if (removeRc == UDS_SUCCESS) { ++oldRemoved; break; }
+            if (removeRc != HUB_ERROR_TIMEOUT) { ++oldNotRemoved; break; }
+        }
+    }
+    qDebug() << "[Hub] clean start=" << wipe << "(fresh install=" << freshInstall << "registration=" << regStatus
+             << ") old accounts removed=" << oldRemoved << "not removable=" << oldNotRemoved;
+    if (wipe) {
+        QSettings stale("BerryLife", "Zalo10");
+        stale.remove("hubItems");   // the items it describes were just deleted from the Hub
+        stale.sync();
+    }
 
     uds_account_data_t *account = uds_account_data_create();
     uds_account_data_set_id(account, ACCOUNT_ID);
@@ -85,21 +114,35 @@ bool HubIntegration::init()
     // so IM is kept.
     uds_account_data_set_type(account, UDS_ACCOUNT_TYPE_IM);
 
-    // Update the existing account and never delete it because the update failed: deleting wipes the alert
-    // settings and every item. Order: update, add, and only after repeated failures remove + add.
     bool accountCreated = false;
-    rc = uds_account_updated(m_udsHandle, account);
-    qDebug() << "[Hub] account update rc=" << rc;
-    if (rc != UDS_SUCCESS) {
-        rc = uds_account_added(m_udsHandle, account);
-        qDebug() << "[Hub] account add rc=" << rc;
+    if (wipe) {
+        // Nothing exists now: add. (Update first would "succeed" on nothing and leave no account.)
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            rc = uds_account_added(m_udsHandle, account);
+            qDebug() << "[Hub] account add rc=" << rc << "attempt" << attempt + 1;
+            if (rc != HUB_ERROR_TIMEOUT) break;
+        }
         if (rc == UDS_SUCCESS) accountCreated = true;
-    }
-    if (rc != UDS_SUCCESS && ++m_initFailures >= 3) {
-        int removeRc = uds_account_removed(m_udsHandle, ACCOUNT_ID);
-        rc = uds_account_added(m_udsHandle, account);
-        qDebug() << "[Hub] account re-created after" << m_initFailures << "failures, remove rc=" << removeRc << "add rc=" << rc;
-        if (rc == UDS_SUCCESS) accountCreated = true;
+        else {
+            rc = uds_account_updated(m_udsHandle, account);   // it somehow still exists: keep it rather than lose the tab
+            qDebug() << "[Hub] account update rc=" << rc << "(add failed)";
+        }
+    } else {
+        // Update the existing account and never delete it because the update failed: deleting wipes the alert
+        // settings and every item. Order: update, add, and only after repeated failures remove + add.
+        rc = uds_account_updated(m_udsHandle, account);
+        qDebug() << "[Hub] account update rc=" << rc;
+        if (rc != UDS_SUCCESS) {
+            rc = uds_account_added(m_udsHandle, account);
+            qDebug() << "[Hub] account add rc=" << rc;
+            if (rc == UDS_SUCCESS) accountCreated = true;
+        }
+        if (rc != UDS_SUCCESS && ++m_initFailures >= 3) {
+            int removeRc = uds_account_removed(m_udsHandle, ACCOUNT_ID);
+            rc = uds_account_added(m_udsHandle, account);
+            qDebug() << "[Hub] account re-created after" << m_initFailures << "failures, remove rc=" << removeRc << "add rc=" << rc;
+            if (rc == UDS_SUCCESS) accountCreated = true;
+        }
     }
     uds_account_data_destroy(account);
 
@@ -109,6 +152,11 @@ bool HubIntegration::init()
         return false;
     }
     m_initFailures = 0;
+    {
+        // Written only now that the account exists: a failed clean start is repeated on the next attempt.
+        QSettings marker("BerryLife", "Zalo10");
+        if (marker.value("hubSchema", 0).toInt() != HUB_SCHEMA) { marker.setValue("hubSchema", HUB_SCHEMA); marker.sync(); }
+    }
 
     qDebug() << "[Hub] account registered";
     m_ready = true;
