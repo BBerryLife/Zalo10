@@ -34,7 +34,7 @@ Dialog {
                     }
                     ChatMenuRow {
                         title: muteAction.title
-                        icon: "asset:///images/ChatView/ic_notifications_off.png"
+                        icon: chatViewPage.isMuted ? "asset:///images/ChatView/ic_notifications_on.png" : "asset:///images/ChatView/ic_notifications_off.png"
                         onPicked: { menu.close(); muteAction.triggered(); }
                     }
                     ChatMenuRow {
@@ -46,7 +46,7 @@ Dialog {
                     ChatMenuRow {
                         visible: !chatViewPage.isGroup
                         title: blockAction.title
-                        icon: "asset:///images/ChatView/ic_block_contact.png"
+                        icon: "asset:///images/ChatView/ic_block.png"
                         onPicked: { menu.close(); blockAction.triggered(); }
                     }
                     ChatMenuRow {

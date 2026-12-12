@@ -434,12 +434,6 @@ Page {
         Connections {
             id: popWatcher
             target: null
-            onPopRequestedChanged: {
-                if (target && target.popRequested) {
-                    target.popRequested = false
-                    if (navigationPane) navigationPane.pop()
-                }
-            }
             // The chat opened by "Send Message" was asked for this profile again: that is the page below it.
             onProfileRequestedChanged: {
                 if (target && target.profileRequested) {

@@ -152,9 +152,30 @@ Page {
         horizontalAlignment: HorizontalAlignment.Fill
         verticalAlignment: VerticalAlignment.Fill
 
+        // Touches of every child reach this container too (default propagation), so the gesture is read here:
+        // a finger that lands in the left part of the screen and moves right, mostly flat, leaves the chat.
+        property real swipeX: -1
+        property real swipeY: 0
+        onTouch: {
+            if (!chatViewPage.slimChat) return;
+            if (event.isDown()) {
+                swipeX = (event.windowX < ui.du(18)) ? event.windowX : -1;
+                swipeY = event.windowY;
+            } else if (event.isMove()) {
+                if (swipeX >= 0) {
+                    var dx = event.windowX - swipeX;
+                    var dy = Math.abs(event.windowY - swipeY);
+                    if (dx > ui.du(14) && dy < dx / 2) {
+                        swipeX = -1;
+                        chatViewPage.popRequested = true;
+                    }
+                }
+            } else {
+                swipeX = -1;
+            }
+        }
+
         Container {
-            horizontalAlignment: HorizontalAlignment.Fill
-            verticalAlignment: VerticalAlignment.Fill
             layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment:   VerticalAlignment.Fill
@@ -751,29 +772,6 @@ Page {
             }
 
         }
-
-        Container {
-            id: swipeStrip
-            property real startX: -1
-            visible: chatViewPage.slimChat
-            horizontalAlignment: HorizontalAlignment.Left
-            verticalAlignment: VerticalAlignment.Fill
-            preferredWidth: ui.du(3.5)
-            bottomMargin: ui.du(14)   // leaves the attach button of the input bar alone
-            background: Color.create("#01000000")
-            onTouch: {
-                if (event.isDown()) {
-                    swipeStrip.startX = event.windowX;
-                } else if (event.isMove()) {
-                    if (swipeStrip.startX >= 0 && event.windowX - swipeStrip.startX > ui.du(12)) {
-                        swipeStrip.startX = -1;
-                        chatViewPage.popRequested = true;
-                    }
-                } else {
-                    swipeStrip.startX = -1;
-                }
-            }
-        }
     }
 
     actions: [
@@ -810,7 +808,7 @@ Page {
         ActionItem {
             id: muteAction
             title: chatViewPage.isMuted ? qsTr("Unmute") : qsTr("Mute notifications")
-            imageSource: "asset:///images/ChatView/ic_notifications_off.png"
+            imageSource: chatViewPage.isMuted ? "asset:///images/ChatView/ic_notifications_on.png" : "asset:///images/ChatView/ic_notifications_off.png"
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: {
                 zService.setMute(chatViewPage.threadId, chatViewPage.isGroup, !chatViewPage.isMuted);
@@ -1191,7 +1189,7 @@ Page {
         ActionItem {
             id: blockAction
             title: chatViewPage.isBlocked ? qsTr("Unblock user") : qsTr("Block user")
-            imageSource: "asset:///images/ChatView/ic_block_contact.png"
+            imageSource: "asset:///images/ChatView/ic_block.png"
             onTriggered: {
                 if (chatViewPage.isBlocked)
                     zService.unblockUser(chatViewPage.threadId);

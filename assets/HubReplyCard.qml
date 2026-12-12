@@ -221,6 +221,11 @@ Page {
             property int    bubInnerT:  (bubTall ? 20 : 12) + 4
             property int    bubInnerB:  (bubTall ? 20 : 12) + 26
             property int    bubThumb:   (bubSq1440 || bubTall) ? 160 : 139   // BBM picture cell size
+            // Read by every chat row (ChatBubbleItem); the card's list lacked them, so each row logged
+            // "Unable to assign [undefined] to int callIconSize" and the call rows had no icon size.
+            property int    callIconSize: bubSq1440 ? 152 : 82
+            property bool   compactMode: false
+            property bool   swapSides:   false
             property string bubbleDir:  isDark ? "dark/" : "bright/"
             property real   bubbleFrameW: widthHint > (bubPadInL + bubPadInR) ? (widthHint - bubPadInL - bubPadInR) : ui.du(40)
             property bool   showRecalledMessages: app.getShowRecalledMessages()

@@ -1,5 +1,5 @@
 1
-448
+449
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -290,6 +290,7 @@ images/ChatView/ic_action_new_note.png
 images/ChatView/ic_attach.png
 images/ChatView/ic_bbm_video_answer.png
 images/ChatView/ic_bbm_voice_answer.png
+images/ChatView/ic_block.png
 images/ChatView/ic_block_contact.png
 images/ChatView/ic_call.png
 images/ChatView/ic_camera.png

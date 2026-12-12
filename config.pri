@@ -327,6 +327,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/ic_attach.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_bbm_video_answer.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_bbm_voice_answer.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/ic_block.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_block_contact.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_call.png) \
         $$quote($$BASEDIR/assets/images/ChatView/ic_camera.png) \

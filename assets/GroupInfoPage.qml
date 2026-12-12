@@ -221,7 +221,7 @@ Page {
         },
         ActionItem {
             title: infoPage.muted ? qsTr("Unmute") : qsTr("Mute notifications")
-            imageSource: "asset:///images/ChatView/ic_notifications_off.png"
+            imageSource: infoPage.muted ? "asset:///images/ChatView/ic_notifications_on.png" : "asset:///images/ChatView/ic_notifications_off.png"
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: { zService.setMute(infoPage.groupId, true, !infoPage.muted); }
         },
