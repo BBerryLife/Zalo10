@@ -126,6 +126,7 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
         defaultSettings.setPreview(bb::platform::NotificationPriorityPolicy::Allow);
         defaultSettings.setTonePath(QUrl("file:///usr/share/sounds/notification-tones/bbm/present.m4a"));
         bb::platform::NotificationSettingsError::Type err = defaultSettings.apply();
+        qDebug() << "[Hub] default notification settings apply rc=" << (int)err << "(0 = ok)";
     }
 
     QString dbPath = QDir::homePath() + "/zalo_messages.db";

@@ -69,8 +69,9 @@ CustomListItem {
                         imageSource: "asset:///images/ChatsTab/online_dot.png"
                         preferredWidth:  ui.du(2.6)
                         preferredHeight: ui.du(2.6)
-                        // Centre of the dot = centre of the pellet below (4.4du box -> 2.2du from the same left edge).
-                        leftMargin: ui.du(0.9)
+                        // Centre of the dot = centre of the pellet below. Measured on a Q10: the glyph in the pellet image sits about 0.8du
+                        // right of the middle of its box, so the dot is nudged the same way.
+                        leftMargin: ui.du(1.7)
                         horizontalAlignment: HorizontalAlignment.Left
                         verticalAlignment: VerticalAlignment.Center
                         scalingMethod: ScalingMethod.AspectFit

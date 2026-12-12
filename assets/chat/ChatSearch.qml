@@ -69,7 +69,7 @@ QtObject {
     }
 
     function loadBoardItems() {
-        if (!chatViewPage.isGroup || chatViewPage.threadId.length === 0) {
+        if (!chatViewPage.showPinboard || !chatViewPage.isGroup || chatViewPage.threadId.length === 0) {
             chatViewPage.boardItems = [];
             return;
         }

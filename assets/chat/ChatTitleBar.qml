@@ -111,9 +111,19 @@ TitleBar {
                         }
                     }
                 }
+                ImageButton {
+                    implicitLayoutAnimationsEnabled: false
+                    visible: chatViewPage.slimChat
+                    verticalAlignment: VerticalAlignment.Center
+                    preferredWidth: ui.du(7); preferredHeight: ui.du(7)
+                    leftMargin: ui.du(1.5)
+                    defaultImageSource: "asset:///images/ChatView/ic_menu_white.png"
+                    pressedImageSource: "asset:///images/ChatView/ic_menu_white.png"
+                    onClicked: { chatViewPage.openSlimMenu(); }
+                }
                 Container {
                     implicitLayoutAnimationsEnabled: false
-                    preferredWidth: ui.du(0.2)
+                    preferredWidth: ui.du(1.0)
                 }
             }
 

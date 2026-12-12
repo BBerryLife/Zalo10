@@ -393,7 +393,7 @@ QtObject {
     // BBM's sameRun(), and so do call events, stickers and system rows. A recalled message is just a (short) text line
     // and joins the run. With Settings > Chat bubbles = Separate nothing merges.
     function groupable(r) {
-        if (!r || !chatViewPage.mergeBubbles) return false;
+        if (!r || (!chatViewPage.mergeBubbles && !chatViewPage.compactMode)) return false;
         return msgList.rowTypeFor(r) === "text";
     }
 

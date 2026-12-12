@@ -1,4 +1,10 @@
 #include "app/ApplicationUICommon.hpp"
+#include <bb/cascades/AbstractCover>
+#include <QFile>
+#include <QFileInfo>
+#include <QRegExp>
+#include <QSet>
+#include <QUrl>
 #include "core/HubIntegration.hpp"
 #include "core/stickers/StickerManager.hpp"
 #include "core/voice/VoiceCallBridge.hpp"
@@ -31,7 +37,7 @@ int ApplicationUI::screenHeightPx() const
     return screenPixels().height();
 }
 
-ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NULL), m_exitHandled(false), m_pendingShareMimeType("text/plain"), m_waitingCameraPhoto(false), m_cardMode(false), m_hubTapCard(false), m_voice(NULL)
+ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NULL), m_exitHandled(false), m_pendingShareMimeType("text/plain"), m_waitingCameraPhoto(false), m_cardMode(false), m_hubTapCard(false), m_voice(NULL), m_cover(NULL)
 {
     m_pInvokeManager = new InvokeManager(this);
     bool invokeConnectOk = QObject::connect(
@@ -139,8 +145,11 @@ ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NU
     Application::instance()->setScene(root);
 
     bb::cascades::AbstractCover *cover = ActiveFrameCover::create(this);
-    if (cover)
+    if (cover) {
+        m_cover = cover;
+        applyCoverStyle();
         Application::instance()->setCover(cover);
+    }
 }
 
 void ApplicationUI::onCardAboutToQuit()
@@ -281,8 +290,55 @@ void ApplicationUI::onAppNotFullscreen()
     if (m_zService) m_zService->setAppForeground(false);
 }
 
+// Local files named by a share request: the uri, or file:// paths found in the data (one per line, or JSON).
+static QVariantList sharedPathsFrom(const bb::system::InvokeRequest &request)
+{
+    QStringList found;
+    QStringList sources;
+    sources << request.uri().toString() << QString::fromUtf8(request.data());
+    QRegExp rx("file://[^\\s\"',\\]\\[]+");
+    for (int i = 0; i < sources.size(); ++i) {
+        int pos = 0;
+        while ((pos = rx.indexIn(sources.at(i), pos)) >= 0) {
+            found << rx.cap(0);
+            pos += rx.matchedLength();
+        }
+    }
+    QVariantList out;
+    QSet<QString> seen;
+    for (int i = 0; i < found.size(); ++i) {
+        const QString local = QUrl(found.at(i)).toLocalFile();
+        if (local.isEmpty() || seen.contains(local) || !QFile::exists(local)) continue;
+        seen.insert(local);
+        out << local;
+    }
+    return out;
+}
+
+void ApplicationUI::sendSharedMedia(const QVariantList &paths, const QString &threadId, bool isGroup)
+{
+    if (!m_zService || threadId.isEmpty()) return;
+    static const QStringList photoExt = QString("jpg jpeg png bmp webp").split(' ');
+    static const QStringList videoExt = QString("mp4 m4v mov 3gp avi mkv webm").split(' ');
+    for (int i = 0; i < paths.size(); ++i) {
+        const QString path = paths.at(i).toString();
+        const QString ext = QFileInfo(path).suffix().toLower();
+        if (photoExt.contains(ext))      m_zService->sendPhoto(threadId, path, isGroup);
+        else if (videoExt.contains(ext)) m_zService->sendVideo(threadId, path, isGroup);
+        else                             m_zService->sendFile(threadId, path, isGroup);
+    }
+}
+
 void ApplicationUI::onInvoked(const bb::system::InvokeRequest &request)
 {
+    // Share menu of another app (pictures, videos, audio): the UI lets the user pick the contact or group.
+    if (request.action() == QLatin1String("bb.action.SHARE")) {
+        const QVariantList shared = sharedPathsFrom(request);
+        qDebug() << "[App] share request, files=" << shared.size();
+        if (!m_cardMode && !shared.isEmpty()) emit shareRequested(shared);
+        return;
+    }
+
 
     // Two invoke sources: (1) legacy self-built request, data() = "threadId|isGroup" (kept as
     // fallback); (2) Hub item tap: data() is JSON {"attributes": {"sourceId": <threadId>, ...}},

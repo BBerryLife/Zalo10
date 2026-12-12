@@ -1,5 +1,6 @@
 #include "core/contacts/FeedsCommon.hpp"
 #include "core/HubIntegration.hpp"
+#include <QSettings>
 
 // Feeds: Zalo has no timeline call, so the feed is built locally. Each contact keeps a snapshot row (avatar,
 // cover, bio, birthday); a slow background scan compares fresh profiles with it, and a difference becomes a
@@ -80,7 +81,7 @@ void ZaloService::feedsEnsureTables()
 // the profile scan, always from the same source, so two sources can't disagree.
 void ZaloService::feedsOnFriends(const QVariantList &threads, bool complete)
 {
-    if (!m_db || threads.isEmpty()) return;
+    if (!feedsEnabled() || !m_db || threads.isEmpty()) return;
     feedsEnsureTables();
 
     sqlite3_stmt *ins = 0, *upd = 0;
@@ -141,11 +142,29 @@ void ZaloService::feedsOnFriends(const QVariantList &threads, bool complete)
 
 void ZaloService::startFeedsWatch()
 {
-    if (m_feedWatching) return;
+    if (m_feedWatching || !feedsEnabled()) return;
     m_feedWatching = true;
     m_feedStartAt = QDateTime::currentMSecsSinceEpoch() + FEED_START_DELAY_MS;
     m_feedTimer->start(m_feedTickMs);
     qDebug() << "[Feeds] watching contacts, batch" << m_feedBatch << "every" << m_feedTickMs << "ms";
+}
+
+bool ZaloService::feedsEnabled()
+{
+    QSettings s("BerryLife", "Zalo10");
+    return s.value("feedsEnabled", true).toBool();
+}
+
+void ZaloService::setFeedsEnabled(bool enabled)
+{
+    if (enabled) {
+        if (!m_uid.isEmpty()) startFeedsWatch();
+        return;
+    }
+    m_feedWatching = false;
+    m_feedTimer->stop();
+    m_feedQueue.clear();
+    if (m_hub) m_hub->removeThreadItem(QString::fromLatin1(HubIntegration::FEED_ITEM_ID));
 }
 
 // Queue order: people you chat with most recently first, then everybody else, least recently

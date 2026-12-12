@@ -580,6 +580,7 @@ struct PhoneSyncRuntime {
     QMap<QString, QString> threadLong;
     QMap<QString, QString> senderLong;
     QMap<QString, QString> senderName;
+    QMap<QString, QString> unknownLabel;   // phone sender with no Zalo10 id yet -> "Member 1", "Member 2", ...
     QMap<QString, qint64>  clearedAt;
     sqlite3_stmt   *ins;
     sqlite3_stmt   *find;

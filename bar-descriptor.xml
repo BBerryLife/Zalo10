@@ -211,6 +211,14 @@
             <mime-type>application/vnd.zalo10.hub.chat</mime-type>
             <property var="uris" value="pim:application/vnd.zalo10.hub.chat"/>
         </filter>
+        <!-- Share menu: Zalo10 is listed when pictures, videos or audio are shared from another app. -->
+        <filter>
+            <action>bb.action.SHARE</action>
+            <mime-type>image/*</mime-type>
+            <mime-type>video/*</mime-type>
+            <mime-type>audio/*</mime-type>
+            <property var="uris" value="file://"/>
+        </filter>
     </invoke-target>
 
     <!-- Hub "Reply" card: the Hub opens this card.composer target over the Hub screen (long-press "Reply", action

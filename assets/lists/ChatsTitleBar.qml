@@ -49,7 +49,7 @@ TitleBar {
                 attachedObjects: [
                     SystemDialog {
                         id: newChatDialog
-                        title: qsTr("New Chat")
+                        title: qsTr("Start Chat")
                         body: qsTr("This feature is still under development.")
                         confirmButton.label: qsTr("OK")
                         cancelButton.label: ""

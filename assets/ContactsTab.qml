@@ -469,6 +469,12 @@ NavigationPane {
                 // The chat opened from the Add Contact sheet: tapping its header shows that person's profile.
                 id: addContactChatConn
                 target: null
+                onPopRequestedChanged: {
+                    var pg = addContactChatConn.target;
+                    if (!pg || !pg.popRequested) return;
+                    pg.popRequested = false;
+                    contactsNav.pop();
+                }
                 onProfileRequestedChanged: {
                     var cp = addContactChatConn.target;
                     if (!cp || !cp.profileRequested) return;

@@ -143,6 +143,7 @@ int ZaloService::phoneSyncAssign(const QString &kind, const QString &shortId, co
         return -1;
     }
     int imported = 0;
+    QMap<QString, QString> unknownLabel;   // see PsRuntime::unknownLabel
     QSet<qint64> stickers;
     QMap<int, int> typeSeen, typeOut;     // diagnostics, as in onPhoneSyncTick()
     QMap<int, QString> typeKeys;
@@ -176,7 +177,12 @@ int ZaloService::phoneSyncAssign(const QString &kind, const QString &shortId, co
             bool isMine = (!meShort.isEmpty() && sender == meShort);
             QString sid = senderLong.value(sender);
             QString sname = senderName.value(sender);
-            if (sid.isEmpty()) { sid = sender; sname = QString::fromUtf8("Member ") + sender; }
+            if (sid.isEmpty()) {
+                sid = sender;
+                if (!unknownLabel.contains(sender))
+                    unknownLabel[sender] = QString::fromUtf8("Member ") + QString::number(unknownLabel.size() + 1);
+                sname = unknownLabel.value(sender);
+            }
             else if (sname.isEmpty()) sname = memberDisplayName(sid);
 
             if (psInsertMessage(m_db, ins, glb, threadId, outContent, sid, sname, ts, isMine, isGroup, outType, cli)) {
@@ -189,6 +195,20 @@ int ZaloService::phoneSyncAssign(const QString &kind, const QString &shortId, co
     sqlite3_finalize(ins);
     sqlite3_exec(m_db, "COMMIT", 0, 0, 0);
     sqlite3_close(part);
+
+    // Rows imported earlier (for example from a group matched first) kept this person as "Member N": now that the
+    // phone id is known, give them the real id and name.
+    if (!isGroup && !threadName.isEmpty()) {
+        sqlite3_stmt *fix = 0;
+        if (sqlite3_prepare_v2(m_db, "UPDATE messages SET senderId=?, dName=? WHERE senderId=? AND dName LIKE 'Member %'",
+                               -1, &fix, 0) == SQLITE_OK) {
+            sqlite3_bind_text(fix, 1, threadId.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(fix, 2, threadName.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(fix, 3, shortId.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+            sqlite3_step(fix);
+            sqlite3_finalize(fix);
+        }
+    }
 
     phoneSyncDismiss(kind, shortId);
 

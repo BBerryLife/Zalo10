@@ -44,6 +44,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/ChatsTab.qml) \
         $$quote($$BASEDIR/assets/ConfirmDialog.qml) \
         $$quote($$BASEDIR/assets/ContactsTab.qml) \
+        $$quote($$BASEDIR/assets/CoverList.qml) \
+        $$quote($$BASEDIR/assets/CoverRow.qml) \
         $$quote($$BASEDIR/assets/CreateNoteSheet.qml) \
         $$quote($$BASEDIR/assets/CreatePollSheet.qml) \
         $$quote($$BASEDIR/assets/EmojiPanel.qml) \
@@ -56,6 +58,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/GroupInviteSheet.qml) \
         $$quote($$BASEDIR/assets/GroupsLogic.qml) \
         $$quote($$BASEDIR/assets/GroupsTab.qml) \
+        $$quote($$BASEDIR/assets/GuideOverlay.qml) \
         $$quote($$BASEDIR/assets/HubChatSheet.qml) \
         $$quote($$BASEDIR/assets/HubReplyCard.qml) \
         $$quote($$BASEDIR/assets/InfoDialog.qml) \
@@ -77,6 +80,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/ScreenCaptureSheet.qml) \
         $$quote($$BASEDIR/assets/SettingsSheet.qml) \
         $$quote($$BASEDIR/assets/SharePickerSheet.qml) \
+        $$quote($$BASEDIR/assets/ShareSheet.qml) \
         $$quote($$BASEDIR/assets/VoiceNoteSheet.qml) \
         $$quote($$BASEDIR/assets/board/BoardListItem.qml) \
         $$quote($$BASEDIR/assets/board/BoardTitleBar.qml) \
@@ -99,12 +103,14 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/ChatHistory.qml) \
         $$quote($$BASEDIR/assets/chat/ChatImagePicker.qml) \
         $$quote($$BASEDIR/assets/chat/ChatMediaConnections.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatMenuRow.qml) \
         $$quote($$BASEDIR/assets/chat/ChatMessageFlowConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatQuickMessageBar.qml) \
         $$quote($$BASEDIR/assets/chat/ChatReplyPreviewBar.qml) \
         $$quote($$BASEDIR/assets/chat/ChatSearch.qml) \
         $$quote($$BASEDIR/assets/chat/ChatSending.qml) \
         $$quote($$BASEDIR/assets/chat/ChatSession.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatSlimMenu.qml) \
         $$quote($$BASEDIR/assets/chat/ChatThreadEventConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatTitleBar.qml) \
         $$quote($$BASEDIR/assets/chat/ChatVideoPicker.qml) \
@@ -128,6 +134,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ActiveFrame/ca_bbm.png) \
         $$quote($$BASEDIR/assets/images/ActiveFrame/desktop.ini) \
         $$quote($$BASEDIR/assets/images/ChatView/ConversationPaneSend.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/ConversationPaneSendDark.png) \
         $$quote($$BASEDIR/assets/images/ChatView/PromotionSplashBackground.png) \
         $$quote($$BASEDIR/assets/images/ChatView/PromotionSplashBackground_2.png) \
         $$quote($$BASEDIR/assets/images/ChatView/action_delete.png) \
@@ -376,6 +383,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatsTab/desktop.ini) \
         $$quote($$BASEDIR/assets/images/ChatsTab/edit.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_ select_more.png) \
+        $$quote($$BASEDIR/assets/images/ChatsTab/ic_bbm.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_chat_multiperson.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_cloud.png) \
         $$quote($$BASEDIR/assets/images/ChatsTab/ic_cloud_sync.png) \
@@ -411,6 +419,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_sync.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_grid.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_list.png) \
+        $$quote($$BASEDIR/assets/images/Guide/arrow_up.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/ai_add_task.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/ic_sync.png) \
@@ -553,6 +562,9 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/GroupsTab/*.qml) \
         $$quote($$BASEDIR/../assets/images/GroupsTab/*.js) \
         $$quote($$BASEDIR/../assets/images/GroupsTab/*.qs) \
+        $$quote($$BASEDIR/../assets/images/Guide/*.qml) \
+        $$quote($$BASEDIR/../assets/images/Guide/*.js) \
+        $$quote($$BASEDIR/../assets/images/Guide/*.qs) \
         $$quote($$BASEDIR/../assets/images/InvitesTab/*.qml) \
         $$quote($$BASEDIR/../assets/images/InvitesTab/*.js) \
         $$quote($$BASEDIR/../assets/images/InvitesTab/*.qs) \

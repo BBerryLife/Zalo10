@@ -13,6 +13,28 @@ TabbedPane {
     property string selfName: "Me"
     property string selfAvatar: ""
     property int feedsUnreadCount: 0
+    property bool feedsOn: app.getFlag("feedsEnabled", true)
+
+    // Files shared from another app wait here until the session is up, then ShareSheet asks where to send them.
+    property variant pendingShare: null
+    property bool sessionReady: false
+    function openShare() {
+        if (!root.pendingShare || !root.sessionReady) return;
+        var files = root.pendingShare;
+        root.pendingShare = null;
+        shareSheet.isDark = app.getDarkTheme();
+        shareSheet.openSheet(files);
+    }
+
+    // Disabled Feeds sits just above Shop; enabled it is back under Chats.
+    function placeFeedsTab() {
+        var want = root.feedsOn ? 1 : 4;
+        if (root.indexOf(feedsTab) === want) return;
+        if (root.activeTab === feedsTab) root.activeTab = chatsTab;
+        root.remove(feedsTab);
+        root.insert(want, feedsTab);
+    }
+
 
     // Counts shown as tab subtitles. -1 = the tab has not been built yet (nothing known), so no subtitle.
     property int contactCount: -1
@@ -154,6 +176,7 @@ TabbedPane {
     }
 
     onCreationCompleted: {
+        root.placeFeedsTab();
         if (app.getTosAccepted()) {
             startLogin();
         } else {
@@ -181,9 +204,9 @@ TabbedPane {
     Tab {
         id: feedsTab
         title: qsTr("Feeds")
-        description: root.feedsUnreadCount + (root.feedsUnreadCount === 1 ? qsTr(" New Update") : qsTr(" New Updates"))
+        description: !root.feedsOn ? qsTr("Disabled") : root.feedsUnreadCount + (root.feedsUnreadCount === 1 ? qsTr(" New Update") : qsTr(" New Updates"))
         imageSource: "asset:///images/updates.png"
-        newContentAvailable: root.feedsUnreadCount > 0
+        newContentAvailable: root.feedsOn && root.feedsUnreadCount > 0
         delegateActivationPolicy: TabDelegateActivationPolicy.ActivateWhenSelected
         delegate: Delegate { id: feedsDelegate; source: "asset:///FeedsTab.qml" }
     }
@@ -232,7 +255,10 @@ TabbedPane {
         Sheet {
             id: loginSheet
             property bool needsQR: false
+            property bool onScreen: false
+            onClosed: { loginSheet.onScreen = false; }
             onOpened: {
+                loginSheet.onScreen = true;
                 if (needsQR || !zService.loggedIn) {
                     needsQR = false;
                     zService.startQRLogin();
@@ -292,6 +318,8 @@ TabbedPane {
                 // The group list is fetched now, not when the Groups tab is first opened. Only the list (names, ids) is
                 // saved; the pictures are queued by the Groups tab itself once it is built.
                 groupsPrefetchTimer.restart();
+                root.sessionReady = true;
+                root.openShare();
             }
             onInvitesReady: { if (!root.invitesWired) root.inviteCount = invites.length; }
             onFriendRequestResponded: {
@@ -318,7 +346,13 @@ TabbedPane {
 
         Connections {
             target: app
+            onFlagChanged: {
+                if (key !== "feedsEnabled") return;
+                root.feedsOn = value;
+                root.placeFeedsTab();
+            }
             onOpenFeedsRequested: { root.activeTab = feedsTab; }
+            onShareRequested: { root.pendingShare = paths; root.openShare(); }
             onOpenThreadRequested: {
                 // A Hub "Zalo10 Feeds" item must open the Feeds tab, never a chat (its id is
                 // "feed:updates"; some invoke paths only deliver the part after the colon).
@@ -333,6 +367,15 @@ TabbedPane {
                     ? "Added event to today's calendar"
                     : ("Cannot create event: " + error);
                 eventResultDialog.show();
+            }
+        },
+
+        ShareSheet {
+            id: shareSheet
+            onPicked: {
+                app.sendSharedMedia(shareSheet.paths, threadId, isGroup);
+                shareSheet.closeSheet();
+                root.openConversation(threadId, isGroup);
             }
         },
 

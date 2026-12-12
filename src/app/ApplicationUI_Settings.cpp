@@ -10,6 +10,52 @@ void ApplicationUI::setDarkTheme(bool dark)
     // ChatView reads getDarkTheme() once (Q_INVOKABLE, no NOTIFY), so emit a signal to
     // refresh open pages when the theme changes.
     emit darkThemeChanged(dark);
+    applyCoverStyle();
+}
+
+bool ApplicationUI::getFlag(const QString &key, bool fallback)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value(key, fallback).toBool();
+}
+
+void ApplicationUI::setFlag(const QString &key, bool value)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    if (settings.contains(key) && settings.value(key).toBool() == value) return;
+    settings.setValue(key, value);
+    settings.sync();
+    if (key == "feedsEnabled" && m_zService) m_zService->setFeedsEnabled(value);
+    if (key == "activeFrameMessages") applyCoverStyle();
+    emit flagChanged(key, value);
+}
+
+void ApplicationUI::applyCoverStyle()
+{
+    if (!m_cover) return;
+    m_cover->setProperty("dark", getDarkTheme());
+    m_cover->setProperty("messagesOn", getFlag("activeFrameMessages", true));
+}
+
+void ApplicationUI::updateCover(const QVariantList &items, int unread)
+{
+    if (!m_cover) return;
+    m_cover->setProperty("unread", unread);
+    m_cover->setProperty("items", items);
+}
+
+void ApplicationUI::noteUnread(const QString &threadId, bool unread)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    const QString key = "unreadCount/" + threadId;
+    if (unread) settings.setValue(key, settings.value(key, 0).toInt() + 1);
+    else settings.remove(key);
+}
+
+int ApplicationUI::unreadCount(const QString &threadId)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("unreadCount/" + threadId, 0).toInt();
 }
 
 bool ApplicationUI::getDarkTheme()

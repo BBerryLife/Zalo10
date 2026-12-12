@@ -49,6 +49,7 @@ Connections {
         if (!isMine) chatsNav.onUnreadMessage();
         var unread = !isMine && !zService.isActiveThread(tid);
         zService.setThreadUnread(tid, unread);
+        app.noteUnread(tid, unread);
 
         var found = false;
         for (var i = 0; i < friendModel.size(); i++) {
@@ -126,6 +127,7 @@ Connections {
     }
 
     onThreadRead: {
+        app.noteUnread(threadId, false);
         var readShown = false;
         for (var i = 0; i < friendModel.size(); i++) {
             var d = friendModel.value(i);

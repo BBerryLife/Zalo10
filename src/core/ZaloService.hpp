@@ -253,6 +253,9 @@ public:
     // Feeds: changes in contacts' profiles (avatar, cover, bio, birthday), found by comparing with
     // the last stored snapshot. startFeedsWatch() is idempotent and only ever called by the UI.
     Q_INVOKABLE void startFeedsWatch();
+    // Settings > General > Feeds: off stops the scan, snapshots and the Hub item.
+    void setFeedsEnabled(bool enabled);
+    static bool feedsEnabled();
     Q_INVOKABLE QVariantList getFeedEvents(int limit);
     Q_INVOKABLE int unseenFeedCount();
     Q_INVOKABLE void markFeedsSeen();

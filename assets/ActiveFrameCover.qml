@@ -12,6 +12,13 @@ MultiCover {
     property string largeImage: ""
     property string smallImage: ""
 
+    // Message list (Settings > General > Active Frame), fed by app.updateCover().
+    property variant items: []
+    property int unread: 0
+    property bool dark: false
+    property bool messagesOn: true
+    property bool showList: multiCover.messagesOn && multiCover.items.length > 0
+
     SceneCover {
         MultiCover.level: CoverDetailLevel.High
 
@@ -27,6 +34,14 @@ MultiCover {
                 verticalAlignment: VerticalAlignment.Fill
                 scalingMethod: ScalingMethod.AspectFill
                 imageSource: multiCover.largeImage
+                visible: !multiCover.showList
+            }
+            CoverList {
+                visible: multiCover.showList
+                items: multiCover.items
+                unread: multiCover.unread
+                dark: multiCover.dark
+                compact: false
             }
         }
     }
@@ -46,6 +61,14 @@ MultiCover {
                 verticalAlignment: VerticalAlignment.Fill
                 scalingMethod: ScalingMethod.AspectFill
                 imageSource: multiCover.smallImage
+                visible: !multiCover.showList
+            }
+            CoverList {
+                visible: multiCover.showList
+                items: multiCover.items
+                unread: multiCover.unread
+                dark: multiCover.dark
+                compact: true
             }
         }
     }

@@ -1,5 +1,5 @@
 1
-439
+448
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -29,12 +29,14 @@ chat/ChatCaptureConnections.qml
 chat/ChatHistory.qml
 chat/ChatImagePicker.qml
 chat/ChatMediaConnections.qml
+chat/ChatMenuRow.qml
 chat/ChatMessageFlowConnections.qml
 chat/ChatQuickMessageBar.qml
 chat/ChatReplyPreviewBar.qml
 chat/ChatSearch.qml
 chat/ChatSending.qml
 chat/ChatSession.qml
+chat/ChatSlimMenu.qml
 chat/ChatThreadEventConnections.qml
 chat/ChatTitleBar.qml
 chat/ChatVideoPicker.qml
@@ -45,6 +47,8 @@ ChatsTab.qml
 ChatView.qml
 ConfirmDialog.qml
 ContactsTab.qml
+CoverList.qml
+CoverRow.qml
 CreateNoteSheet.qml
 CreatePollSheet.qml
 emoji/EmojiData.js
@@ -63,6 +67,7 @@ GroupInviteLogic.qml
 GroupInviteSheet.qml
 GroupsLogic.qml
 GroupsTab.qml
+GuideOverlay.qml
 HubChatSheet.qml
 HubReplyCard.qml
 images/AboutSheet/barcode.png
@@ -83,6 +88,7 @@ images/ChatsTab/default_avt.png
 images/ChatsTab/desktop.ini
 images/ChatsTab/edit.png
 images/ChatsTab/ic_ select_more.png
+images/ChatsTab/ic_bbm.png
 images/ChatsTab/ic_chat_multiperson.png
 images/ChatsTab/ic_cloud.png
 images/ChatsTab/ic_cloud_sync.png
@@ -274,6 +280,7 @@ images/ChatView/color_dot_active.png
 images/ChatView/color_dot_outline.png
 images/ChatView/color_wheel.png
 images/ChatView/ConversationPaneSend.png
+images/ChatView/ConversationPaneSendDark.png
 images/ChatView/cs_down.png
 images/ChatView/darkkeyboard.png
 images/ChatView/default_caller.png
@@ -362,6 +369,7 @@ images/GroupsTab/ic_mark_unopened.png
 images/GroupsTab/ic_sync.png
 images/GroupsTab/ic_view_grid.png
 images/GroupsTab/ic_view_list.png
+images/Guide/arrow_up.png
 images/ic_add_contact.png
 images/ic_bbm.png
 images/ic_bb_status_black.png
@@ -431,6 +439,7 @@ settings/SettingsToggleRow.qml
 settings/SupportPage.qml
 SettingsSheet.qml
 SharePickerSheet.qml
+ShareSheet.qml
 sticker/StickerBar.qml
 sticker/StickerGrid.qml
 sticker/StickerPackRow.qml

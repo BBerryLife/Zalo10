@@ -88,6 +88,8 @@ private:
     // The Hub instant preview (banner) shows the ACCOUNT icon, not the item icon. The account therefore
     // switches to ic_hub_unread.png while something is unread and back to ic_hub.png when all is read.
     void setAccountUnread(bool unread);
+    void postAlert(const QString &threadId, bool isGroup, const QString &title, const QString &preview, qint64 timestampMs);
+    void clearAlert(const QString &threadId);
     bool anyUnread();
     bool m_accountUnread;
     bool m_disabled;

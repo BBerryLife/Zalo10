@@ -698,6 +698,10 @@ No NodeJS, no browser required.</source>
 <context>
     <name>ChatsTab</name>
     <message>
+        <source>Start Chat</source>
+        <translation>发起聊天</translation>
+    </message>
+    <message>
         <source>Sync Messages</source>
         <translation>同步消息</translation>
     </message>
@@ -816,6 +820,10 @@ No NodeJS, no browser required.</source>
 </context>
 <context>
     <name>ChatsTitleBar</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>发起聊天</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>新建聊天</translation>
@@ -1638,6 +1646,10 @@ No NodeJS, no browser required.</source>
 </context>
 <context>
     <name>NewChatSheet</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>发起聊天</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>新建聊天</translation>

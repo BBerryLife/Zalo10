@@ -9,6 +9,7 @@
 #include <QStringList>
 #include <QSettings>
 #include <QDateTime>
+#include <bb/platform/Notification>
 #include "core/HubIntegrationInternal.hpp"
 
 void HubIntegration::dropConnection()
@@ -98,6 +99,10 @@ bool HubIntegration::init()
     qDebug() << "[Hub] clean start=" << wipe << "(fresh install=" << freshInstall << "registration=" << regStatus
              << ") old accounts removed=" << oldRemoved << "not removable=" << oldNotRemoved;
     if (wipe) {
+        // Banners and inbox entries a previous install left behind belong to items that no longer exist.
+        bb::platform::Notification leftovers;
+        leftovers.clearEffectsForAll();
+        leftovers.deleteAllFromInbox();
         QSettings stale("BerryLife", "Zalo10");
         stale.remove("hubItems");   // the items it describes were just deleted from the Hub
         stale.sync();

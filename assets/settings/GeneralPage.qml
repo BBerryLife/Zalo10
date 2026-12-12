@@ -44,8 +44,38 @@ Page {
             SettingsToggleRow {
                 id: compactRow
                 title: qsTr("Compact Mode")
-                description: qsTr("Chat view without message bubbles: text, pictures, files and links are drawn straight on the background with tighter spacing.")
+                description: qsTr("Text messages without bubbles, in smaller type with tighter spacing. Pictures, files, links and stickers keep their usual look.")
                 onUserToggled: { app.setCompactMode(value); }
+            }
+            SettingsToggleRow {
+                id: frameRow
+                title: qsTr("Active Frame Messages")
+                description: qsTr("Show the newest messages on the minimized app. Off shows the Zalo10 picture.")
+                onUserToggled: { app.setFlag("activeFrameMessages", value); }
+            }
+            SettingsToggleRow {
+                id: feedsRow
+                title: qsTr("Feeds")
+                description: qsTr("Off stops all Feeds activity and moves the tab down above Shop.")
+                onUserToggled: { app.setFlag("feedsEnabled", value); }
+            }
+            SettingsToggleRow {
+                id: swapRow
+                title: qsTr("My Messages on the Right")
+                description: qsTr("Move your bubbles to the right side.")
+                onUserToggled: { app.setFlag("swapBubbles", value); }
+            }
+            SettingsToggleRow {
+                id: pinRow
+                title: qsTr("Pinboard")
+                description: qsTr("The pinned items bar at the top of group chats.")
+                onUserToggled: { app.setFlag("showPinboard", value); }
+            }
+            SettingsToggleRow {
+                id: slimRow
+                title: qsTr("Slim Chat View")
+                description: qsTr("Hide the action bar in chats. Actions move to a menu button in the header.")
+                onUserToggled: { app.setFlag("slimChat", value); }
             }
             SettingsToggleRow {
                 id: recalledRow
@@ -64,6 +94,11 @@ Page {
 
     onCreationCompleted: {
         compactRow.checked = app.getCompactMode();
+        frameRow.checked = app.getFlag("activeFrameMessages", true);
+        feedsRow.checked = app.getFlag("feedsEnabled", true);
+        swapRow.checked = app.getFlag("swapBubbles", false);
+        pinRow.checked = app.getFlag("showPinboard", true);
+        slimRow.checked = app.getFlag("slimChat", false);
         recalledRow.checked = app.getShowRecalledMessages();
         moreEmojiRow.checked = app.getMoreEmoji();
         var lang = app.getLanguage();

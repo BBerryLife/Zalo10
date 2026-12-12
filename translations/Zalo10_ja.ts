@@ -700,6 +700,10 @@ NodeJS もブラウザも不要です。</translation>
 <context>
     <name>ChatsTab</name>
     <message>
+        <source>Start Chat</source>
+        <translation>チャットを開始</translation>
+    </message>
+    <message>
         <source>Sync Messages</source>
         <translation>メッセージを同期</translation>
     </message>
@@ -819,6 +823,10 @@ NodeJS もブラウザも不要です。</translation>
 </context>
 <context>
     <name>ChatsTitleBar</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>チャットを開始</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>新規チャット</translation>
@@ -1641,6 +1649,10 @@ NodeJS もブラウザも不要です。</translation>
 </context>
 <context>
     <name>NewChatSheet</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>チャットを開始</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>新規チャット</translation>

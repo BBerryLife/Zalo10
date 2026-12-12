@@ -244,6 +244,6 @@ int ZaloService::feedsApplyProfiles(const QStringList &uids, const QMap<QString,
     }
 
     emit feedEventsChanged(unseenFeedCount());
-    if (m_hub && feedsNotifyEnabled()) m_hub->upsertFeedItem(preview, now, added);
+    if (m_hub && feedsEnabled() && feedsNotifyEnabled()) m_hub->upsertFeedItem(preview, now, added);
     return added;
 }

@@ -61,6 +61,15 @@ public slots:
     // UI language: "system" (follow the device), "en", "vi", "zh", "ko" or "ja". Applied at once.
     Q_INVOKABLE QString getLanguage();
     Q_INVOKABLE void setLanguage(const QString &lang);
+    // Boolean UI settings (showPinboard, slimChat, swapBubbles, activeFrameMessages, feedsEnabled, guideShown).
+    // Files another app shared with Zalo10 (bb.action.SHARE): sent to a chosen contact or group.
+    Q_INVOKABLE void sendSharedMedia(const QVariantList &paths, const QString &threadId, bool isGroup);
+    Q_INVOKABLE bool getFlag(const QString &key, bool fallback);
+    Q_INVOKABLE void setFlag(const QString &key, bool value);
+    // Active frame: newest conversations, the number of unread ones and per-chat unread counts.
+    Q_INVOKABLE void updateCover(const QVariantList &items, int unread);
+    Q_INVOKABLE void noteUnread(const QString &threadId, bool unread);
+    Q_INVOKABLE int unreadCount(const QString &threadId);
     Q_INVOKABLE bool getTosAccepted();
     Q_INVOKABLE void setTosAccepted(bool accepted);
     Q_INVOKABLE void quitApp();
@@ -100,6 +109,8 @@ signals:
     void showRecalledMessagesChanged(bool show);
     void bubbleStyleChanged(const QString &style);
     void compactModeChanged(bool compact);
+    void flagChanged(const QString &key, bool value);
+    void shareRequested(const QVariantList &paths);
     void viewModeChanged(const QString &tab, const QString &mode);
     void moreEmojiChanged(bool more);
     void darkThemeChanged(bool dark);
@@ -143,6 +154,8 @@ private:
     // A Hub tap was handed to the reply card from this (main) process and the card is still open.
     bool                          m_hubTapCard;
     VoiceCallBridge*              m_voice;
+    QObject*                      m_cover;
+    void applyCoverStyle();
 };
 
 #endif

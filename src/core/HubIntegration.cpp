@@ -9,7 +9,54 @@
 #include <QStringList>
 #include <QSettings>
 #include <QDateTime>
+#include <QMap>
+#include <QUrl>
+#include <bb/platform/Notification>
+#include <bb/system/InvokeRequest>
 #include "core/HubIntegrationInternal.hpp"
+
+// Banner + sound for a new message. The UDS row alone is not enough: an app that only has a Hub account never
+// appears in Settings > Notifications, so no profile gives it a tone and the row arrives silently. A real
+// bb::platform::Notification of type HubOff adds the app to that list, plays the profile's tone and shows the
+// banner WITHOUT a second Hub row (the row stays the UDS item, registered with notification_state=false).
+// Source: bb10-hub-integration references/notifications.md [device-tested there].
+namespace {
+QMap<QString, bb::platform::Notification *> g_alerts;   // one per thread: posting again with the same key replaces it
+
+bb::system::InvokeRequest openThreadRequest(const QString &threadId, bool isGroup)
+{
+    bb::system::InvokeRequest r;
+    r.setTarget("com.BerryLife.Zalo10.invoke");
+    r.setAction("bb.action.OPEN");
+    r.setMimeType("application/vnd.zalo10.hub.chat");
+    r.setUri(QUrl("pim:application/vnd.zalo10.hub.chat"));
+    r.setData((threadId + (isGroup ? "|1" : "|0")).toUtf8());   // the legacy "threadId|isGroup" shape ApplicationUI parses
+    return r;
+}
+}
+
+void HubIntegration::postAlert(const QString &threadId, bool isGroup, const QString &title, const QString &preview, qint64 timestampMs)
+{
+    bb::platform::Notification *old = g_alerts.take(threadId);
+    if (old) old->deleteLater();
+    bb::platform::Notification *n = new bb::platform::Notification(threadId, this);
+    n->setType(bb::platform::NotificationType::HubOff);
+    n->setTitle(title);
+    n->setBody(preview);
+    n->setTimestamp(QDateTime::fromMSecsSinceEpoch(timestampMs));
+    n->setInvokeRequest(openThreadRequest(threadId, isGroup));
+    const int rc = (int)n->notify();
+    qDebug() << "[Hub] alert for thread" << threadId << "notify rc=" << rc << "(0 = ok)";
+    g_alerts.insert(threadId, n);
+}
+
+void HubIntegration::clearAlert(const QString &threadId)
+{
+    bb::platform::Notification *old = g_alerts.take(threadId);
+    if (old) old->deleteLater();
+    bb::platform::Notification tmp;
+    tmp.clearEffects(threadId);
+}
 
 // Action names Hub sends to the invoke-target; must match <action> in bar-descriptor.xml.
 const char *HubIntegration::ACTION_OPEN        = "bb.action.OPEN";
@@ -146,9 +193,9 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     uds_inbox_item_data_set_unread_count(item, unread);
     uds_inbox_item_data_set_total_count(item, unread);
     uds_inbox_item_data_set_context_state(item, contextStateFor(true));
-    // true: this item is the only source of the Hub row and of the alert (banner/sound/preview). A parallel
-    // Notification::notify() duplicates rows; notification_state controls the alert, not row visibility.
-    uds_inbox_item_data_set_notification_state(item, true);
+    // false: the alert is posted below as a HubOff notification (banner + sound, no second row). With true the
+    // row alone had to make the sound, and on a clean install no notification profile knew the app.
+    uds_inbox_item_data_set_notification_state(item, false);
 
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query
     // API to check whether the item exists from an earlier one.
@@ -174,6 +221,7 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
         saveState(threadId);
     }
     uds_inbox_item_data_destroy(item);
+    if (rc == UDS_SUCCESS) postAlert(threadId, isGroup, title, preview, timestampMs);
 
     if (rc != UDS_SUCCESS) {
         qWarning() << "[Hub] upsertThreadItem failed for thread" << threadId
@@ -232,6 +280,7 @@ void HubIntegration::markThreadRead(const QString &threadId)
     m_unreadCounts[threadId] = 0;
     m_threadItemState[threadId].unread = 0;
     saveState(threadId);
+    clearAlert(threadId);   // stop a still-ringing banner of this chat
 
     bool ok = publishState(threadId, false , false );
     qDebug() << "[Hub] mark read" << (ok ? "ok" : "no item in Hub");
@@ -350,6 +399,7 @@ void HubIntegration::removeThreadItem(const QString &threadId)
             // The item may already be gone in Hub (account recreated at startup); still clear the saved state.
         }
     }
+    clearAlert(threadId);
     forgetState(threadId);
     if (!anyUnread()) setAccountUnread(false);
 }

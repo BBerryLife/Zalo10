@@ -142,17 +142,18 @@ Container {
     }
     // BBM bubble geometry. All values come from the list (computed once per list, not per row), so no per-row
     // LayoutUpdateHandler is needed to learn the row width.
-    property int  padLeft:    rowRoot.mine ? ListItem.view.bubPadOutL : ListItem.view.bubPadInL
-    property int  padRight:   rowRoot.mine ? ListItem.view.bubPadOutR : ListItem.view.bubPadInR
-    property real bubbleMaxW: ListItem.view.bubbleFrameW
+    property int  padLeft:    rowRoot.compact ? 10 : (rowRoot.mine ? ListItem.view.bubPadOutL : ListItem.view.bubPadInL)
+    property int  padRight:   rowRoot.compact ? 10 : (rowRoot.mine ? ListItem.view.bubPadOutR : ListItem.view.bubPadInR)
+    property real bubbleMaxW: (ListItem.view.compactMode === true && ListItem.view.widthHint > 20) ? ListItem.view.widthHint - 20 : ListItem.view.bubbleFrameW
     // ListItem.view is only valid on the root node of a list item: nested nodes must read these root properties.
     property string bubbleDir: ListItem.view.bubbleDir
+    property bool   swapped: ListItem.view.swapSides === true
     // Settings > General > Compact Mode (undefined in the Hub reply card's list = off).
     property bool   compact: ListItem.view.compactMode === true
-    property int  innerL: ListItem.view.bubInnerL
-    property int  innerR: ListItem.view.bubInnerR
-    property int  innerT: ListItem.view.bubInnerT
-    property int  innerB: ListItem.view.bubInnerB
+    property int  innerL: rowRoot.compact ? 2 : ListItem.view.bubInnerL
+    property int  innerR: rowRoot.compact ? 2 : ListItem.view.bubInnerR
+    property int  innerT: rowRoot.compact ? 0 : ListItem.view.bubInnerT
+    property int  innerB: rowRoot.compact ? 2 : ListItem.view.bubInnerB
     // BBM padding by place in a run: only the top/standalone bubble has the top inset and only the bottom/standalone
     // one has the bottom inset (the edge strip), so the pieces of a run join into one bubble.
     property int  segPadT: (rowRoot.bubblePos === "full" || rowRoot.bubblePos === "top") ? rowRoot.innerT : 0
@@ -201,7 +202,7 @@ Container {
     Container {
         horizontalAlignment: HorizontalAlignment.Fill
         visible: rowRoot.kind === "message"
-        topPadding:    rowRoot.grouped ? 0 : 10
+        topPadding:    rowRoot.grouped ? 0 : (rowRoot.compact ? 2 : 10)
         bottomPadding: 0
         leftPadding:   rowRoot.padLeft
         rightPadding:  rowRoot.padRight
@@ -239,7 +240,7 @@ Container {
             visible: !rowRoot.grouped
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             horizontalAlignment: HorizontalAlignment.Fill
-            bottomMargin: 2
+            bottomMargin: rowRoot.compact ? 0 : 2
 
             Label {
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
@@ -247,9 +248,9 @@ Container {
                       ? "Me"
                       : rowRoot.otherDisplayName
                 textStyle {
-                    fontSize:   FontSize.Medium
-                    fontWeight: FontWeight.W500
-                    color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
+                    fontSize:   rowRoot.compact ? FontSize.XSmall : FontSize.Medium
+                    fontWeight: rowRoot.compact ? FontWeight.Bold : FontWeight.W500
+                    color: (rowRoot.compact && !rowRoot.mine) ? Color.create("#2575fc") : (rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626"))
                 }
                 topMargin: 0; bottomMargin: 0
             }
@@ -272,15 +273,15 @@ Container {
             Container {
                 visible: !rowRoot.recalled
                 verticalAlignment: VerticalAlignment.Top
-                topPadding:   7
+                topPadding:   rowRoot.compact ? 4 : 7
                 rightPadding: 8
             Container {
                 layout: DockLayout {}
-                preferredWidth:  38
-                minWidth:        38
-                maxWidth:        38
-                preferredHeight: 38
-                minHeight:       38
+                preferredWidth:  rowRoot.compact ? 26 : 38
+                minWidth:        rowRoot.compact ? 26 : 38
+                maxWidth:        rowRoot.compact ? 26 : 38
+                preferredHeight: rowRoot.compact ? 26 : 38
+                minHeight:       rowRoot.compact ? 26 : 38
                 ImageView {
                     visible: rowRoot.outState === -1
                     imageSource: "asset:///images/ChatView/bubble/message_states/grey_pellet.png"
@@ -356,7 +357,7 @@ Container {
                 textStyle {
                     base:  SystemDefaults.TextStyles.BodyText
                     fontWeight: FontWeight.W300
-                    fontSize: FontSize.Medium
+                    fontSize: rowRoot.compact ? FontSize.Small : FontSize.Medium
                     color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
                 }
                 topMargin: 0; bottomMargin: 0
@@ -450,7 +451,7 @@ Container {
                 textStyle {
                     base:  SystemDefaults.TextStyles.BodyText
                     fontWeight: FontWeight.W300
-                    fontSize: FontSize.Medium
+                    fontSize: rowRoot.compact ? FontSize.Small : FontSize.Medium
                     color: rowRoot.isDark ? Color.create("#ffd3d3d3") : Color.create("#ff262626")
                 }
                 multiline: true

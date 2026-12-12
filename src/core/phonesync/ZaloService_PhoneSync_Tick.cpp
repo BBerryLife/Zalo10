@@ -252,7 +252,13 @@ void ZaloService::onPhoneSyncTick()
                 bool isMine = (r.sender == rt->meShort);
                 QString sid = rt->senderLong.value(r.sender);
                 QString sname = rt->senderName.value(r.sender);
-                if (sid.isEmpty()) { sid = r.sender; sname = QString::fromUtf8("Member ") + r.sender; }
+                if (sid.isEmpty()) {
+                    // Not matched to a Zalo10 id yet: a short running number, never the raw phone id.
+                    sid = r.sender;
+                    if (!rt->unknownLabel.contains(r.sender))
+                        rt->unknownLabel[r.sender] = QString::fromUtf8("Member ") + QString::number(rt->unknownLabel.size() + 1);
+                    sname = rt->unknownLabel.value(r.sender);
+                }
 
                 if (psInsertMessage(m_db, rt->ins, r.glb, p.threadLong, outContent, sid, sname, ts,
                                     isMine, p.isGroup, outType, r.cli)) {

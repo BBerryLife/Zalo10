@@ -12,7 +12,7 @@ Container {
     Container { preferredWidth: rowRoot.padLeft; minWidth: rowRoot.padLeft; maxWidth: rowRoot.padLeft }
 
     Container {
-        horizontalAlignment: rowRoot.mine ? HorizontalAlignment.Right : HorizontalAlignment.Left
+        horizontalAlignment: (rowRoot.mine !== rowRoot.swapped) ? HorizontalAlignment.Right : HorizontalAlignment.Left
         maxWidth: rowRoot.bubbleMaxW
         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
 

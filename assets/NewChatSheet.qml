@@ -186,7 +186,7 @@ Sheet {
 
     content: Page {
         titleBar: TitleBar {
-            title: qsTr("New Chat")
+            title: qsTr("Start Chat")
             dismissAction: ActionItem {
                 title: qsTr("Cancel")
                 onTriggered: { ncSheet.closeSheet(); }

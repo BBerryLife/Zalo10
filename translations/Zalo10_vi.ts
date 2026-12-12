@@ -714,6 +714,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 <context>
     <name>ChatsTab</name>
     <message>
+        <source>Start Chat</source>
+        <translation>Bắt đầu trò chuyện</translation>
+    </message>
+    <message>
         <source>Sync Messages</source>
         <translation>Đồng bộ tin nhắn</translation>
     </message>
@@ -832,6 +836,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 </context>
 <context>
     <name>ChatsTitleBar</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>Bắt đầu trò chuyện</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>Trò chuyện mới</translation>
@@ -1097,6 +1105,14 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 <context>
     <name>FeedsTab</name>
     <message>
+        <source>Feeds is disabled</source>
+        <translation>Feeds đã bị tắt</translation>
+    </message>
+    <message>
+        <source>Turn it back on in Settings &gt; General.</source>
+        <translation>Bật lại trong Cài đặt &gt; Chung.</translation>
+    </message>
+    <message>
         <source>Clear Feeds</source>
         <translation>Xóa nhật ký</translation>
     </message>
@@ -1170,6 +1186,50 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 </context>
 <context>
     <name>GeneralPage</name>
+    <message>
+        <source>Text messages without bubbles, in smaller type with tighter spacing. Pictures, files, links and stickers keep their usual look.</source>
+        <translation>Tin nhắn chữ không khung, cỡ nhỏ và sát nhau hơn. Ảnh, tệp, liên kết và sticker giữ nguyên.</translation>
+    </message>
+    <message>
+        <source>Active Frame Messages</source>
+        <translation>Tin nhắn trên Active Frame</translation>
+    </message>
+    <message>
+        <source>Show the newest messages on the minimized app. Off shows the Zalo10 picture.</source>
+        <translation>Hiện tin nhắn mới nhất khi thu nhỏ ứng dụng. Tắt để hiện ảnh Zalo10.</translation>
+    </message>
+    <message>
+        <source>Feeds</source>
+        <translation>Feeds</translation>
+    </message>
+    <message>
+        <source>Off stops all Feeds activity and moves the tab down above Shop.</source>
+        <translation>Tắt sẽ dừng mọi hoạt động Feeds và chuyển tab xuống trên Shop.</translation>
+    </message>
+    <message>
+        <source>My Messages on the Right</source>
+        <translation>Tin của tôi ở bên phải</translation>
+    </message>
+    <message>
+        <source>Move your bubbles to the right side.</source>
+        <translation>Chuyển bubble của bạn sang bên phải.</translation>
+    </message>
+    <message>
+        <source>Pinboard</source>
+        <translation>Bảng ghim</translation>
+    </message>
+    <message>
+        <source>The pinned items bar at the top of group chats.</source>
+        <translation>Thanh mục đã ghim ở đầu cuộc trò chuyện nhóm.</translation>
+    </message>
+    <message>
+        <source>Slim Chat View</source>
+        <translation>Khung chat gọn</translation>
+    </message>
+    <message>
+        <source>Hide the action bar in chats. Actions move to a menu button in the header.</source>
+        <translation>Ẩn thanh thao tác trong chat. Các thao tác chuyển vào nút menu trên tiêu đề.</translation>
+    </message>
     <message>
         <source>Chat bubbles</source>
         <translation>Kiểu bubble chat</translation>
@@ -1682,6 +1742,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 </context>
 <context>
     <name>NewChatSheet</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>Bắt đầu trò chuyện</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>Trò chuyện mới</translation>
@@ -2288,6 +2352,10 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
 <context>
     <name>main</name>
     <message>
+        <source>Disabled</source>
+        <translation>Đã tắt</translation>
+    </message>
+    <message>
         <source>About</source>
         <translation>Giới thiệu</translation>
     </message>
@@ -2687,4 +2755,108 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
         <translation>Cuộc gọi thoại đã kết thúc. Thời lượng: %1.</translation>
     </message>
   </context>
+<context>
+    <name>GuideOverlay</name>
+    <message>
+        <source>Tap to continue</source>
+        <translation>Chạm để tiếp tục</translation>
+    </message>
+    <message>
+        <source>Swipe down from the top of the screen to show Info / Feedback / Settings.</source>
+        <translation>Kéo xuống từ mép trên màn hình để mở Thông tin / Phản hồi / Cài đặt.</translation>
+    </message>
+    <message>
+        <source>If you&apos;re feeling generous, please support the developer.</source>
+        <translation>Nếu bạn hào phóng, hãy hỗ trợ nhà phát triển.</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSlimMenu</name>
+    <message>
+        <source>Back</source>
+        <translation>Quay lại</translation>
+    </message>
+    <message>
+        <source>Invite More</source>
+        <translation>Mời thêm</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Tìm kiếm</translation>
+    </message>
+    <message>
+        <source>Quick Messages</source>
+        <translation>Tin nhắn nhanh</translation>
+    </message>
+    <message>
+        <source>Group board</source>
+        <translation>Bảng tin nhóm</translation>
+    </message>
+    <message>
+        <source>Create today&apos;s event</source>
+        <translation>Tạo sự kiện hôm nay</translation>
+    </message>
+    <message>
+        <source>Capture Screen</source>
+        <translation>Chụp màn hình</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <translation>Xóa lịch sử</translation>
+    </message>
+    <message>
+        <source>Leave group</source>
+        <translation>Rời nhóm</translation>
+    </message>
+</context>
+<context>
+    <name>CoverList</name>
+    <message>
+        <source>Chats</source>
+        <translation>Trò chuyện</translation>
+    </message>
+</context>
+<context>
+    <name>ShareSheet</name>
+<message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+<message>
+        <source>Suggested</source>
+        <translation>Gợi ý</translation>
+    </message>
+<message>
+        <source>Unknown</source>
+        <translation>Không rõ</translation>
+    </message>
+    <message>
+        <source>Share to</source>
+        <translation>Chia sẻ tới</translation>
+    </message>
+    <message>
+        <source>Search contacts and groups...</source>
+        <translation>Tìm liên hệ và nhóm...</translation>
+    </message>
+    <message>
+        <source>Sending 1 file</source>
+        <translation>Đang gửi 1 tệp</translation>
+    </message>
+    <message>
+        <source>Sending </source>
+        <translation>Đang gửi </translation>
+    </message>
+    <message>
+        <source> files</source>
+        <translation> tệp</translation>
+    </message>
+    <message>
+        <source>You have no contacts or groups yet.</source>
+        <translation>Bạn chưa có liên hệ hay nhóm nào.</translation>
+    </message>
+    <message>
+        <source>No contact or group found</source>
+        <translation>Không tìm thấy liên hệ hoặc nhóm</translation>
+    </message>
+</context>
 </TS>

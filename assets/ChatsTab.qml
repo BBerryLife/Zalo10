@@ -7,6 +7,7 @@ import "lists/chatformat.js" as ChatFormat
 
 NavigationPane {
     id: chatsNav
+    property bool guideOn: !app.getFlag("guideShown", false)
     signal myProfileRequested()
     signal phoneSyncRequested()
     peekEnabled: false
@@ -78,7 +79,7 @@ NavigationPane {
             searchMode: chatsNav.searchVisible
             showSearchButton: true
             addIcon: "asset:///images/ChatsTab/ic_start_chat.png"
-            addDialogTitle: "New Chat"
+            addDialogTitle: "Start Chat"
             addHandled: true
             onAddClicked: chatsNav.openNewChat()
             onSearchOpened: { chatsNav.searchVisible = true; focusSearch(); }
@@ -104,6 +105,12 @@ NavigationPane {
         ]
 
         actions: [
+            ActionItem {
+                title: qsTr("Start Chat")
+                imageSource: "asset:///images/ChatsTab/ic_bbm.png"
+                ActionBar.placement: ActionBarPlacement.InOverflow
+                onTriggered: { chatsNav.openNewChat() }
+            },
             ActionItem {
                 title: qsTr("Sync Messages")
                 imageSource: "asset:///images/ChatsTab/ic_cloud_sync.png"
@@ -142,190 +149,209 @@ NavigationPane {
         ]
 
         content: Container {
-            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
+            // The first-run guide is drawn in the page, not in a Dialog: a modal dialog blocks the swipe-down menu
+            // the guide is explaining.
+            layout: DockLayout {}
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Fill
 
-            FocusSink {}
-
-            // Filter drop-down, hidden behind the header: pull the list down at the top to slide it out.
-            // The wrapper takes no room while the bar is hidden.
             Container {
-                id: filterWrap
+                layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
                 horizontalAlignment: HorizontalAlignment.Fill
+                verticalAlignment: VerticalAlignment.Fill
+
+                FocusSink {}
+
+                // Filter drop-down, hidden behind the header: pull the list down at the top to slide it out.
+                // The wrapper takes no room while the bar is hidden.
                 Container {
-                    id: filterBar
-                    visible: false
+                    id: filterWrap
                     horizontalAlignment: HorizontalAlignment.Fill
-                    background: friendList.isDark ? Color.create("#000000") : Color.create("#f2f2f2")
-                    topPadding: ui.du(1.0); bottomPadding: ui.du(1.0)
-                    leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
-                    DropDown {
-                        id: filterDrop
-                        title: qsTr("Show")
+                    Container {
+                        id: filterBar
+                        visible: false
                         horizontalAlignment: HorizontalAlignment.Fill
-                        Option { text: qsTr("All"); value: "all"; selected: true }
-                        Option { text: qsTr("Chats"); value: "chats" }
-                        Option { text: qsTr("Groups"); value: "groups" }
-                        Option { text: qsTr("Unread"); value: "unread" }
-                        onSelectedOptionChanged: {
-                            if (selectedOption) chatsNav.setFilter(selectedOption.value);
+                        background: friendList.isDark ? Color.create("#000000") : Color.create("#f2f2f2")
+                        topPadding: ui.du(1.0); bottomPadding: ui.du(1.0)
+                        leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
+                        DropDown {
+                            id: filterDrop
+                            title: qsTr("Show")
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            Option { text: qsTr("All"); value: "all"; selected: true }
+                            Option { text: qsTr("Chats"); value: "chats" }
+                            Option { text: qsTr("Groups"); value: "groups" }
+                            Option { text: qsTr("Unread"); value: "unread" }
+                            onSelectedOptionChanged: {
+                                if (selectedOption) chatsNav.setFilter(selectedOption.value);
+                            }
+                        }
+                        animations: [
+                            ParallelAnimation {
+                                id: filterSlideIn
+                                TranslateTransition { fromY: -ui.du(8); toY: 0; duration: 220; easingCurve: StockCurve.CubicOut }
+                                FadeTransition { fromOpacity: 0.0; toOpacity: 1.0; duration: 220 }
+                            },
+                            ParallelAnimation {
+                                id: filterSlideOut
+                                TranslateTransition { toY: -ui.du(8); duration: 180; easingCurve: StockCurve.CubicIn }
+                                FadeTransition { toOpacity: 0.0; duration: 180 }
+                                onEnded: { filterBar.visible = false; chatsNav.filterBarShown = false; }
+                            }
+                        ]
+                    }
+                }
+
+                Container {
+                layout: DockLayout {}
+                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                horizontalAlignment: HorizontalAlignment.Fill
+                verticalAlignment: VerticalAlignment.Fill
+
+                ListView {
+                    id: friendList
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Fill
+                    // Stay on the full list until something is typed: the search model is empty before the
+                    // first keystroke, which showed a blank white page on the first search.
+                    dataModel: chatsNav.listFiltered ? searchModel : friendModel
+
+                    // Online dot next to the name: lastActionTime of the first few chats, one request every 1.5s.
+                    // Read by the delegate through ListItem.view (delegates can't see outer ids).
+                    property variant onlineMap: ({})
+                    property bool isDark: app.getDarkTheme()   // read by rows through ListItem.view
+                    property int     presenceIdx: 0
+                    function startPresence() {
+                        friendList.onlineMap = ({});
+                        chatsNav.onlineChatCount = 0;
+                        friendList.presenceIdx = 0;
+                        presenceTimer.restart();
+                    }
+                    function setOnline(uid, lastMs) {
+                        lastMs = Number(lastMs);
+                        if (lastMs > 0 && lastMs < 100000000000) lastMs = lastMs * 1000;
+                        var on = (lastMs > 0) && ((Date.now() - lastMs) < 5 * 60 * 1000);
+                        var m = friendList.onlineMap;
+                        if ((m[uid] === true) === on) return;
+                        var nm = {};
+                        for (var k in m) nm[k] = m[k];
+                        nm[uid] = on;
+                        friendList.onlineMap = nm;
+                        var n = 0;
+                        for (var ok in nm) { if (nm[ok] === true) n++; }
+                        chatsNav.onlineChatCount = n;
+                    }
+
+                    function itemType(data, indexPath) { return "item"; }
+
+                    // Long-press "Delete": same as Clear history inside the chat (messages gone, row removed).
+                    function deleteChat(indexPath) {
+                        var d = dataModel.data(indexPath);
+                        if (!d) return;
+                        var tid = d.threadId || d.uid || "";
+                        if (tid.length === 0) return;
+                        chatsNav.pendingDeleteTid = tid;
+                        chatsNav.pendingDeleteIsGroup = (d.isGroup === true);
+                        deleteChatDialog.body = qsTr("Delete all messages with ") + (d.name || d.displayName || qsTr("this chat")) + qsTr("? This only removes them for you.");
+                        deleteChatDialog.show();
+                    }
+
+                    // Long-press "Mark as Read / Unread": Hub item, pellet and official Zalo all follow (ZaloService).
+                    function toggleUnread(indexPath) {
+                        var d = dataModel.data(indexPath);
+                        if (!d) return;
+                        var tid = d.threadId || d.uid || "";
+                        if (tid.length === 0) return;
+                        if (d.hasUnread === true) zService.markThreadReadUser(tid, d.isGroup === true);
+                        else zService.markThreadUnreadUser(tid, d.isGroup === true, d.name || d.displayName || "", d.lastMessage || "", String(d.sortTs || 0));
+                    }
+
+                    // Proxy: ListItemComponent delegates cannot resolve the parent NavigationPane id, so they call
+                    // ListItem.view.lastMessagePreview(...) instead.
+                    function lastMessagePreview(lastMessage, lastMsg, lastMsgIsMine, lastSenderName) {
+                        return chatsNav.lastMessagePreview(lastMessage, lastMsg, lastMsgIsMine, lastSenderName);
+                    }
+
+                    listItemComponents: [
+                        ListItemComponent {
+                            type: "item"
+                            ChatsListItem {}
+                        }
+                    ]
+
+                    onTriggered: {
+                        chatsNav.openRow(dataModel.data(indexPath));
+                    }
+
+                    // Pull-down at the top of the list reveals the filter drop-down; swipe up hides it again
+                    // (only while no filter is chosen: an active filter keeps its drop-down in sight).
+                    // Deliberate gesture only: a long, mostly vertical pull that began with the list already at the top.
+                    // A short nudge or a sideways drag at the top no longer opens it.
+                    property real pullStartY: 0
+                    property real pullStartX: 0
+                    property bool pullArmed: false
+                    onTouch: {
+                        if (event.touchType === TouchType.Down) {
+                            friendList.pullStartY = event.windowY;
+                            friendList.pullStartX = event.windowX;
+                            friendList.pullArmed = friendScroll.atBeginning;
+                        } else if (event.touchType === TouchType.Move) {
+                            var dy = event.windowY - friendList.pullStartY;
+                            var dx = Math.abs(event.windowX - friendList.pullStartX);
+                            if (friendList.pullArmed && !chatsNav.filterBarShown && dy > ui.du(24) && dx < dy / 3 && friendScroll.atBeginning) {
+                                friendList.pullArmed = false;
+                                chatsNav.showFilterBar();
+                            } else if (chatsNav.filterBarShown && chatsNav.filterMode === "all" && dy < -ui.du(24) && dx < -dy / 3) {
+                                friendList.pullStartY = event.windowY;
+                                chatsNav.hideFilterBar();
+                            }
+                        } else if (event.touchType === TouchType.Up || event.touchType === TouchType.Cancel) {
+                            friendList.pullArmed = false;
                         }
                     }
-                    animations: [
-                        ParallelAnimation {
-                            id: filterSlideIn
-                            TranslateTransition { fromY: -ui.du(8); toY: 0; duration: 220; easingCurve: StockCurve.CubicOut }
-                            FadeTransition { fromOpacity: 0.0; toOpacity: 1.0; duration: 220 }
-                        },
-                        ParallelAnimation {
-                            id: filterSlideOut
-                            TranslateTransition { toY: -ui.du(8); duration: 180; easingCurve: StockCurve.CubicIn }
-                            FadeTransition { toOpacity: 0.0; duration: 180 }
-                            onEnded: { filterBar.visible = false; chatsNav.filterBarShown = false; }
+                    attachedObjects: [
+                        ListScrollStateHandler {
+                            id: friendScroll
+                            onFirstVisibleItemChanged: {
+                                chatsNav.loadMoreIfNeeded();
+                                chatsNav.requestVisibleAvatars();
+                            }
                         }
                     ]
                 }
-            }
 
-            Container {
-            layout: DockLayout {}
-            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
-            horizontalAlignment: HorizontalAlignment.Fill
-            verticalAlignment: VerticalAlignment.Fill
-
-            ListView {
-                id: friendList
-                horizontalAlignment: HorizontalAlignment.Fill
-                verticalAlignment: VerticalAlignment.Fill
-                // Stay on the full list until something is typed: the search model is empty before the
-                // first keystroke, which showed a blank white page on the first search.
-                dataModel: chatsNav.listFiltered ? searchModel : friendModel
-
-                // Online dot next to the name: lastActionTime of the first few chats, one request every 1.5s.
-                // Read by the delegate through ListItem.view (delegates can't see outer ids).
-                property variant onlineMap: ({})
-                property bool isDark: app.getDarkTheme()   // read by rows through ListItem.view
-                property int     presenceIdx: 0
-                function startPresence() {
-                    friendList.onlineMap = ({});
-                    chatsNav.onlineChatCount = 0;
-                    friendList.presenceIdx = 0;
-                    presenceTimer.restart();
-                }
-                function setOnline(uid, lastMs) {
-                    lastMs = Number(lastMs);
-                    if (lastMs > 0 && lastMs < 100000000000) lastMs = lastMs * 1000;
-                    var on = (lastMs > 0) && ((Date.now() - lastMs) < 5 * 60 * 1000);
-                    var m = friendList.onlineMap;
-                    if ((m[uid] === true) === on) return;
-                    var nm = {};
-                    for (var k in m) nm[k] = m[k];
-                    nm[uid] = on;
-                    friendList.onlineMap = nm;
-                    var n = 0;
-                    for (var ok in nm) { if (nm[ok] === true) n++; }
-                    chatsNav.onlineChatCount = n;
-                }
-
-                function itemType(data, indexPath) { return "item"; }
-
-                // Long-press "Delete": same as Clear history inside the chat (messages gone, row removed).
-                function deleteChat(indexPath) {
-                    var d = dataModel.data(indexPath);
-                    if (!d) return;
-                    var tid = d.threadId || d.uid || "";
-                    if (tid.length === 0) return;
-                    chatsNav.pendingDeleteTid = tid;
-                    chatsNav.pendingDeleteIsGroup = (d.isGroup === true);
-                    deleteChatDialog.body = qsTr("Delete all messages with ") + (d.name || d.displayName || qsTr("this chat")) + qsTr("? This only removes them for you.");
-                    deleteChatDialog.show();
-                }
-
-                // Long-press "Mark as Read / Unread": Hub item, pellet and official Zalo all follow (ZaloService).
-                function toggleUnread(indexPath) {
-                    var d = dataModel.data(indexPath);
-                    if (!d) return;
-                    var tid = d.threadId || d.uid || "";
-                    if (tid.length === 0) return;
-                    if (d.hasUnread === true) zService.markThreadReadUser(tid, d.isGroup === true);
-                    else zService.markThreadUnreadUser(tid, d.isGroup === true, d.name || d.displayName || "", d.lastMessage || "", String(d.sortTs || 0));
-                }
-
-                // Proxy: ListItemComponent delegates cannot resolve the parent NavigationPane id, so they call
-                // ListItem.view.lastMessagePreview(...) instead.
-                function lastMessagePreview(lastMessage, lastMsg, lastMsgIsMine, lastSenderName) {
-                    return chatsNav.lastMessagePreview(lastMessage, lastMsg, lastMsgIsMine, lastSenderName);
-                }
-
-                listItemComponents: [
-                    ListItemComponent {
-                        type: "item"
-                        ChatsListItem {}
+                // Same look as the Feeds tab's "No updates yet": big title, grey sentence under it, a little above centre.
+                Container {
+                    id: chatsEmpty
+                    visible: false
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Center
+                    leftPadding: ui.du(5); rightPadding: ui.du(5)
+                    bottomPadding: ui.du(14)
+                    Label {
+                        text: chatsNav.filterMode === "unread" ? qsTr("No unread conversations")
+                            : (chatsNav.filterMode === "groups" ? qsTr("No group conversations yet")
+                            : (chatsNav.filterMode === "chats" ? qsTr("No chats yet") : qsTr("No conversations yet")))
+                        horizontalAlignment: HorizontalAlignment.Center
+                        textStyle.base: SystemDefaults.TextStyles.BigText
                     }
-                ]
-
-                onTriggered: {
-                    chatsNav.openRow(dataModel.data(indexPath));
-                }
-
-                // Pull-down at the top of the list reveals the filter drop-down; swipe up hides it again
-                // (only while no filter is chosen: an active filter keeps its drop-down in sight).
-                property real pullStartY: 0
-                property bool pullArmed: false
-                onTouch: {
-                    if (event.touchType === TouchType.Down) {
-                        friendList.pullStartY = event.windowY;
-                        friendList.pullArmed = friendScroll.atBeginning;
-                    } else if (event.touchType === TouchType.Move) {
-                        var dy = event.windowY - friendList.pullStartY;
-                        if (friendList.pullArmed && !chatsNav.filterBarShown && dy > ui.du(9)) {
-                            friendList.pullArmed = false;
-                            chatsNav.showFilterBar();
-                        } else if (chatsNav.filterBarShown && chatsNav.filterMode === "all" && dy < -ui.du(9)) {
-                            friendList.pullStartY = event.windowY;
-                            chatsNav.hideFilterBar();
-                        }
-                    } else if (event.touchType === TouchType.Up || event.touchType === TouchType.Cancel) {
-                        friendList.pullArmed = false;
+                    Label {
+                        text: chatsNav.filterMode === "unread" ? qsTr("You're all caught up.")
+                            : (chatsNav.filterMode === "groups" ? qsTr("Group messages appear here when they arrive.")
+                            : qsTr("Tap the new chat button to start one."))
+                        multiline: true
+                        horizontalAlignment: HorizontalAlignment.Center
+                        textStyle.textAlign: TextAlign.Center
+                        textStyle.color: Color.create("#7a7a7a")
                     }
                 }
-                attachedObjects: [
-                    ListScrollStateHandler {
-                        id: friendScroll
-                        onFirstVisibleItemChanged: {
-                            chatsNav.loadMoreIfNeeded();
-                            chatsNav.requestVisibleAvatars();
-                        }
-                    }
-                ]
+                }
             }
 
-            // Same look as the Feeds tab's "No updates yet": big title, grey sentence under it, a little above centre.
-            Container {
-                id: chatsEmpty
-                visible: false
-                horizontalAlignment: HorizontalAlignment.Fill
-                verticalAlignment: VerticalAlignment.Center
-                leftPadding: ui.du(5); rightPadding: ui.du(5)
-                bottomPadding: ui.du(14)
-                Label {
-                    text: chatsNav.filterMode === "unread" ? qsTr("No unread conversations")
-                        : (chatsNav.filterMode === "groups" ? qsTr("No group conversations yet")
-                        : (chatsNav.filterMode === "chats" ? qsTr("No chats yet") : qsTr("No conversations yet")))
-                    horizontalAlignment: HorizontalAlignment.Center
-                    textStyle.base: SystemDefaults.TextStyles.BigText
-                }
-                Label {
-                    text: chatsNav.filterMode === "unread" ? qsTr("You're all caught up.")
-                        : (chatsNav.filterMode === "groups" ? qsTr("Group messages appear here when they arrive.")
-                        : qsTr("Tap the new chat button to start one."))
-                    multiline: true
-                    horizontalAlignment: HorizontalAlignment.Center
-                    textStyle.textAlign: TextAlign.Center
-                    textStyle.color: Color.create("#7a7a7a")
-                }
-            }
+            GuideOverlay {
+                id: guide
+                visible: chatsNav.guideOn
+                onFinished: { chatsNav.guideOn = false; app.setFlag("guideShown", true); }
             }
         }
 
@@ -355,7 +381,7 @@ NavigationPane {
                 id: unreadRecountTimer
                 interval: 250
                 repeat: false
-                onTriggered: { chatsNav.recountUnread(); }
+                onTriggered: { chatsNav.recountUnread(); chatsNav.pushCover(); }
             },
             Timer {
                 id: presenceTimer
@@ -725,6 +751,28 @@ NavigationPane {
 
     // A pinned chat that just got a message goes to the top of the pinned block.
     function firstPinnedSlot(tid) { return 0; }
+
+    // The three newest conversations (pinned or not) for the active frame.
+    function pushCover() {
+        var top = [];
+        for (var i = 0; i < friendModel.size(); i++) {
+            var d = friendModel.value(i);
+            if (!(d.sortTs > 0)) continue;
+            var at = 0;
+            while (at < top.length && top[at].sortTs >= d.sortTs) at++;
+            if (at < 3) { top.splice(at, 0, d); if (top.length > 3) top.pop(); }
+        }
+        var out = [];
+        for (var k = 0; k < top.length; k++) {
+            var r = top[k];
+            var tid = r.threadId || r.uid || "";
+            out.push({ name: r.name || r.displayName || "",
+                       text: chatsNav.lastMessagePreview(r.lastMessage, r.lastMsg, r.lastMsgIsMine, r.lastSenderName),
+                       avatar: r.localAvatar || "",
+                       count: r.hasUnread === true ? Math.max(1, app.unreadCount(tid)) : 0 });
+        }
+        app.updateCover(out, chatsNav.unreadCount);
+    }
 
     function openNewChat() {
         newChatSheet.openSheet();

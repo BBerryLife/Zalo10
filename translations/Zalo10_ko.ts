@@ -700,6 +700,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
 <context>
     <name>ChatsTab</name>
     <message>
+        <source>Start Chat</source>
+        <translation>대화 시작</translation>
+    </message>
+    <message>
         <source>Sync Messages</source>
         <translation>메시지 동기화</translation>
     </message>
@@ -819,6 +823,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
 </context>
 <context>
     <name>ChatsTitleBar</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>대화 시작</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>새 채팅</translation>
@@ -1641,6 +1649,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
 </context>
 <context>
     <name>NewChatSheet</name>
+    <message>
+        <source>Start Chat</source>
+        <translation>대화 시작</translation>
+    </message>
     <message>
         <source>New Chat</source>
         <translation>새 채팅</translation>

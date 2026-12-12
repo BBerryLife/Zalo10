@@ -7,7 +7,7 @@ Container {
     visible: !rowRoot.recalled
              && (ListItemData.msgType === 5 || ListItemData.msgType === "5")
     // BBM: a sticker from the other person sits on the right, our own stays on the left.
-    horizontalAlignment: rowRoot.mine ? HorizontalAlignment.Left : HorizontalAlignment.Right
+    horizontalAlignment: (rowRoot.mine !== rowRoot.swapped) ? HorizontalAlignment.Left : HorizontalAlignment.Right
     topMargin: 2; bottomMargin: 2
     preferredWidth: ui.du(30)
     preferredHeight: ui.du(30)

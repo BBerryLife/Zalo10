@@ -15,6 +15,7 @@ NavigationPane {
 
     property string selfName: ""
     property string selfAvatar: ""
+    property bool feedsOn: app.getFlag("feedsEnabled", true)
     property int filterIndex: 0              // 0 = All, 1 = Info (bio, birthday), 2 = Photos
     property variant allPosts: []
     // Downloaded pictures: "p:<eventId>" (photo of a picture/cover event) and "a:<uid>" (the contact's avatar).
@@ -117,7 +118,7 @@ NavigationPane {
                 feedModel.append(row);
             }
         }
-        feedEmpty.visible = (feedModel.size() === 0);
+        feedEmpty.visible = feedsNav.feedsOn && (feedModel.size() === 0);
     }
 
     // Pictures arrive under "feedimg_<eventId>" (the photo of a picture/cover event) or
@@ -140,8 +141,8 @@ NavigationPane {
     }
 
     onCreationCompleted: {
-        zService.startFeedsWatch();
-        loadEvents();
+        if (feedsNav.feedsOn) { zService.startFeedsWatch(); loadEvents(); }
+        else feedEmpty.visible = false;
     }
 
     Page {
@@ -167,6 +168,7 @@ NavigationPane {
 
             // All / Info / Photos
             Container {
+                visible: feedsNav.feedsOn
                 horizontalAlignment: HorizontalAlignment.Fill
                 topPadding: ui.du(1.0); bottomPadding: ui.du(1.0)
                 leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
@@ -190,8 +192,28 @@ NavigationPane {
                 layout: DockLayout {}
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
 
+                Container {
+                    visible: !feedsNav.feedsOn
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Center
+                    leftPadding: ui.du(5); rightPadding: ui.du(5); bottomPadding: ui.du(14)
+                    Label {
+                        text: qsTr("Feeds is disabled")
+                        horizontalAlignment: HorizontalAlignment.Center
+                        textStyle.base: SystemDefaults.TextStyles.BigText
+                    }
+                    Label {
+                        text: qsTr("Turn it back on in Settings > General.")
+                        multiline: true
+                        horizontalAlignment: HorizontalAlignment.Center
+                        textStyle.textAlign: TextAlign.Center
+                        textStyle.color: Color.create("#7a7a7a")
+                    }
+                }
+
                 ListView {
                     id: feedList
+                    visible: feedsNav.feedsOn
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment:   VerticalAlignment.Fill
                     dataModel: feedModel
@@ -319,10 +341,15 @@ NavigationPane {
             Connections {
                 target: app
                 onDarkThemeChanged: { feedList.isDark = dark; }
+                onFlagChanged: {
+                    if (key !== "feedsEnabled") return;
+                    feedsNav.feedsOn = value;
+                    if (value) feedsNav.loadEvents(); else feedEmpty.visible = false;
+                }
             },
             Connections {
                 target: zService
-                onFeedEventsChanged: { feedsNav.loadEvents(); }
+                onFeedEventsChanged: { if (feedsNav.feedsOn) feedsNav.loadEvents(); }
                 onAvatarReady: { feedsNav.applyPicture(threadId, localPath); }
             }
         ]
