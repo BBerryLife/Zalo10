@@ -736,7 +736,7 @@ private:
     QVariantList m_lastFriendThreads;   // last complete friend list, kept for the New Chat sheet
     void phoneSyncBeginDownload(const QVariantMap &d);
     void phoneSyncStartDownload();
-    void phoneSyncDownloadSucceeded(const QByteArray &data);
+    void phoneSyncDownloadSucceeded(const QString &path);
     void phoneSyncDownloadFailed(int http);
     void phoneSyncFail(const QString &msg);
     QSet<QString> m_pinnedIds;

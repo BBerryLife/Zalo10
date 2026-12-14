@@ -11,7 +11,8 @@ import "lists"
 NavigationPane {
     id: feedsNav
     signal myProfileRequested()
-    peekEnabled: false
+    // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
+    peekEnabled: feedsNav.top ? feedsNav.top.slimChat === true : false
 
     property string selfName: ""
     property string selfAvatar: ""

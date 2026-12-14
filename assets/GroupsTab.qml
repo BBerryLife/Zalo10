@@ -9,7 +9,8 @@ NavigationPane {
     id: groupsNav
     signal myProfileRequested()
     signal phoneSyncRequested()
-    peekEnabled: false
+    // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
+    peekEnabled: groupsNav.top ? groupsNav.top.slimChat === true : false
 
     property string selfName: ""
     property string selfAvatar: ""

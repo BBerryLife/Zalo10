@@ -41,6 +41,8 @@ void HubIntegration::postAlert(const QString &threadId, bool isGroup, const QStr
     if (old) old->deleteLater();
     bb::platform::Notification *n = new bb::platform::Notification(threadId, this);
     n->setType(bb::platform::NotificationType::HubOff);
+    // The instant preview takes its icon from the notification, not from the Hub account or item.
+    n->setIconUrl(QUrl::fromLocalFile(publicAssetPath() + QLatin1String(iconFor(threadId, true, -1))));
     n->setTitle(title);
     n->setBody(preview);
     n->setTimestamp(QDateTime::fromMSecsSinceEpoch(timestampMs));

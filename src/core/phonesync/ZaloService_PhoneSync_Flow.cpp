@@ -2,27 +2,6 @@
 
 bool ZaloService::isPhoneSyncing() const { return m_psh.p != 0; }
 
-static bool psInflate(const QByteArray &in, QByteArray &out)
-{
-    z_stream zs;
-    memset(&zs, 0, sizeof(zs));
-    if (inflateInit2(&zs, 15 + 32) != Z_OK) return false;
-    zs.next_in  = (Bytef *)in.constData();
-    zs.avail_in = (uInt)in.size();
-    out.clear();
-    char buf[16384];
-    int ret = Z_OK;
-    while (ret == Z_OK) {
-        zs.next_out  = (Bytef *)buf;
-        zs.avail_out = sizeof(buf);
-        ret = inflate(&zs, Z_NO_FLUSH);
-        if (ret != Z_OK && ret != Z_STREAM_END) break;
-        out.append(buf, (int)(sizeof(buf) - zs.avail_out));
-    }
-    inflateEnd(&zs);
-    return ret == Z_STREAM_END;
-}
-
 void ZaloService::startPhoneSync()
 {
     if (m_psh.p) return;
@@ -37,6 +16,9 @@ void ZaloService::startPhoneSync()
     }
     PhoneSyncRuntime *rt = new PhoneSyncRuntime;
     m_psh.p = rt;
+    psRemoveDir(psWorkRoot());   // left over from a run that crashed or was cancelled
+    rt->workDir = psWorkRoot() + "/" + QString::number(QDateTime::currentMSecsSinceEpoch());
+    QDir().mkpath(rt->workDir);
     rt->timer = new QTimer(this);
     rt->timer->setSingleShot(true);
     connect(rt->timer, SIGNAL(timeout()), this, SLOT(onPhoneSyncTimeout()));
@@ -239,6 +221,13 @@ void ZaloService::phoneSyncStartDownload()
             req.setRawHeader("Origin", "https://chat.zalo.me");
         }
     }
+    if (rt->dlFile) { delete rt->dlFile; rt->dlFile = 0; }
+    rt->dlWriteFailed = false;
+    rt->dlFile = new QFile(rt->workDir + "/download.bin");
+    if (!rt->dlFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        phoneSyncFail(QString::fromUtf8("Sync failed: not enough free storage."));
+        return;
+    }
     rt->dlReply = m_manager->get(req);
     connect(rt->dlReply, SIGNAL(finished()), this, SLOT(onPhoneSyncDownloadDone()));
     connect(rt->dlReply, SIGNAL(downloadProgress(qint64, qint64)), this, SLOT(onPhoneSyncDownloadProgress(qint64, qint64)));
@@ -255,6 +244,11 @@ void ZaloService::onPhoneSyncDownloadProgress(qint64 got, qint64 total)
 {
     PhoneSyncRuntime *rt = m_psh.p;
     if (!rt || rt->stage != 3) return;
+    // Drain the reply as it arrives, so the file never builds up in memory.
+    if (rt->dlReply && rt->dlReply == sender() && rt->dlFile) {
+        const QByteArray chunk = rt->dlReply->readAll();
+        if (rt->dlFile->write(chunk) != chunk.size()) rt->dlWriteFailed = true;
+    }
     if (total <= 0) total = rt->timer->property("fileSize").toLongLong();
     if (total > 0) emit phoneSyncProgress(25 + (int)(20 * got / total),
                                           QString::fromUtf8("Downloading data from your phone…"));
@@ -266,7 +260,15 @@ void ZaloService::onPhoneSyncDownloadDone()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     if (!rt || !reply || reply != rt->dlReply) { if (reply) reply->deleteLater(); return; }
     int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    QByteArray data = reply->readAll();
+    if (rt->dlFile) {
+        const QByteArray rest = reply->readAll();
+        if (rt->dlFile->write(rest) != rest.size() || !rt->dlFile->flush()) rt->dlWriteFailed = true;
+        rt->dlFile->close();
+        delete rt->dlFile;
+        rt->dlFile = 0;
+    }
+    const QString path = rt->workDir + "/download.bin";
+    qint64 size = QFile(path).size();
     QNetworkReply::NetworkError ne = reply->error();
     QVariant loc = reply->header(QNetworkRequest::LocationHeader);
     QUrl reqUrl = reply->request().url();
@@ -282,7 +284,11 @@ void ZaloService::onPhoneSyncDownloadDone()
         phoneSyncStartDownload();
         return;
     }
-    if (ne != QNetworkReply::NoError || http >= 400 || data.size() < 64) {
+    if (rt->dlWriteFailed) {
+        phoneSyncFail(QString::fromUtf8("Sync failed: not enough free storage."));
+        return;
+    }
+    if (ne != QNetworkReply::NoError || http >= 400 || size < 64) {
         if ((http == 400 || http == 403) && rt->dlVariant < 3) {
             rt->dlVariant++;
             rt->dlRedirects = 0;
@@ -298,8 +304,8 @@ void ZaloService::onPhoneSyncDownloadDone()
     {
         // A download shorter than the announced size gives "truncated XZ stream" later: retry instead.
         qint64 expected = rt->timer->property("fileSize").toLongLong();
-        qDebug() << "[PhoneSync] downloaded" << data.size() << "bytes, announced" << expected;
-        if (expected > 0 && data.size() < expected && encoding.isEmpty() && rt->dlShort < 3) {
+        qDebug() << "[PhoneSync] downloaded" << size << "bytes, announced" << expected;
+        if (expected > 0 && size < expected && encoding.isEmpty() && rt->dlShort < 3) {
             rt->dlShort++;
             qWarning() << "[PhoneSync] download shorter than announced, retry" << rt->dlShort;
             QTimer::singleShot(2000, this, SLOT(onPhoneSyncRetryDownload()));
@@ -307,14 +313,19 @@ void ZaloService::onPhoneSyncDownloadDone()
         }
     }
     if (encoding.contains("gzip") || encoding.contains("deflate")) {
-        QByteArray plainData;
-        if (psInflate(data, plainData)) data = plainData;
-        else qWarning() << "[PhoneSync] WARNING: Content-Encoding" << encoding << "but inflate failed";
+        const QString inflated = path + ".inflated";
+        if (PhoneSyncCore::inflateFile(std::string(QFile::encodeName(path).constData()),
+                                       std::string(QFile::encodeName(inflated).constData()))) {
+            QFile::remove(path);
+            QFile::rename(inflated, path);
+        } else {
+            qWarning() << "[PhoneSync] WARNING: Content-Encoding" << encoding << "but inflate failed";
+        }
     }
-    phoneSyncDownloadSucceeded(data);
+    phoneSyncDownloadSucceeded(path);
 }
 
-void ZaloService::phoneSyncDownloadSucceeded(const QByteArray &data)
+void ZaloService::phoneSyncDownloadSucceeded(const QString &path)
 {
     PhoneSyncRuntime *rt = m_psh.p;
     if (!rt || rt->cancelled) return;
@@ -322,10 +333,11 @@ void ZaloService::phoneSyncDownloadSucceeded(const QByteArray &data)
     rt->stage = 4;
     rt->timer->stop();
     emit phoneSyncProgress(48, QString::fromUtf8("Decrypting and unpacking…"));
+    qDebug() << "[PhoneSync] decoding" << QFile(path).size() << "bytes from storage";
     rt->decodeThread = new PsDecodeThread;
-    rt->decodeThread->crypt  = data;
+    rt->decodeThread->cryptPath = path;
     rt->decodeThread->keyHex = rt->timer->property("aesHex").toString();
-    rt->decodeThread->tmpDir = QDir::tempPath() + "/zalo10_phonesync";
+    rt->decodeThread->tmpDir = rt->workDir;
     connect(rt->decodeThread, SIGNAL(finished()), this, SLOT(onPhoneSyncDecodeDone()));
     rt->decodeThread->start();
 }
@@ -339,6 +351,7 @@ void ZaloService::phoneSyncDownloadFailed(int http)
         emit phoneSyncProgress(25, QString::fromUtf8("Retrying with a secure connection…"));
         rt->rawThread = new PsRawHttpsThread;
         rt->rawThread->url       = rt->dlUrl;
+        rt->rawThread->outPath   = rt->workDir + "/download_raw.bin";
         rt->rawThread->userAgent = m_userAgent;
         rt->rawThread->cookie    = buildCookieHeader();
         connect(rt->rawThread, SIGNAL(finished()), this, SLOT(onPhoneSyncRawDone()));
@@ -364,8 +377,8 @@ void ZaloService::onPhoneSyncRawDone()
     PsRawHttpsThread *th = rt->rawThread;
     bool ok = th->ok;
     int status = th->status;
-    QByteArray body;
-    body.swap(th->body);      // move, not copy: the thread object must not keep the 79 MB alive
+    const QString path = th->outPath;
+    const qint64 size = th->bytes;
     QString info = th->info;
     th->deleteLater();
     rt->rawThread = 0;
@@ -373,15 +386,15 @@ void ZaloService::onPhoneSyncRawDone()
     if (ok) {
         // A body shorter than the announced size gives "truncated XZ stream" later: download again.
         qint64 expected = rt->timer->property("fileSize").toLongLong();
-        qDebug() << "[PhoneSync] raw download" << body.size() << "bytes, announced" << expected << info;
-        if (expected > 0 && body.size() < expected && rt->dlShort < 3) {
+        qDebug() << "[PhoneSync] raw download" << size << "bytes, announced" << expected << info;
+        if (expected > 0 && size < expected && rt->dlShort < 3) {
             rt->dlShort++;
             qWarning() << "[PhoneSync] raw download shorter than announced, retry" << rt->dlShort;
             rt->rawTried = false;
             phoneSyncDownloadFailed(0);
             return;
         }
-        phoneSyncDownloadSucceeded(body);
+        phoneSyncDownloadSucceeded(path);
         return;
     }
     phoneSyncDownloadFailed(status);
@@ -401,11 +414,13 @@ void ZaloService::onPhoneSyncDecodeDone()
     th->deleteLater();
     rt->decodeThread = 0;
     if (rt->cancelled) return;
+    qDebug() << "[PhoneSync] parts" << rt->parts.size();
     if (!ok) { phoneSyncFail(QString::fromUtf8("Sync failed: could not decrypt the data: ") + err); return; }
 
     qint64 total = 0;
-    for (int i = 0; i < rt->parts.size(); ++i) total += rt->parts[i].rows.size();
+    for (int i = 0; i < rt->parts.size(); ++i) total += rt->parts[i].rowCount;
     rt->totalRows = total;
+    qDebug() << "[PhoneSync] rows to import" << total;
 
     // Diagnostics: is there anything besides ChatContent that could identify a conversation?
     qDebug() << "[PhoneSync] ZDB toc size" << tocSize << "preview:" << tocPreview;

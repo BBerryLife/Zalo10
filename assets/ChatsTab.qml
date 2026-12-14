@@ -10,7 +10,8 @@ NavigationPane {
     property bool guideOn: !app.getFlag("guideShown", false)
     signal myProfileRequested()
     signal phoneSyncRequested()
-    peekEnabled: false
+    // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
+    peekEnabled: chatsNav.top ? chatsNav.top.slimChat === true : false
 
     onPopTransitionEnded: {
         // The group info / profile pages sit on top of a chat that stays active.
@@ -31,9 +32,8 @@ NavigationPane {
 
     property bool searchVisible: false
     // Which conversations the list shows: "all", "chats" (1-1), "groups" or "unread". Chosen in the drop-down
-    // that is pulled down from under the header; filterBarShown says whether that drop-down is out.
+    // above the first row (friendList.leadingVisual).
     property string filterMode: "all"
-    property bool filterBarShown: false
     // The list shows searchModel (search text and / or a filter applied) instead of the whole friendModel.
     property bool listFiltered: (chatsNav.searchVisible && chatsNav.searchText.trim().length > 0) || chatsNav.filterMode !== "all"
     property bool refreshCooldown: false
@@ -162,46 +162,6 @@ NavigationPane {
 
                 FocusSink {}
 
-                // Filter drop-down, hidden behind the header: pull the list down at the top to slide it out.
-                // The wrapper takes no room while the bar is hidden.
-                Container {
-                    id: filterWrap
-                    horizontalAlignment: HorizontalAlignment.Fill
-                    Container {
-                        id: filterBar
-                        visible: false
-                        horizontalAlignment: HorizontalAlignment.Fill
-                        background: friendList.isDark ? Color.create("#000000") : Color.create("#f2f2f2")
-                        topPadding: ui.du(1.0); bottomPadding: ui.du(1.0)
-                        leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
-                        DropDown {
-                            id: filterDrop
-                            title: qsTr("Show")
-                            horizontalAlignment: HorizontalAlignment.Fill
-                            Option { text: qsTr("All"); value: "all"; selected: true }
-                            Option { text: qsTr("Chats"); value: "chats" }
-                            Option { text: qsTr("Groups"); value: "groups" }
-                            Option { text: qsTr("Unread"); value: "unread" }
-                            onSelectedOptionChanged: {
-                                if (selectedOption) chatsNav.setFilter(selectedOption.value);
-                            }
-                        }
-                        animations: [
-                            ParallelAnimation {
-                                id: filterSlideIn
-                                TranslateTransition { fromY: -ui.du(8); toY: 0; duration: 220; easingCurve: StockCurve.CubicOut }
-                                FadeTransition { fromOpacity: 0.0; toOpacity: 1.0; duration: 220 }
-                            },
-                            ParallelAnimation {
-                                id: filterSlideOut
-                                TranslateTransition { toY: -ui.du(8); duration: 180; easingCurve: StockCurve.CubicIn }
-                                FadeTransition { toOpacity: 0.0; duration: 180 }
-                                onEnded: { filterBar.visible = false; chatsNav.filterBarShown = false; }
-                            }
-                        ]
-                    }
-                }
-
                 Container {
                 layout: DockLayout {}
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
@@ -220,6 +180,31 @@ NavigationPane {
                     // Read by the delegate through ListItem.view (delegates can't see outer ids).
                     property variant onlineMap: ({})
                     property bool isDark: app.getDarkTheme()   // read by rows through ListItem.view
+
+                    // Filter drop-down, as in BBM: it is part of the scrollable content, above the first row, so the list
+                    // itself does the pull, the resistance and the snap. No touch handling or animation of our own.
+                    leadingVisual: Container {
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        background: friendList.isDark ? Color.create("#000000") : Color.create("#f2f2f2")
+                        Container {
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topPadding: ui.du(1.5); bottomPadding: ui.du(1.5)
+                            leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
+                            DropDown {
+                                id: filterDrop
+                                title: qsTr("Show")
+                                horizontalAlignment: HorizontalAlignment.Fill
+                                Option { text: qsTr("All"); value: "all"; selected: true }
+                                Option { text: qsTr("Chats"); value: "chats" }
+                                Option { text: qsTr("Groups"); value: "groups" }
+                                Option { text: qsTr("Unread"); value: "unread" }
+                                onSelectedOptionChanged: {
+                                    if (selectedOption) chatsNav.setFilter(selectedOption.value);
+                                }
+                            }
+                        }
+                        Divider { topMargin: 0; bottomMargin: 0 }
+                    }
                     property int     presenceIdx: 0
                     function startPresence() {
                         friendList.onlineMap = ({});
@@ -283,35 +268,15 @@ NavigationPane {
                         chatsNav.openRow(dataModel.data(indexPath));
                     }
 
-                    // Pull-down at the top of the list reveals the filter drop-down; swipe up hides it again
-                    // (only while no filter is chosen: an active filter keeps its drop-down in sight).
-                    // Deliberate gesture only: a long, mostly vertical pull that began with the list already at the top.
-                    // A short nudge or a sideways drag at the top no longer opens it.
-                    property real pullStartY: 0
-                    property real pullStartX: 0
-                    property bool pullArmed: false
-                    onTouch: {
-                        if (event.touchType === TouchType.Down) {
-                            friendList.pullStartY = event.windowY;
-                            friendList.pullStartX = event.windowX;
-                            friendList.pullArmed = friendScroll.atBeginning;
-                        } else if (event.touchType === TouchType.Move) {
-                            var dy = event.windowY - friendList.pullStartY;
-                            var dx = Math.abs(event.windowX - friendList.pullStartX);
-                            if (friendList.pullArmed && !chatsNav.filterBarShown && dy > ui.du(24) && dx < dy / 3 && friendScroll.atBeginning) {
-                                friendList.pullArmed = false;
-                                chatsNav.showFilterBar();
-                            } else if (chatsNav.filterBarShown && chatsNav.filterMode === "all" && dy < -ui.du(24) && dx < -dy / 3) {
-                                friendList.pullStartY = event.windowY;
-                                chatsNav.hideFilterBar();
-                            }
-                        } else if (event.touchType === TouchType.Up || event.touchType === TouchType.Cancel) {
-                            friendList.pullArmed = false;
-                        }
-                    }
                     attachedObjects: [
                         ListScrollStateHandler {
                             id: friendScroll
+                            // Rows added above the first one (new message, rebuild) must not leave the list a bit
+                            // scrolled: go back to the first row, which also keeps the drop-down tucked away.
+                            onAtBeginningChanged: {
+                                if (!friendScroll.atBeginning && !friendScroll.scrolling)
+                                    friendList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.None);
+                            }
                             onFirstVisibleItemChanged: {
                                 chatsNav.loadMoreIfNeeded();
                                 chatsNav.requestVisibleAvatars();
@@ -321,28 +286,56 @@ NavigationPane {
                 }
 
                 // Same look as the Feeds tab's "No updates yet": big title, grey sentence under it, a little above centre.
+                // The list is hidden meanwhile: with no rows there is nothing to hold its leading drop-down in place,
+                // so it could be dragged down to the middle of the screen. A fixed copy of the drop-down sits on top.
                 Container {
                     id: chatsEmpty
                     visible: false
                     horizontalAlignment: HorizontalAlignment.Fill
-                    verticalAlignment: VerticalAlignment.Center
-                    leftPadding: ui.du(5); rightPadding: ui.du(5)
-                    bottomPadding: ui.du(14)
-                    Label {
-                        text: chatsNav.filterMode === "unread" ? qsTr("No unread conversations")
-                            : (chatsNav.filterMode === "groups" ? qsTr("No group conversations yet")
-                            : (chatsNav.filterMode === "chats" ? qsTr("No chats yet") : qsTr("No conversations yet")))
-                        horizontalAlignment: HorizontalAlignment.Center
-                        textStyle.base: SystemDefaults.TextStyles.BigText
+                    verticalAlignment: VerticalAlignment.Fill
+                    layout: DockLayout {}
+
+                    Container {
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Center
+                        leftPadding: ui.du(5); rightPadding: ui.du(5)
+                        bottomPadding: ui.du(14)
+                        Label {
+                            text: chatsNav.filterMode === "unread" ? qsTr("No unread conversations")
+                                : (chatsNav.filterMode === "groups" ? qsTr("No group conversations yet")
+                                : (chatsNav.filterMode === "chats" ? qsTr("No chats yet") : qsTr("No conversations yet")))
+                            horizontalAlignment: HorizontalAlignment.Center
+                            textStyle.base: SystemDefaults.TextStyles.BigText
+                        }
+                        Label {
+                            text: chatsNav.filterMode === "unread" ? qsTr("You're all caught up.")
+                                : (chatsNav.filterMode === "groups" ? qsTr("Group messages appear here when they arrive.")
+                                : qsTr("Tap the new chat button to start one."))
+                            multiline: true
+                            horizontalAlignment: HorizontalAlignment.Center
+                            textStyle.textAlign: TextAlign.Center
+                            textStyle.color: Color.create("#7a7a7a")
+                        }
                     }
-                    Label {
-                        text: chatsNav.filterMode === "unread" ? qsTr("You're all caught up.")
-                            : (chatsNav.filterMode === "groups" ? qsTr("Group messages appear here when they arrive.")
-                            : qsTr("Tap the new chat button to start one."))
-                        multiline: true
-                        horizontalAlignment: HorizontalAlignment.Center
-                        textStyle.textAlign: TextAlign.Center
-                        textStyle.color: Color.create("#7a7a7a")
+
+                    Container {
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        verticalAlignment: VerticalAlignment.Top
+                        topPadding: ui.du(1.5); bottomPadding: ui.du(1.5)
+                        leftPadding: ui.du(1.5); rightPadding: ui.du(1.5)
+                        DropDown {
+                            id: emptyDrop
+                            title: qsTr("Show")
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            Option { text: qsTr("All"); value: "all"; selected: true }
+                            Option { text: qsTr("Chats"); value: "chats" }
+                            Option { text: qsTr("Groups"); value: "groups" }
+                            Option { text: qsTr("Unread"); value: "unread" }
+                            onSelectedIndexChanged: {
+                                if (chatsEmpty.visible && filterDrop.selectedIndex !== emptyDrop.selectedIndex)
+                                    filterDrop.selectedIndex = emptyDrop.selectedIndex;
+                            }
+                        }
                     }
                 }
                 }
@@ -351,7 +344,13 @@ NavigationPane {
             GuideOverlay {
                 id: guide
                 visible: chatsNav.guideOn
-                onFinished: { chatsNav.guideOn = false; app.setFlag("guideShown", true); }
+                onFinished: { chatsNav.guideOn = false; app.setFlag("guideShown", true); chatsNav.syncPullHint(); }
+            }
+
+            PullFilterGuide {
+                id: pullHint
+                visible: false
+                onFinished: { pullHint.visible = false; }
             }
         }
 
@@ -716,23 +715,27 @@ NavigationPane {
         var empty = (baseEmpty === undefined) ? (friendModel.size() === 0) : baseEmpty;
         var noneForFilter = (!empty && chatsNav.filterMode !== "all"
                              && chatsNav.searchText.trim().length === 0 && searchModel.size() === 0);
-        chatsEmpty.visible = empty || noneForFilter;
+        var show = empty || noneForFilter;
+        if (show) emptyDrop.selectedIndex = filterDrop.selectedIndex;
+        var wasShown = chatsEmpty.visible;
+        chatsEmpty.visible = show;
+        friendList.visible = !show;
+        if (wasShown && !show) friendList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.None);
+        chatsNav.syncPullHint();
+    }
+    // Tell the user once that the filter is pulled down from above the list; after the first-run guide, and only
+    // when there is a list to pull.
+    function syncPullHint() {
+        if (chatsNav.guideOn || chatsEmpty.visible || friendModel.size() === 0) return;
+        if (app.getFlag("filterHintShown", false)) return;
+        app.setFlag("filterHintShown", true);
+        pullHint.visible = true;
     }
     function setFilter(mode) {
         if (mode === chatsNav.filterMode) return;
         chatsNav.filterMode = mode;
         chatsNav.filterList();
-        if (mode === "all") chatsNav.hideFilterBar();
-    }
-    function showFilterBar() {
-        if (chatsNav.filterBarShown) return;
-        chatsNav.filterBarShown = true;
-        filterBar.visible = true;
-        filterSlideIn.play();
-    }
-    function hideFilterBar() {
-        if (!chatsNav.filterBarShown || chatsNav.filterMode !== "all") return;
-        filterSlideOut.play();
+        if (mode === "all") friendList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default);
     }
     function rememberPerson(tid, name, avatar, localAvatar) {
         if (!tid || tid.length === 0) return;

@@ -2632,4 +2632,26 @@ Check your connection and tap Refresh.</source>
         <translation>메시지 보내기</translation>
     </message>
 </context>
+<context>
+    <name>ChatSwipeGuide</name>
+    <message>
+        <source>Swipe right to leave the chat.</source>
+        <translation>오른쪽으로 밀어 채팅에서 나갑니다.</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>계속하려면 누르세요</translation>
+    </message>
+</context>
+<context>
+    <name>PullFilterGuide</name>
+    <message>
+        <source>Pull the list down to filter your chats.</source>
+        <translation>목록을 아래로 당겨 채팅을 필터링하세요.</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>계속하려면 누르세요</translation>
+    </message>
+</context>
 </TS>

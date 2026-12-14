@@ -40,6 +40,33 @@ static long findBytes(const std::string &hay, const unsigned char *needle, size_
     return -1;
 }
 
+static long fileSizeOf(FILE *f)
+{
+    if (fseek(f, 0, SEEK_END) != 0) return -1;
+    return ftell(f);
+}
+
+// First position >= from where needle (n <= 16) starts in the file, or -1.
+static long findInFile(FILE *f, const unsigned char *needle, size_t n, long from)
+{
+    std::vector<unsigned char> buf(CHUNK_SIZE);
+    if (fseek(f, from, SEEK_SET) != 0) return -1;
+    long base = from;                 // file position of buf[0]
+    size_t have = 0;
+    for (;;) {
+        size_t got = fread(&buf[0] + have, 1, buf.size() - have, f);
+        have += got;
+        for (size_t i = 0; i + n <= have; ++i)
+            if (buf[i] == needle[0] && memcmp(&buf[i], needle, n) == 0) return base + (long)i;
+        if (got == 0) return -1;
+        // Keep the last n-1 bytes: a match may straddle two reads.
+        size_t keep = have < n - 1 ? have : n - 1;
+        memmove(&buf[0], &buf[0] + have - keep, keep);
+        base += (long)(have - keep);
+        have = keep;
+    }
+}
+
 std::string toHex(const std::string &bytes)
 {
     static const char *H = "0123456789abcdef";
@@ -64,71 +91,95 @@ bool deriveAesKey(const std::string &keyHex, unsigned char key[32])
     return true;
 }
 
-bool decryptDbCrypt(const char *data, size_t dataLen, const std::string &aesKeyHex,
-                    std::string &plain, bool &footerFound, std::string &err)
+bool decryptDbCryptFile(const std::string &inPath, const std::string &outPath, const std::string &aesKeyHex,
+                        bool &footerFound, std::string &err)
 {
     unsigned char key[32];
-    if (!deriveAesKey(aesKeyHex, key)) { err = "aes_key_hex quá ngắn"; return false; }
+    footerFound = false;
+    if (!deriveAesKey(aesKeyHex, key)) { err = "aes key too short"; return false; }
 
-    size_t tailStart = dataLen > 4096 ? dataLen - 4096 : 0;
-    long tlv = -1;
-    {
-        std::string tail(data + tailStart, dataLen - tailStart);
-        tlv = findBytes(tail, TLV_MARKER, sizeof(TLV_MARKER), 0);
+    FILE *in = fopen(inPath.c_str(), "rb");
+    if (!in) { err = "cannot open the downloaded file"; return false; }
+    long total = fileSizeOf(in);
+    if (total <= 0) { err = "downloaded file is empty"; fclose(in); return false; }
+
+    long tailStart = total > 4096 ? total - 4096 : 0;
+    std::string tail((size_t)(total - tailStart), '\0');
+    if (fseek(in, tailStart, SEEK_SET) != 0 || fread(&tail[0], 1, tail.size(), in) != tail.size()) {
+        err = "cannot read the downloaded file"; fclose(in); return false;
     }
+    long tlv = findBytes(tail, TLV_MARKER, sizeof(TLV_MARKER), 0);
     footerFound = (tlv >= 0);
-    size_t encLen = footerFound ? ((tailStart + (size_t)tlv) / 16) * 16 : (dataLen / 16) * 16;
+    size_t encLen = footerFound ? ((size_t)(tailStart + tlv) / 16) * 16 : ((size_t)total / 16) * 16;
 
-    plain.assign(encLen, '\0');
-    unsigned char iv[16];
+    FILE *out = fopen(outPath.c_str(), "wb");
     EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
-    if (!ctx) { err = "EVP_CIPHER_CTX_new thất bại"; return false; }
+    if (!out || !ctx) {
+        err = "cannot write temporary file";
+        if (out) fclose(out);
+        if (ctx) EVP_CIPHER_CTX_free(ctx);
+        fclose(in);
+        return false;
+    }
 
+    // Every 64 KB block is its own AES-CBC message with a zero IV, so one block in memory is enough.
+    std::vector<unsigned char> enc(CHUNK_SIZE), dec(CHUNK_SIZE + 16);
+    unsigned char iv[16];
+    bool ok = (fseek(in, 0, SEEK_SET) == 0);
     size_t off = 0;
-    while (off < encLen) {
-        size_t end = off + CHUNK_SIZE;
-        if (end > encLen) end = encLen;
-        size_t realEnd = off + ((end - off) / 16) * 16;
-        if (realEnd == off) break;
-
+    while (ok && off < encLen) {
+        size_t n = encLen - off < CHUNK_SIZE ? encLen - off : CHUNK_SIZE;
+        if (fread(&enc[0], 1, n, in) != n) { err = "cannot read the downloaded file"; ok = false; break; }
         memset(iv, 0, sizeof(iv));
         int outl = 0, finl = 0;
-        if (EVP_DecryptInit_ex(ctx, EVP_aes_256_cbc(), NULL, key, iv) != 1) { err = "DecryptInit thất bại"; EVP_CIPHER_CTX_free(ctx); return false; }
+        if (EVP_DecryptInit_ex(ctx, EVP_aes_256_cbc(), NULL, key, iv) != 1) { err = "DecryptInit failed"; ok = false; break; }
         EVP_CIPHER_CTX_set_padding(ctx, 0);
-        if (EVP_DecryptUpdate(ctx, (unsigned char *)&plain[off], &outl,
-                              (const unsigned char *)data + off, (int)(realEnd - off)) != 1) {
-            err = "DecryptUpdate thất bại"; EVP_CIPHER_CTX_free(ctx); return false;
-        }
-        EVP_DecryptFinal_ex(ctx, (unsigned char *)&plain[off] + outl, &finl);
-        off = realEnd;
+        if (EVP_DecryptUpdate(ctx, &dec[0], &outl, &enc[0], (int)n) != 1) { err = "DecryptUpdate failed"; ok = false; break; }
+        EVP_DecryptFinal_ex(ctx, &dec[0] + outl, &finl);
+        if (fwrite(&dec[0], 1, n, out) != n) { err = "not enough free storage"; ok = false; break; }
+        off += n;
     }
     EVP_CIPHER_CTX_free(ctx);
-    return true;
+    fclose(in);
+    if (fclose(out) != 0 && ok) { err = "not enough free storage"; ok = false; }
+    return ok;
 }
 
-static bool xzDecodeOne(const unsigned char *in, size_t inSize, std::string &out, std::string &err)
+// Decodes the stream held in in[pos, end) and appends it to out.
+static bool xzDecodeOne(FILE *in, long pos, long end, FILE *out, std::string &err)
 {
     struct xz_dec *s = xz_dec_init(XZ_DYNALLOC, 64u << 20);
-    if (!s) { err = "xz_dec_init thất bại (hết bộ nhớ)"; return false; }
+    if (!s) { err = "xz_dec_init failed (out of memory)"; return false; }
+    if (fseek(in, pos, SEEK_SET) != 0) { err = "seek failed"; xz_dec_end(s); return false; }
 
+    std::vector<unsigned char> ibuf(CHUNK_SIZE), obuf(CHUNK_SIZE);
     struct xz_buf b;
-    b.in = in; b.in_pos = 0; b.in_size = inSize;
-    std::vector<unsigned char> buf(1u << 20);
-    b.out = &buf[0]; b.out_pos = 0; b.out_size = buf.size();
+    b.in = &ibuf[0]; b.in_pos = 0; b.in_size = 0;
+    b.out = &obuf[0]; b.out_pos = 0; b.out_size = obuf.size();
 
+    long left = end - pos;
     bool ok = false;
     for (;;) {
+        if (b.in_pos == b.in_size && left > 0) {
+            size_t want = left < (long)ibuf.size() ? (size_t)left : ibuf.size();
+            size_t got = fread(&ibuf[0], 1, want, in);
+            left = got ? left - (long)got : 0;
+            b.in_pos = 0; b.in_size = got;
+        }
         size_t inBefore = b.in_pos;
         enum xz_ret r = xz_dec_run(s, &b);
         size_t produced = b.out_pos;
-        if (produced > 0) { out.append((const char *)&buf[0], produced); b.out_pos = 0; }
+        if (produced > 0) {
+            if (fwrite(&obuf[0], 1, produced, out) != produced) { err = "not enough free storage"; break; }
+            b.out_pos = 0;
+        }
         if (r == XZ_STREAM_END) { ok = true; break; }
         if (r == XZ_OK || r == XZ_UNSUPPORTED_CHECK) {
-            if (b.in_pos == inBefore && produced == 0) { err = "stream XZ bị cắt cụt hoặc không tiến triển"; break; }
+            if (b.in_pos == inBefore && produced == 0 && left == 0) { err = "XZ stream is truncated"; break; }
             continue;
         }
         char tmp[48];
-        sprintf(tmp, "xz lỗi mã %d", (int)r);
+        sprintf(tmp, "xz error %d", (int)r);
         err = tmp;
         break;
     }
@@ -136,86 +187,110 @@ static bool xzDecodeOne(const unsigned char *in, size_t inSize, std::string &out
     return ok;
 }
 
-bool xzDecodeAll(const std::string &plain, std::string &payload, size_t &xzOffset, std::string &err)
+bool xzDecodeFile(const std::string &plainPath, const std::string &outPath, size_t &xzOffset, std::string &err)
 {
     static bool inited = false;
     if (!inited) { xz_crc32_init(); xz_crc64_init(); inited = true; }
 
-    std::vector<size_t> starts;
-    long p = findBytes(plain, XZ_MAGIC, sizeof(XZ_MAGIC), 0);
-    while (p >= 0) { starts.push_back((size_t)p); p = findBytes(plain, XZ_MAGIC, sizeof(XZ_MAGIC), (size_t)p + 1); }
-    if (starts.empty()) { err = "không thấy magic XZ trong ZDB4.0"; return false; }
+    FILE *in = fopen(plainPath.c_str(), "rb");
+    if (!in) { err = "cannot open the decrypted file"; return false; }
+    long total = fileSizeOf(in);
 
-    payload.clear();
-    xzOffset = starts[0];
-    bool any = false;
+    std::vector<long> starts;
+    long p = findInFile(in, XZ_MAGIC, sizeof(XZ_MAGIC), 0);
+    while (p >= 0) { starts.push_back(p); p = findInFile(in, XZ_MAGIC, sizeof(XZ_MAGIC), p + 1); }
+    if (starts.empty()) { err = "no XZ data in the ZDB4.0 file"; fclose(in); return false; }
+
+    FILE *out = fopen(outPath.c_str(), "wb");
+    if (!out) { err = "cannot write temporary file"; fclose(in); return false; }
+    xzOffset = (size_t)starts[0];
+    bool any = false, full = false;
     std::string lastErr;
-    for (size_t i = 0; i < starts.size(); ++i) {
-        size_t s = starts[i];
-        size_t e = (i + 1 < starts.size()) ? starts[i + 1] : plain.size();
-        // xzDecodeOne appends to its output: decode into payload directly (no per-stream copy, no
-        // reallocation of the whole payload per stream). A failed stream is cut back out.
-        size_t before = payload.size();
+    for (size_t i = 0; i < starts.size() && !full; ++i) {
+        long end = (i + 1 < starts.size()) ? starts[i + 1] : total;
+        long before = ftell(out);
         std::string e1;
-        if (xzDecodeOne((const unsigned char *)plain.data() + s, e - s, payload, e1)) {
+        if (xzDecodeOne(in, starts[i], end, out, e1)) {
             any = true;
         } else {
-            payload.resize(before);
+            // A failed stream is cut back out of the output.
+            fflush(out);
+            if (ftruncate(fileno(out), before) != 0 || fseek(out, before, SEEK_SET) != 0) full = true;
+            if (e1 == "not enough free storage") full = true;
             lastErr = e1;
         }
     }
-    if (!any) { err = "không giải nén được stream XZ nào: " + lastErr; return false; }
+    fclose(in);
+    if (fclose(out) != 0) full = true;
+    if (full) { err = "not enough free storage"; return false; }
+    if (!any) { err = "could not unpack any XZ stream: " + lastErr; return false; }
     return true;
 }
 
-static unsigned be16(const std::string &s, size_t o) { return ((unsigned char)s[o] << 8) | (unsigned char)s[o + 1]; }
-static unsigned be32(const std::string &s, size_t o)
+static unsigned be16(const unsigned char *s) { return (s[0] << 8) | s[1]; }
+static unsigned be32(const unsigned char *s)
 {
-    return ((unsigned)(unsigned char)s[o] << 24) | ((unsigned)(unsigned char)s[o + 1] << 16)
-         | ((unsigned)(unsigned char)s[o + 2] << 8) | (unsigned)(unsigned char)s[o + 3];
+    return ((unsigned)s[0] << 24) | ((unsigned)s[1] << 16) | ((unsigned)s[2] << 8) | (unsigned)s[3];
 }
 
-std::vector<Span> splitSqlite(const std::string &buf)
+static bool sqliteAt(FILE *f, long pos)
+{
+    char m[sizeof(SQLITE_MAGIC)];
+    return fseek(f, pos, SEEK_SET) == 0 && fread(m, 1, sizeof(m), f) == sizeof(m)
+        && memcmp(m, SQLITE_MAGIC, sizeof(m)) == 0;
+}
+
+std::vector<Span> splitSqliteFile(const std::string &path)
 {
     std::vector<Span> parts;
-    size_t pos = 0;
-    bool have = false;
-    {
-        for (size_t i = 0; i + sizeof(SQLITE_MAGIC) <= buf.size(); ++i) {
-            if (memcmp(buf.data() + i, SQLITE_MAGIC, sizeof(SQLITE_MAGIC)) == 0) { pos = i; have = true; break; }
-        }
-    }
-    while (have && pos < buf.size()) {
+    FILE *f = fopen(path.c_str(), "rb");
+    if (!f) return parts;
+    const unsigned char *magic = (const unsigned char *)SQLITE_MAGIC;
+    long total = fileSizeOf(f);
+    long pos = findInFile(f, magic, sizeof(SQLITE_MAGIC), 0);
+    while (pos >= 0 && pos < total) {
         size_t size = 0;
-        if (pos + 100 <= buf.size()) {
-            unsigned ps = be16(buf, pos + 16);
+        unsigned char head[100];
+        if (fseek(f, pos, SEEK_SET) == 0 && fread(head, 1, sizeof(head), f) == sizeof(head)) {
+            unsigned ps = be16(head + 16);
             if (ps == 1) ps = 65536;
-            unsigned pc = be32(buf, pos + 28);
+            unsigned pc = be32(head + 28);
             bool okPs = (ps >= 512 && ps <= 65536 && (ps & (ps - 1)) == 0);
-            if (okPs && pc > 0 && pos + (size_t)ps * pc <= buf.size()) size = (size_t)ps * pc;
+            if (okPs && pc > 0 && (unsigned long long)ps * pc <= (unsigned long long)(total - pos))
+                size = (size_t)ps * pc;
         }
-        size_t next = size ? pos + size : 0;
-        bool magicAtNext = size && next + sizeof(SQLITE_MAGIC) <= buf.size()
-                        && memcmp(buf.data() + next, SQLITE_MAGIC, sizeof(SQLITE_MAGIC)) == 0;
-        if (!size || (!magicAtNext && next != buf.size())) {
-            // Header is untrusted: cut at the next SQLite magic or end of buffer.
-            size_t n = buf.size();
-            for (size_t i = pos + 1; i + sizeof(SQLITE_MAGIC) <= buf.size(); ++i) {
-                if (memcmp(buf.data() + i, SQLITE_MAGIC, sizeof(SQLITE_MAGIC)) == 0) { n = i; break; }
-            }
-            next = n;
-            size = next - pos;
+        long next = size ? pos + (long)size : 0;
+        if (!size || (next != total && !sqliteAt(f, next))) {
+            // Header is untrusted: cut at the next SQLite magic or end of file.
+            long n = findInFile(f, magic, sizeof(SQLITE_MAGIC), pos + 1);
+            next = n < 0 ? total : n;
+            size = (size_t)(next - pos);
         }
-        Span sp; sp.offset = pos; sp.size = size;
+        Span sp; sp.offset = (size_t)pos; sp.size = size;
         parts.push_back(sp);
-        have = false;
-        if (next < buf.size()) {
-            for (size_t i = next; i + sizeof(SQLITE_MAGIC) <= buf.size(); ++i) {
-                if (memcmp(buf.data() + i, SQLITE_MAGIC, sizeof(SQLITE_MAGIC)) == 0) { pos = i; have = true; break; }
-            }
-        }
+        pos = next < total ? findInFile(f, magic, sizeof(SQLITE_MAGIC), next) : -1;
     }
+    fclose(f);
     return parts;
+}
+
+bool copySpan(const std::string &inPath, const Span &span, const std::string &outPath)
+{
+    FILE *in = fopen(inPath.c_str(), "rb");
+    if (!in) return false;
+    FILE *out = fopen(outPath.c_str(), "wb");
+    if (!out) { fclose(in); return false; }
+    std::vector<char> buf(CHUNK_SIZE);
+    size_t left = span.size;
+    bool ok = (fseek(in, (long)span.offset, SEEK_SET) == 0);
+    while (ok && left > 0) {
+        size_t n = left < buf.size() ? left : buf.size();
+        ok = fread(&buf[0], 1, n, in) == n && fwrite(&buf[0], 1, n, out) == n;
+        left -= n;
+    }
+    fclose(in);
+    if (fclose(out) != 0) ok = false;
+    return ok;
 }
 
 std::vector<std::string> parseTocNames(const std::string &plain, size_t xzStart)
@@ -299,6 +374,35 @@ static bool inflateAuto(const std::string &in, std::string &out)
     }
     inflateEnd(&zs);
     return ret == Z_STREAM_END;
+}
+
+bool inflateFile(const std::string &inPath, const std::string &outPath)
+{
+    FILE *in = fopen(inPath.c_str(), "rb");
+    if (!in) return false;
+    FILE *out = fopen(outPath.c_str(), "wb");
+    if (!out) { fclose(in); return false; }
+    z_stream zs;
+    memset(&zs, 0, sizeof(zs));
+    int ret = inflateInit2(&zs, 15 + 32);
+    std::vector<unsigned char> ibuf(CHUNK_SIZE), obuf(CHUNK_SIZE);
+    while (ret == Z_OK) {
+        if (zs.avail_in == 0) {
+            zs.avail_in = (uInt)fread(&ibuf[0], 1, ibuf.size(), in);
+            zs.next_in  = &ibuf[0];
+            if (zs.avail_in == 0) break;
+        }
+        zs.next_out  = &obuf[0];
+        zs.avail_out = (uInt)obuf.size();
+        ret = inflate(&zs, Z_NO_FLUSH);
+        if (ret != Z_OK && ret != Z_STREAM_END) break;
+        size_t produced = obuf.size() - zs.avail_out;
+        if (fwrite(&obuf[0], 1, produced, out) != produced) { ret = Z_ERRNO; break; }
+    }
+    inflateEnd(&zs);
+    fclose(in);
+    bool closed = (fclose(out) == 0);
+    return closed && ret == Z_STREAM_END;
 }
 
 static bool waitFd(int fd, bool forWrite, int ms)
@@ -437,6 +541,157 @@ bool httpsGet(const std::string &host, int port, const std::string &path, const 
         if (inflateAuto(raw, plain)) raw.swap(plain); else info += " | gzip decode failed";
     }
     body.swap(raw);
+    return true;
+}
+
+namespace {
+
+struct TlsConn {
+    int fd; SSL_CTX *ctx; SSL *ssl;
+    TlsConn() : fd(-1), ctx(0), ssl(0) {}
+    ~TlsConn()
+    {
+        if (ssl) { SSL_shutdown(ssl); SSL_free(ssl); }
+        if (ctx) SSL_CTX_free(ctx);
+        if (fd >= 0) close(fd);
+    }
+    bool open(const std::string &host, int port, int timeoutSec, std::string &info);
+};
+
+bool TlsConn::open(const std::string &host, int port, int timeoutSec, std::string &info)
+{
+    static bool inited = false;
+    if (!inited) { SSL_library_init(); SSL_load_error_strings(); OpenSSL_add_all_algorithms(); inited = true; }
+
+    struct addrinfo hints, *res = 0;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    char portStr[16];
+    sprintf(portStr, "%d", port);
+    if (getaddrinfo(host.c_str(), portStr, &hints, &res) != 0 || !res) { info = "DNS failed"; return false; }
+    for (struct addrinfo *ai = res; ai; ai = ai->ai_next) {
+        fd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+        if (fd < 0) continue;
+        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+        int c = connect(fd, ai->ai_addr, ai->ai_addrlen);
+        if (c == 0 || (errno == EINPROGRESS && waitFd(fd, true, timeoutSec * 1000))) {
+            int soerr = 0;
+            socklen_t sl = sizeof(soerr);
+            getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &sl);
+            if (soerr == 0) break;
+        }
+        close(fd);
+        fd = -1;
+    }
+    freeaddrinfo(res);
+    if (fd < 0) { info = "connect failed"; return false; }
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
+    struct timeval tv;
+    tv.tv_sec = timeoutSec; tv.tv_usec = 0;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
+    ctx = SSL_CTX_new(TLS_client_method());
+    if (!ctx) { info = "SSL_CTX_new failed: " + lastSslError(); return false; }
+    SSL_CTX_set_min_proto_version(ctx, TLS1_2_VERSION);
+    SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);
+    ssl = SSL_new(ctx);
+    if (!ssl) { info = "SSL_new failed"; return false; }
+    SSL_set_fd(ssl, fd);
+    SSL_set_tlsext_host_name(ssl, host.c_str());
+    if (SSL_connect(ssl) != 1) { info = "TLS handshake failed: " + lastSslError(); return false; }
+    info = std::string(SSL_get_version(ssl)) + " " + SSL_get_cipher(ssl);
+    return true;
+}
+
+// Writes an HTTP body to a file, undoing chunked transfer encoding on the fly.
+struct BodySink {
+    FILE *f; bool chunked, done, failed; long bytes; size_t left; std::string line; int skip;
+    BodySink() : f(0), chunked(false), done(false), failed(false), bytes(0), left(0), skip(0) {}
+    void write(const char *p, size_t n)
+    {
+        if (n && fwrite(p, 1, n, f) != n) failed = true;
+        bytes += (long)n;
+    }
+    void feed(const char *p, size_t n)
+    {
+        if (!chunked) { write(p, n); return; }
+        while (n > 0 && !done && !failed) {
+            if (skip > 0) { --skip; ++p; --n; continue; }          // CRLF after a chunk
+            if (left > 0) {
+                size_t k = n < left ? n : left;
+                write(p, k); p += k; n -= k; left -= k;
+                if (left == 0) skip = 2;
+                continue;
+            }
+            char c = *p++; --n;                                     // chunk size line
+            if (c != '\n') { line += c; continue; }
+            left = (size_t)strtoul(line.c_str(), NULL, 16);
+            line.clear();
+            if (left == 0) done = true;
+        }
+    }
+};
+
+}
+
+bool httpsGetToFile(const std::string &host, int port, const std::string &path, const std::string &extraHeaders,
+                    int timeoutSec, const std::string &outPath, long &bytes, int &status, std::string &info)
+{
+    bytes = 0;
+    status = 0;
+    info.clear();
+    TlsConn conn;
+    if (!conn.open(host, port, timeoutSec, info)) return false;
+
+    std::string req = "GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\n" + extraHeaders +
+                      "Accept-Encoding: identity\r\nConnection: close\r\n\r\n";
+    size_t sent = 0;
+    while (sent < req.size()) {
+        int n = SSL_write(conn.ssl, req.data() + sent, (int)(req.size() - sent));
+        if (n <= 0) { info += " | SSL_write failed: " + lastSslError(); return false; }
+        sent += (size_t)n;
+    }
+
+    std::string head;
+    char buf[16384];
+    BodySink sink;
+    bool gz = false, inBody = false;
+    while (!sink.done && !sink.failed) {
+        int n = SSL_read(conn.ssl, buf, sizeof(buf));
+        if (n <= 0) break;
+        if (inBody) { sink.feed(buf, (size_t)n); continue; }
+        head.append(buf, (size_t)n);
+        size_t he = head.find("\r\n\r\n");
+        if (he == std::string::npos) {
+            if (head.size() > 65536) break;
+            continue;
+        }
+        if (head.compare(0, 5, "HTTP/") != 0) break;
+        size_t sp = head.find(' ');
+        status = (sp == std::string::npos) ? 0 : atoi(head.c_str() + sp + 1);
+        std::string low = lowerStr(head.substr(0, he));
+        sink.chunked = low.find("transfer-encoding: chunked") != std::string::npos;
+        gz = low.find("content-encoding: gzip") != std::string::npos || low.find("content-encoding: deflate") != std::string::npos;
+        sink.f = fopen(outPath.c_str(), "wb");
+        if (!sink.f) { info += " | cannot write temporary file"; return false; }
+        inBody = true;
+        sink.feed(head.data() + he + 4, head.size() - he - 4);
+    }
+    if (!inBody) { info += " | no valid HTTP response"; return false; }
+    if (fclose(sink.f) != 0) sink.failed = true;
+    if (sink.failed) { info += " | not enough free storage"; return false; }
+    bytes = sink.bytes;
+    if (gz) {
+        std::string tmp = outPath + ".inflated";
+        if (inflateFile(outPath, tmp) && rename(tmp.c_str(), outPath.c_str()) == 0) {
+            FILE *f = fopen(outPath.c_str(), "rb");
+            if (f) { bytes = fileSizeOf(f); fclose(f); }
+        } else {
+            info += " | gzip decode failed";
+        }
+    }
     return true;
 }
 

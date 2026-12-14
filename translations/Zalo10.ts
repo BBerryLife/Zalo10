@@ -112,4 +112,26 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>ChatSwipeGuide</name>
+    <message>
+        <source>Swipe right to leave the chat.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PullFilterGuide</name>
+    <message>
+        <source>Pull the list down to filter your chats.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>

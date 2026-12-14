@@ -37,7 +37,7 @@ QString ApplicationUI::exportLog()
     QString srcPath  = QDir::homePath() + "/zalo10_runtime.log";
     QString destDir  = "/accounts/1000/shared/documents/zalo10/log";
     QString stamp    = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
-    QString destPath = destDir + "/zalo10_log_" + stamp + ".txt";
+    QString destPath = destDir + "/zalo10_log_" + stamp + ".log";
 
     QDir dir;
     if (!dir.exists(destDir) && !dir.mkpath(destDir)) {
@@ -54,7 +54,7 @@ QString ApplicationUI::exportLog()
 
     // The headless service keeps its own log next to the app's; export it alongside with the same stamp.
     const QString serviceSrc  = QDir::homePath() + "/zalo10_service.log";
-    const QString serviceDest = destDir + "/zalo10_service_log_" + stamp + ".txt";
+    const QString serviceDest = destDir + "/zalo10_service_log_" + stamp + ".log";
     if (QFile::exists(serviceSrc)) {
         bool serviceOk = QFile::copy(serviceSrc, serviceDest);
         qWarning() << "[App] exportLog service:" << (serviceOk ? "success ->" : "FAILED ->") << serviceDest;

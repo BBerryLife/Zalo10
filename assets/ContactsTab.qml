@@ -8,7 +8,8 @@ import "lists/pager.js" as Pager
 NavigationPane {
     id: contactsNav
     signal myProfileRequested()
-    peekEnabled: false
+    // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
+    peekEnabled: contactsNav.top ? contactsNav.top.slimChat === true : false
 
     // A chat page opened from here stays alive after it is popped (the pane does not delete it): empty it so it stops
     // reacting to every service signal and gives its rows back.

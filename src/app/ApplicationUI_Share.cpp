@@ -26,7 +26,7 @@ static QString mimeTypeForVideoPath(const QString &path)
     if (lower.endsWith(".ppt"))  return "application/vnd.ms-powerpoint";
     if (lower.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     if (lower.endsWith(".xls"))  return "application/vnd.ms-excel";
-    if (lower.endsWith(".txt"))  return "text/plain";
+    if (lower.endsWith(".txt") || lower.endsWith(".log")) return "text/plain";
     if (lower.endsWith(".epub")) return "application/epub+zip";
     if (lower.endsWith(".apk"))  return "application/vnd.android.package-archive";
     if (lower.endsWith(".cer"))  return "application/x-x509-ca-cert";

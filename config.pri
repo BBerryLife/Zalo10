@@ -74,6 +74,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/PollVotersSheet.qml) \
         $$quote($$BASEDIR/assets/ProfileInfoRow.qml) \
         $$quote($$BASEDIR/assets/ProfileView.qml) \
+        $$quote($$BASEDIR/assets/PullFilterGuide.qml) \
         $$quote($$BASEDIR/assets/QuickMessageEditSheet.qml) \
         $$quote($$BASEDIR/assets/QuickMessagesSheet.qml) \
         $$quote($$BASEDIR/assets/ReactionPickerSheet.qml) \
@@ -121,6 +122,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/ChatSending.qml) \
         $$quote($$BASEDIR/assets/chat/ChatSession.qml) \
         $$quote($$BASEDIR/assets/chat/ChatSlimMenu.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatSwipeGuide.qml) \
         $$quote($$BASEDIR/assets/chat/ChatThreadEventConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatTitleBar.qml) \
         $$quote($$BASEDIR/assets/chat/ChatVideoPicker.qml) \

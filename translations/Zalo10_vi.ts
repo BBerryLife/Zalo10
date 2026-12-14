@@ -2859,4 +2859,26 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
         <translation>Không tìm thấy liên hệ hoặc nhóm</translation>
     </message>
 </context>
+<context>
+    <name>ChatSwipeGuide</name>
+    <message>
+        <source>Swipe right to leave the chat.</source>
+        <translation>Vuốt sang phải để thoát khung chat.</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>Chạm để tiếp tục</translation>
+    </message>
+</context>
+<context>
+    <name>PullFilterGuide</name>
+    <message>
+        <source>Pull the list down to filter your chats.</source>
+        <translation>Kéo danh sách xuống để lọc hội thoại.</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>Chạm để tiếp tục</translation>
+    </message>
+</context>
 </TS>

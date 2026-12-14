@@ -128,6 +128,26 @@ Page {
         if (!chatViewPage.slimMenuRef) chatViewPage.slimMenuRef = slimMenuDef.createObject();
         chatViewPage.slimMenuRef.open();
     }
+    // Slim chat view is left by swiping (no Back button): say so once, the first time a chat opens that way.
+    property variant swipeGuideRef: null
+    onSlimChatChanged: { chatViewPage.syncSwipeGuide(); }
+    function syncSwipeGuide() {
+        if (!chatViewPage.slimChat || chatViewPage.swipeGuideRef || app.getFlag("slimGuideShown", false)) return;
+        var guide = swipeGuideDef.createObject();
+        if (!guide) return;
+        app.setFlag("slimGuideShown", true);
+        chatViewPage.swipeGuideRef = guide;
+        swipeGuideCon.target = guide;
+        chatRoot.add(guide);
+    }
+    function closeSwipeGuide() {
+        var guide = chatViewPage.swipeGuideRef;
+        if (!guide) return;
+        chatViewPage.swipeGuideRef = null;
+        swipeGuideCon.target = null;
+        chatRoot.remove(guide);
+        guide.destroy();
+    }
 
     onThreadIdChanged: {
         chatViewPage.initialized = false;
@@ -147,33 +167,10 @@ Page {
     }
 
     content: Container {
-        // Slim chat view: no action bar, so a one-finger swipe in from the left edge leaves the chat.
+        id: chatRoot
         layout: DockLayout {}
         horizontalAlignment: HorizontalAlignment.Fill
         verticalAlignment: VerticalAlignment.Fill
-
-        // Touches of every child reach this container too (default propagation), so the gesture is read here:
-        // a finger that lands in the left part of the screen and moves right, mostly flat, leaves the chat.
-        property real swipeX: -1
-        property real swipeY: 0
-        onTouch: {
-            if (!chatViewPage.slimChat) return;
-            if (event.isDown()) {
-                swipeX = (event.windowX < ui.du(18)) ? event.windowX : -1;
-                swipeY = event.windowY;
-            } else if (event.isMove()) {
-                if (swipeX >= 0) {
-                    var dx = event.windowX - swipeX;
-                    var dy = Math.abs(event.windowY - swipeY);
-                    if (dx > ui.du(14) && dy < dx / 2) {
-                        swipeX = -1;
-                        chatViewPage.popRequested = true;
-                    }
-                }
-            } else {
-                swipeX = -1;
-            }
-        }
 
         Container {
             layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
@@ -851,7 +848,7 @@ Page {
     property bool tailForGroup: false
     property variant tailList: []
     onIsGroupChanged: { chatViewPage.syncTailActions(); }
-    onCreationCompleted: { chatViewPage.syncTailActions(); }
+    onCreationCompleted: { chatViewPage.syncTailActions(); chatViewPage.syncSwipeGuide(); }
 
     // Forwarders: other files call these through chatViewPage; the code lives in chat/ChatHistory, ChatSending and ChatSearch.
     function safeReplaceRow(idx, row) { return chatHistory.safeReplaceRow(idx, row); }
@@ -1075,6 +1072,12 @@ Page {
         },
         // Inline so the menu keeps this page's ids.
         ComponentDefinition { id: slimMenuDef; ChatSlimMenu {} },
+        ComponentDefinition { id: swipeGuideDef; source: "asset:///chat/ChatSwipeGuide.qml" },
+        Connections {
+            id: swipeGuideCon
+            target: null
+            onFinished: { chatViewPage.closeSwipeGuide(); }
+        },
         ComponentDefinition { id: forwardSheetDef; source: "ForwardPickerSheet.qml" },
         ComponentDefinition { id: photoPreviewDef; source: "PhotoPreviewSheet.qml" },
         Connections {

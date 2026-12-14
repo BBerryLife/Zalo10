@@ -2628,4 +2628,26 @@ Check your connection and tap Refresh.</source>
         <translation>发送消息</translation>
     </message>
 </context>
+<context>
+    <name>ChatSwipeGuide</name>
+    <message>
+        <source>Swipe right to leave the chat.</source>
+        <translation>向右滑动即可退出聊天。</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>点按继续</translation>
+    </message>
+</context>
+<context>
+    <name>PullFilterGuide</name>
+    <message>
+        <source>Pull the list down to filter your chats.</source>
+        <translation>下拉列表即可筛选聊天。</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>点按继续</translation>
+    </message>
+</context>
 </TS>

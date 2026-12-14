@@ -7,7 +7,8 @@ import "lists/pager.js" as Pager
 NavigationPane {
     id: invitesNav
     signal myProfileRequested()
-    peekEnabled: false
+    // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
+    peekEnabled: invitesNav.top ? invitesNav.top.slimChat === true : false
 
     property string selfName: ""
     property string selfAvatar: ""

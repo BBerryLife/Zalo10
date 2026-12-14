@@ -35,7 +35,7 @@
 namespace {
 
 const int PS_CONFIRM_TIMEOUT_MS  = 10 * 60 * 1000;
-const int PS_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+const int PS_DOWNLOAD_TIMEOUT_MS = 20 * 60 * 1000;   // large accounts: hundreds of MB over Wi-Fi
 const int PS_SLICE_MS            = 30;
 
 struct PsRow {
@@ -49,13 +49,12 @@ struct PsRow {
 struct PsPart {
     QString       shortId;
     bool          isGroup;
-    QList<PsRow>  rows;
+    int           rowCount;    // rows in ChatContent; they stay on disk and are read one at a time
     QString       threadLong;
     QString       schema;      // diagnostics: tables(columns) found in the part database
     int           apiRows;     // diagnostics: rows in ApiSafe
-    QSet<QString> longIds;     // diagnostics: 17-19 digit numbers seen in message contents
     QString       filePath;    // the part's SQLite file (kept for unmatched parts, see psPendingDir())
-    PsPart() : isGroup(false), apiRows(0) {}
+    PsPart() : isGroup(false), rowCount(0), apiRows(0) {}
 };
 
 // shared by the automatic import (Tick) and the manual matching (Match)
@@ -356,9 +355,40 @@ inline const char *psInsertSql()
            "VALUES (?,?,?,?,?,?,?,?,?,?)";
 }
 
+inline const char *psRowSql()
+{
+    return "SELECT SenderId, CliMsgId, GlbMsgId, MsgType, TimeStamp, MsgContent FROM ChatContent";
+}
+
+inline PsRow psReadRow(sqlite3_stmt *st)
+{
+    PsRow r;
+    r.sender  = QString::number((qlonglong)sqlite3_column_int64(st, 0));
+    r.cli     = QString::number((qlonglong)sqlite3_column_int64(st, 1));
+    r.glb     = QString::number((qlonglong)sqlite3_column_int64(st, 2));
+    r.type    = sqlite3_column_int(st, 3);
+    r.ts      = (qint64)sqlite3_column_int64(st, 4);
+    const unsigned char *c = sqlite3_column_text(st, 5);
+    r.content = c ? QString::fromUtf8((const char *)c) : QString();
+    return r;
+}
+
+// Removes a phone-sync work folder: files and one level of sub folders.
+inline void psRemoveDir(const QString &path)
+{
+    QDir dir(path);
+    if (!dir.exists()) return;
+    foreach (const QString &sub, dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) psRemoveDir(dir.filePath(sub));
+    foreach (const QString &f, dir.entryList(QDir::Files | QDir::Hidden)) dir.remove(f);
+    QDir().rmdir(path);
+}
+
+// Work folder on flash storage. Not QDir::tempPath(): files there can be RAM-backed and are wiped anyway.
+inline QString psWorkRoot() { return QDir::homePath() + "/phonesync_work"; }
+
 class PsDecodeThread : public QThread {
 public:
-    QByteArray    crypt;
+    QString       cryptPath;
     QString       keyHex;
     QString       tmpDir;
     QList<PsPart> parts;
@@ -373,43 +403,54 @@ protected:
     void run()
     {
         using namespace PhoneSyncCore;
-        std::string plain, e;
+        std::string e;
         bool footer = false;
-        // Decrypt straight from the ciphertext byte array: no std::string copy of the 79 MB blob.
-        if (!decryptDbCrypt(crypt.constData(), (size_t)crypt.size(), std::string(keyHex.toLatin1().constData()),
-                            plain, footer, e)) {
+        QDir().mkpath(tmpDir);
+        const QString plainPath   = tmpDir + "/plain.bin";
+        const QString payloadPath = tmpDir + "/payload.bin";
+        const std::string plainName   = QFile::encodeName(plainPath).constData();
+        const std::string payloadName = QFile::encodeName(payloadPath).constData();
+
+        // Each step reads one file and writes the next, then deletes its input: memory use stays flat
+        // whatever the size of the backup.
+        if (!decryptDbCryptFile(std::string(QFile::encodeName(cryptPath).constData()), plainName,
+                                std::string(keyHex.toLatin1().constData()), footer, e)) {
             err = QString::fromUtf8(e.c_str());
-            crypt.clear();
             return;
         }
-        crypt.clear();          // the ciphertext is not needed any more
-        if (plain.compare(0, 6, "ZDB4.0") != 0) {
-            err = QString::fromUtf8("wrong key or not a ZDB4.0 file"); return;
-        }
-        std::string payload;
-        size_t xzOff = 0;
-        if (!xzDecodeAll(plain, payload, xzOff, e)) { err = QString::fromUtf8(e.c_str()); return; }
-        std::vector<std::string> names = parseTocNames(plain, xzOff);
+        QFile::remove(cryptPath);
         {
+            QFile pf(plainPath);
+            if (!pf.open(QIODevice::ReadOnly) || pf.read(6) != QByteArray("ZDB4.0")) {
+                err = QString::fromUtf8("wrong key or not a ZDB4.0 file"); return;
+            }
+        }
+        size_t xzOff = 0;
+        if (!xzDecodeFile(plainName, payloadName, xzOff, e)) { err = QString::fromUtf8(e.c_str()); return; }
+
+        std::vector<std::string> names;
+        {
+            // Only the table of contents in front of the first XZ stream is read back.
+            QFile pf(plainPath);
+            QByteArray head;
+            if (pf.open(QIODevice::ReadOnly)) head = pf.read(qMin((qint64)xzOff, (qint64)(8 * 1024 * 1024)));
+            names = parseTocNames(std::string(head.constData(), (size_t)head.size()), (size_t)head.size());
             // Digits are masked as '#', other non-printable bytes as '.', so no ids end up in the log.
-            size_t n = xzOff < plain.size() ? xzOff : plain.size();
-            tocSize = (qint64)n;
-            if (n > 1200) n = 1200;
+            tocSize = (qint64)xzOff;
+            const int n = qMin(head.size(), 1200);
             QString pv;
-            for (size_t k = 0; k < n; ++k) {
-                unsigned char c = (unsigned char)plain[k];
+            for (int k = 0; k < n; ++k) {
+                unsigned char c = (unsigned char)head.at(k);
                 pv += (c >= '0' && c <= '9') ? QChar('#') : ((c >= 32 && c < 127) ? QChar((char)c) : QChar('.'));
             }
             tocPreview = pv;
         }
-        // The ZDB buffer is only needed for the XZ streams above: free it before the big copies below.
-        std::string().swap(plain);
-        qDebug() << "[PhoneSync] decoded payload bytes" << (qint64)payload.size();
+        QFile::remove(plainPath);
+        qDebug() << "[PhoneSync] decoded payload bytes" << QFile(payloadPath).size();
 
-        std::vector<Span> spans = splitSqlite(payload);
+        std::vector<Span> spans = splitSqliteFile(payloadName);
 
-        // Pass 1: every part goes to its own file. Only the file is kept, not its rows.
-        QDir().mkpath(tmpDir);
+        // Pass 1: every part goes to its own file.
         for (size_t i = 0; i < spans.size(); ++i) {
             PsPart part;
             QString name = (names.size() == spans.size()) ? QString::fromLatin1(names[i].c_str())
@@ -420,19 +461,16 @@ protected:
             part.shortId = digits;
 
             QString path = tmpDir + QString("/part_%1.sqlite").arg((int)i);
-            QFile f(path);
-            if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { err = "cannot write temporary file"; return; }
-            f.write(payload.data() + spans[i].offset, (qint64)spans[i].size);
-            f.close();
+            if (!copySpan(payloadName, spans[i], std::string(QFile::encodeName(path).constData()))) {
+                err = QString::fromUtf8("not enough free storage"); return;
+            }
             // Kept until the import: unmatched parts move to psPendingDir(), the rest are deleted then.
             part.filePath = path;
             parts.append(part);
         }
-        // Every part is on disk now: drop the decoded payload before the rows are read into memory.
-        std::string().swap(payload);
-        std::vector<Span>().swap(spans);
+        QFile::remove(payloadPath);
 
-        // Pass 2: schema and diagnostics per part, then its rows.
+        // Pass 2: schema, row count and diagnostics per part. Rows stay on disk.
         for (int pi = 0; pi < parts.size(); ++pi) {
             PsPart &part = parts[pi];
             sqlite3 *db = 0;
@@ -486,27 +524,8 @@ protected:
                     }
                 }
                 sqlite3_stmt *st = 0;
-                const char *sql = "SELECT SenderId, CliMsgId, GlbMsgId, MsgType, TimeStamp, MsgContent FROM ChatContent";
-                if (sqlite3_prepare_v2(db, sql, -1, &st, 0) == SQLITE_OK) {
-                    while (sqlite3_step(st) == SQLITE_ROW) {
-                        PsRow r;
-                        r.sender  = QString::number((qlonglong)sqlite3_column_int64(st, 0));
-                        r.cli     = QString::number((qlonglong)sqlite3_column_int64(st, 1));
-                        r.glb     = QString::number((qlonglong)sqlite3_column_int64(st, 2));
-                        r.type    = sqlite3_column_int(st, 3);
-                        r.ts      = (qint64)sqlite3_column_int64(st, 4);
-                        const unsigned char *c = sqlite3_column_text(st, 5);
-                        r.content = c ? QString::fromUtf8((const char *)c) : QString();
-                        if (part.longIds.size() < 200) {
-                            int run = 0;
-                            for (int k = 0; k <= r.content.size(); ++k) {
-                                if (k < r.content.size() && r.content[k].isDigit()) { ++run; continue; }
-                                if (run >= 17 && run <= 19) part.longIds.insert(r.content.mid(k - run, run));
-                                run = 0;
-                            }
-                        }
-                        part.rows.append(r);
-                    }
+                if (sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM ChatContent", -1, &st, 0) == SQLITE_OK) {
+                    if (sqlite3_step(st) == SQLITE_ROW) part.rowCount = sqlite3_column_int(st, 0);
                     sqlite3_finalize(st);
                 }
                 sqlite3_close(db);
@@ -521,11 +540,12 @@ protected:
 class PsRawHttpsThread : public QThread {
 public:
     QString    url, userAgent, cookie;
-    QByteArray body;
+    QString    outPath;
+    qint64     bytes;
     int        status;
     bool       ok;
     QString    info;
-    PsRawHttpsThread() : status(0), ok(false) {}
+    PsRawHttpsThread() : bytes(0), status(0), ok(false) {}
 protected:
     void run()
     {
@@ -541,12 +561,14 @@ protected:
                 "Accept: */*\r\nAccept-Language: en-US\r\nCache-Control: no-store, must-revalidate\r\n"
                 "Pragma: no-cache\r\nExpires: 0\r\nSec-Fetch-Dest: empty\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Site: none\r\n";
             if (variant == 0 && !cookie.isEmpty()) hdr += std::string("Cookie: ") + cookie.toUtf8().constData() + "\r\n";
-            std::string b, inf;
+            std::string inf;
             int st = 0;
-            bool r = PhoneSyncCore::httpsGet(host.constData(), port, path.constData(), hdr, 30, b, st, inf);
-            info += QString("[v%1 %2 http=%3 bytes=%4] ").arg(variant).arg(QString::fromLatin1(inf.c_str())).arg(st).arg((int)b.size());
+            long got = 0;
+            bool r = PhoneSyncCore::httpsGetToFile(host.constData(), port, path.constData(), hdr, 30,
+                                                   std::string(QFile::encodeName(outPath).constData()), got, st, inf);
+            info += QString("[v%1 %2 http=%3 bytes=%4] ").arg(variant).arg(QString::fromLatin1(inf.c_str())).arg(st).arg((qlonglong)got);
             status = st;
-            if (r && st >= 200 && st < 300 && b.size() >= 64) { body = QByteArray(b.data(), (int)b.size()); ok = true; }
+            if (r && st >= 200 && st < 300 && got >= 64) { bytes = got; ok = true; }
         }
     }
 };
@@ -571,6 +593,12 @@ struct PhoneSyncRuntime {
     QTimer         *tick;
     int             stage;
     bool            cancelled;
+
+    QString         workDir;      // this run's folder under psWorkRoot()
+    QFile          *dlFile;       // QNetworkAccessManager download target
+    bool            dlWriteFailed;
+    sqlite3        *partDb;       // the part currently being read, row by row
+    sqlite3_stmt   *partSt;
 
     QList<PsPart>   parts;
     int             phase;
@@ -602,16 +630,34 @@ struct PhoneSyncRuntime {
     PsRawHttpsThread *rawThread;
 
     PhoneSyncRuntime() : rsaThread(0), decodeThread(0), rsa(0), pullReply(0), dlReply(0), timer(0), tick(0),
-        stage(0), cancelled(false), phase(0), pi(0), ri(0), totalRows(0), doneRows(0), ins(0), find(0), pend(0), imported(0), staged(0),
+        stage(0), cancelled(false), dlFile(0), dlWriteFailed(false), partDb(0), partSt(0), phase(0), pi(0), ri(0), totalRows(0), doneRows(0), ins(0), find(0), pend(0), imported(0), staged(0),
         dlVariant(0), dlRedirects(0), dlRound(0), dlShort(0), rawTried(false), rawThread(0) {}
 };
+
+static inline void psCloseRows(PhoneSyncRuntime *rt)
+{
+    if (rt->partSt) { sqlite3_finalize(rt->partSt); rt->partSt = 0; }
+    if (rt->partDb) { sqlite3_close(rt->partDb);    rt->partDb = 0; }
+}
+
+static inline bool psOpenRows(PhoneSyncRuntime *rt, const QString &path, const char *sql)
+{
+    psCloseRows(rt);
+    if (path.isEmpty()
+        || sqlite3_open_v2(path.toUtf8().constData(), &rt->partDb, SQLITE_OPEN_READONLY, 0) != SQLITE_OK
+        || sqlite3_prepare_v2(rt->partDb, sql, -1, &rt->partSt, 0) != SQLITE_OK) {
+        psCloseRows(rt);
+        return false;
+    }
+    return true;
+}
 
 static inline void psCleanup(PhoneSyncRuntime *rt, sqlite3 *db)
 {
     if (rt->timer) rt->timer->stop();
     if (rt->tick)  rt->tick->stop();
-    if (rt->pullReply) { rt->pullReply->abort(); rt->pullReply->deleteLater(); rt->pullReply = 0; }
-    if (rt->dlReply)   { rt->dlReply->abort();   rt->dlReply->deleteLater();   rt->dlReply = 0; }
+    if (rt->pullReply) { rt->pullReply->disconnect(); rt->pullReply->abort(); rt->pullReply->deleteLater(); rt->pullReply = 0; }
+    if (rt->dlReply)   { rt->dlReply->disconnect(); rt->dlReply->abort(); rt->dlReply->deleteLater();   rt->dlReply = 0; }
     if (rt->ins)  { sqlite3_finalize(rt->ins);  rt->ins = 0; }
     if (rt->find) { sqlite3_finalize(rt->find); rt->find = 0; }
     if (rt->pend) { sqlite3_finalize(rt->pend); rt->pend = 0; }
@@ -620,6 +666,12 @@ static inline void psCleanup(PhoneSyncRuntime *rt, sqlite3 *db)
         rt->parts[i].filePath.clear();
     }
     if (rt->rsa)  { PhoneSyncCore::rsaFree(rt->rsa); rt->rsa = 0; }
+    psCloseRows(rt);
+    if (rt->dlFile) { rt->dlFile->close(); delete rt->dlFile; rt->dlFile = 0; }
+    // A worker thread that is still running keeps its files; the next sync clears them.
+    if (!rt->workDir.isEmpty() && !(rt->decodeThread && rt->decodeThread->isRunning())
+        && !(rt->rawThread && rt->rawThread->isRunning()))
+        psRemoveDir(rt->workDir);
     (void)db;
 }
 

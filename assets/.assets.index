@@ -1,5 +1,5 @@
 1
-461
+463
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -47,6 +47,7 @@ chat/ChatSearch.qml
 chat/ChatSending.qml
 chat/ChatSession.qml
 chat/ChatSlimMenu.qml
+chat/ChatSwipeGuide.qml
 chat/ChatThreadEventConnections.qml
 chat/ChatTitleBar.qml
 chat/ChatVideoPicker.qml
@@ -433,6 +434,7 @@ PollVotersSheet.qml
 PollVoteSheet.qml
 ProfileInfoRow.qml
 ProfileView.qml
+PullFilterGuide.qml
 QuickMessageEditSheet.qml
 QuickMessagesSheet.qml
 ReactionPickerSheet.qml

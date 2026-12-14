@@ -2632,4 +2632,26 @@ Check your connection and tap Refresh.</source>
         <translation>メッセージを送る</translation>
     </message>
 </context>
+<context>
+    <name>ChatSwipeGuide</name>
+    <message>
+        <source>Swipe right to leave the chat.</source>
+        <translation>右にスワイプするとチャットを閉じます。</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>タップして続ける</translation>
+    </message>
+</context>
+<context>
+    <name>PullFilterGuide</name>
+    <message>
+        <source>Pull the list down to filter your chats.</source>
+        <translation>リストを下に引くとチャットを絞り込めます。</translation>
+    </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>タップして続ける</translation>
+    </message>
+</context>
 </TS>

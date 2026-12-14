@@ -16,10 +16,10 @@ void ZaloService::onPhoneSyncTick()
 
         QMap<QString, int> cnt;
         for (int i = 0; i < rt->parts.size(); ++i) {
-            QSet<QString> seen;
-            const QList<PsRow> &rows = rt->parts[i].rows;
-            for (int k = 0; k < rows.size(); ++k) seen.insert(rows[k].sender);
-            foreach (const QString &s, seen) cnt[s] += 1;
+            if (!psOpenRows(rt, rt->parts[i].filePath, "SELECT DISTINCT SenderId FROM ChatContent")) continue;
+            while (sqlite3_step(rt->partSt) == SQLITE_ROW)
+                cnt[QString::number((qlonglong)sqlite3_column_int64(rt->partSt, 0))] += 1;
+            psCloseRows(rt);
         }
         int best = 0;
         for (QMap<QString,int>::const_iterator it = cnt.constBegin(); it != cnt.constEnd(); ++it)
@@ -78,17 +78,6 @@ void ZaloService::onPhoneSyncTick()
                 fl += QString("%1:%2 ").arg(it.key()).arg(it.value());
             qDebug() << "[PhoneSync] id lengths (len:count) parts:" << pl << "friends:" << fl
                      << "groups:" << m_groupNames.size() << "directMatches=" << direct;
-            int partsWithLong = 0, partsHit = 0, totalHit = 0;
-            for (int i = 0; i < rt->parts.size(); ++i) {
-                const PsPart &pp = rt->parts[i];
-                if (!pp.longIds.isEmpty()) partsWithLong++;
-                int h = 0;
-                for (QSet<QString>::const_iterator it = pp.longIds.constBegin(); it != pp.longIds.constEnd(); ++it)
-                    if (known.contains(*it)) h++;
-                if (h) { partsHit++; totalHit += h; }
-            }
-            qDebug() << "[PhoneSync] long ids inside message contents: parts with any=" << partsWithLong
-                     << "parts mentioning a known friend/group=" << partsHit << "hits=" << totalHit;
         }
 
         sqlite3_prepare_v2(m_db, "SELECT threadId, senderId, dName, isMine FROM messages WHERE msgId=?", -1, &rt->find, 0);
@@ -99,27 +88,31 @@ void ZaloService::onPhoneSyncTick()
         while (rt->pi < rt->parts.size()) {
             PsPart &p = rt->parts[rt->pi];
             QString tk = psKey(p);
-            while (rt->ri < p.rows.size()) {
-                const PsRow &r = p.rows[rt->ri++];
-                bool threadKnown = rt->threadLong.contains(tk);
-                bool senderKnown = rt->senderLong.contains(r.sender);
-                if (!(threadKnown && senderKnown) && r.glb != "0" && rt->find) {
-                    sqlite3_reset(rt->find);
-                    sqlite3_bind_text(rt->find, 1, r.glb.toUtf8().constData(), -1, SQLITE_TRANSIENT);
-                    if (sqlite3_step(rt->find) == SQLITE_ROW) {
-                        QString tid = QString::fromUtf8((const char *)sqlite3_column_text(rt->find, 0));
-                        QString sid = QString::fromUtf8((const char *)sqlite3_column_text(rt->find, 1));
-                        const unsigned char *dn = sqlite3_column_text(rt->find, 2);
-                        if (!threadKnown && !tid.isEmpty()) rt->threadLong[tk] = tid;
-                        if (!senderKnown && !sid.isEmpty() && sid != "0") {
-                            rt->senderLong[r.sender] = sid;
-                            if (dn && *dn) rt->senderName[r.sender] = QString::fromUtf8((const char *)dn);
+            bool paused = false;
+            if (rt->partSt || psOpenRows(rt, p.filePath, psRowSql())) {
+                while (sqlite3_step(rt->partSt) == SQLITE_ROW) {
+                    const PsRow r = psReadRow(rt->partSt);
+                    ++rt->ri;
+                    bool threadKnown = rt->threadLong.contains(tk);
+                    bool senderKnown = rt->senderLong.contains(r.sender);
+                    if (!(threadKnown && senderKnown) && r.glb != "0" && rt->find) {
+                        sqlite3_reset(rt->find);
+                        sqlite3_bind_text(rt->find, 1, r.glb.toUtf8().constData(), -1, SQLITE_TRANSIENT);
+                        if (sqlite3_step(rt->find) == SQLITE_ROW) {
+                            QString tid = QString::fromUtf8((const char *)sqlite3_column_text(rt->find, 0));
+                            QString sid = QString::fromUtf8((const char *)sqlite3_column_text(rt->find, 1));
+                            const unsigned char *dn = sqlite3_column_text(rt->find, 2);
+                            if (!threadKnown && !tid.isEmpty()) rt->threadLong[tk] = tid;
+                            if (!senderKnown && !sid.isEmpty() && sid != "0") {
+                                rt->senderLong[r.sender] = sid;
+                                if (dn && *dn) rt->senderName[r.sender] = QString::fromUtf8((const char *)dn);
+                            }
                         }
                     }
+                    if ((rt->ri & 63) == 0 && clock.elapsed() >= PS_SLICE_MS) { paused = true; break; }
                 }
-                if ((rt->ri & 63) == 0 && clock.elapsed() >= PS_SLICE_MS) break;
             }
-            if (rt->ri >= p.rows.size()) { rt->pi++; rt->ri = 0; }
+            if (!paused) { psCloseRows(rt); rt->pi++; rt->ri = 0; }
             if (clock.elapsed() >= PS_SLICE_MS) {
                 int pct = 55 + (rt->parts.isEmpty() ? 0 : (int)(7 * rt->pi / rt->parts.size()));
                 emit phoneSyncProgress(pct, QString::fromUtf8("Matching conversations… (%1/%2)").arg(rt->pi).arg(rt->parts.size()));
@@ -183,24 +176,29 @@ void ZaloService::onPhoneSyncTick()
                 QString kind = p.isGroup ? "g" : "u";
                 int count = 0;
                 qint64 lastTs = 0;
-                QList<int> recent;   // indices of the 4 newest rows, newest first
-                for (int k = 0; k < p.rows.size(); ++k) {
-                    const PsRow &r = p.rows[k];
-                    if (r.glb == "0" || r.content.isEmpty()) continue;
-                    count++;
-                    if (r.ts > lastTs) lastTs = r.ts;
-                    int at = 0;
-                    while (at < recent.size() && p.rows[recent[at]].ts >= r.ts) at++;
-                    if (at < 4) { recent.insert(at, k); if (recent.size() > 4) recent.removeLast(); }
+                if (psOpenRows(rt, p.filePath,
+                        "SELECT COUNT(*), MAX(TimeStamp) FROM ChatContent "
+                        "WHERE CAST(GlbMsgId AS INTEGER)<>0 AND MsgContent<>''")) {
+                    if (sqlite3_step(rt->partSt) == SQLITE_ROW) {
+                        count  = sqlite3_column_int(rt->partSt, 0);
+                        lastTs = (qint64)sqlite3_column_int64(rt->partSt, 1);
+                    }
+                    psCloseRows(rt);
                 }
-                rt->doneRows += p.rows.size();
+                rt->doneRows += p.rowCount;
                 if (lastTs > 0 && lastTs < 1000000000000LL) lastTs *= 1000;
                 QStringList lines;
-                for (int k = recent.size() - 1; k >= 0; --k) {     // oldest first
-                    const PsRow &r = p.rows[recent[k]];
-                    int ot = 0; QString oc; qint64 stk = 0;
-                    if (!psConvertRow(r.type, r.content, ot, oc, stk)) continue;
-                    lines << ((r.sender == rt->meShort) ? QString::fromUtf8("You: ") : QString()) + psPreviewText(ot, oc);
+                const QByteArray newest = QByteArray(psRowSql())
+                    + " WHERE CAST(GlbMsgId AS INTEGER)<>0 AND MsgContent<>'' ORDER BY TimeStamp DESC LIMIT 4";
+                if (psOpenRows(rt, p.filePath, newest.constData())) {
+                    while (sqlite3_step(rt->partSt) == SQLITE_ROW) {
+                        const PsRow r = psReadRow(rt->partSt);
+                        int ot = 0; QString oc; qint64 stk = 0;
+                        if (!psConvertRow(r.type, r.content, ot, oc, stk)) continue;
+                        lines.prepend(((r.sender == rt->meShort) ? QString::fromUtf8("You: ") : QString())
+                                      + psPreviewText(ot, oc));   // oldest first
+                    }
+                    psCloseRows(rt);
                 }
                 if (count > 0 && !p.filePath.isEmpty() && psKeepFile(p.filePath, psPendingFile(kind, p.shortId))) {
                     p.filePath.clear();
@@ -226,8 +224,11 @@ void ZaloService::onPhoneSyncTick()
                 rt->clearedAt[p.threadLong] = psQueryString(m_db, "SELECT clearedAt FROM cleared_threads WHERE threadId=?", p.threadLong).toLongLong();
             }
             qint64 cleared = rt->clearedAt.value(p.threadLong);
-            while (rt->ri < p.rows.size()) {
-                const PsRow &r = p.rows[rt->ri++];
+            bool paused = false;
+            const bool opened = rt->partSt || psOpenRows(rt, p.filePath, psRowSql());
+            while (opened && sqlite3_step(rt->partSt) == SQLITE_ROW) {
+                const PsRow r = psReadRow(rt->partSt);
+                ++rt->ri;
                 rt->doneRows++;
                 rt->typeSeen[r.type]++;
                 if (!rt->typeKeys.contains(r.type) && !r.content.isEmpty()) {
@@ -267,9 +268,10 @@ void ZaloService::onPhoneSyncTick()
                     rt->typeOut[outType]++;
                 }
 
-                if ((rt->ri & 63) == 0 && clock.elapsed() >= PS_SLICE_MS) break;
+                if ((rt->ri & 63) == 0 && clock.elapsed() >= PS_SLICE_MS) { paused = true; break; }
             }
-            if (rt->ri >= p.rows.size()) {
+            if (!paused) {
+                psCloseRows(rt);
                 // Matched now: drop what an earlier sync kept for manual matching, and the temporary file.
                 psDropPending(m_db, p.isGroup ? "g" : "u", p.shortId);
                 if (!p.filePath.isEmpty()) { QFile::remove(p.filePath); p.filePath.clear(); }
