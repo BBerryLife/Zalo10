@@ -125,6 +125,10 @@ CustomListItem {
     property bool isCall: !rowRoot.recalled && (ListItemData.msgType === 4 || ListItemData.msgType === "4")
     property bool isSticker: !rowRoot.recalled && (ListItemData.msgType === 5 || ListItemData.msgType === "5")
     property string bubblePos: ListItemData.bubblePos || "full"
+    // What the reaction pills (RowReactions) act on.
+    property string rxMsgId: ListItemData.msgId || ""
+    property string rxCliMsgId: ListItemData.cliMsgId || ""
+    property variant rxMsgType: ListItemData.msgType
     property bool sendFailed: ListItemData.sendFailed === true
     property int outState: rowRoot.mine
         ? (rowRoot.sendFailed ? 4

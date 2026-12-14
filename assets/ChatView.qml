@@ -616,15 +616,20 @@ Page {
                             || c.indexOf("thumb") >= 0 || c.indexOf("href") >= 0)) return "photo";
                     return "text";
                 }
-                // Text rows get one delegate type per bubble piece (text = standalone, text_top / text_middle / text_bottom
-                // = pieces of a merged bubble). The ListView recycles delegates per type: a piece without a header is
-                // never bound to a delegate that last held a taller row with one, which left an empty gap (the height of
-                // the hidden header) above every piece from the third message of a bubble on.
+                // Text rows: a standalone message is "text". A merged bubble is ONE item: its first row is "run<N>"
+                // (N = number of messages, ChatBubbleRun2 .. ChatBubbleRun8, built by attachRun() in ChatHistory) and
+                // holds the texts of the whole bubble; the other rows of the bubble are "stub" (an empty, zero-height
+                // item), so the model still has one row per message. The ListView recycles delegates per type, so a
+                // delegate is never rebound to a row of another shape.
                 function itemTypeFor(data) {
                     var t = msgList.rowTypeFor(data);
                     if (t === "text" && data) {
                         var bp = data.bubblePos;
-                        if (bp === "top" || bp === "middle" || bp === "bottom") return "text_" + bp;
+                        if (bp === "middle" || bp === "bottom") return "stub";
+                        if (bp === "top") {
+                            var n = data.runCount ? data.runCount * 1 : 0;
+                            if (n >= 2 && n <= 8) return "run" + n;
+                        }
                     }
                     return t;
                 }
@@ -636,16 +641,36 @@ Page {
                         ChatBubbleItemText {}
                     },
                     ListItemComponent {
-                        type: "text_top"
-                        ChatBubbleItemText {}
+                        type: "stub"
+                        ChatBubbleStub {}
                     },
                     ListItemComponent {
-                        type: "text_middle"
-                        ChatBubbleItemText {}
+                        type: "run2"
+                        ChatBubbleRun2 {}
                     },
                     ListItemComponent {
-                        type: "text_bottom"
-                        ChatBubbleItemText {}
+                        type: "run3"
+                        ChatBubbleRun3 {}
+                    },
+                    ListItemComponent {
+                        type: "run4"
+                        ChatBubbleRun4 {}
+                    },
+                    ListItemComponent {
+                        type: "run5"
+                        ChatBubbleRun5 {}
+                    },
+                    ListItemComponent {
+                        type: "run6"
+                        ChatBubbleRun6 {}
+                    },
+                    ListItemComponent {
+                        type: "run7"
+                        ChatBubbleRun7 {}
+                    },
+                    ListItemComponent {
+                        type: "run8"
+                        ChatBubbleRun8 {}
                     },
                     ListItemComponent {
                         type: "photo"
@@ -854,6 +879,13 @@ Page {
     function isReply(r) { return chatHistory.isReply(r); }
     function canJoin(a, b) { return chatHistory.canJoin(a, b); }
     function computeGroups(items, from, size, first, states) { return chatHistory.computeGroups(items, from, size, first, states); }
+    function isRecalledPhoto(r) { return chatHistory.isRecalledPhoto(r); }
+    function attachRun(items, h, t) { return chatHistory.attachRun(items, h, t); }
+    function clearRun(r) { return chatHistory.clearRun(r); }
+    function runStampOf(mem, reactions) { return chatHistory.runStampOf(mem, reactions); }
+    function runHeadIndex(idx) { return chatHistory.runHeadIndex(idx); }
+    function runHeadIndexIn(items, idx) { return chatHistory.runHeadIndexIn(items, idx); }
+    function syncRunHead(idx) { return chatHistory.syncRunHead(idx); }
     function buildExistingIds() { return chatHistory.buildExistingIds(); }
     function activeSlashToken(text) { return chatSending.activeSlashToken(text); }
     function refreshQuickMessageSuggestions(text) { return chatSending.refreshQuickMessageSuggestions(text); }

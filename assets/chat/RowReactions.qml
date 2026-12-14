@@ -2,6 +2,7 @@ import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
 
+// The pills act on rowRoot.rxMsgId / rxCliMsgId / rxMsgType: the row's own message, or for a merged bubble its last one.
 Container {
     id: reactionRow
     horizontalAlignment: HorizontalAlignment.Fill
@@ -25,7 +26,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[0])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[0].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[0].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[0]) ? ListItemData.reactions[0].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[0]) ? ("+" + ListItemData.reactions[0].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }
@@ -39,7 +40,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[1])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[1].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[1].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[1]) ? ListItemData.reactions[1].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[1]) ? ("+" + ListItemData.reactions[1].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }
@@ -53,7 +54,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[2])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[2].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[2].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[2]) ? ListItemData.reactions[2].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[2]) ? ("+" + ListItemData.reactions[2].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }
@@ -67,7 +68,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[3])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[3].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[3].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[3]) ? ListItemData.reactions[3].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[3]) ? ("+" + ListItemData.reactions[3].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }
@@ -81,7 +82,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[4])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[4].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[4].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[4]) ? ListItemData.reactions[4].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[4]) ? ("+" + ListItemData.reactions[4].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }
@@ -94,7 +95,7 @@ Container {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             gestureHandlers: [ TapHandler { onTapped: {
                 if (ListItemData.reactions && ListItemData.reactions[5])
-                    rowRoot.ListItem.view.doSendReaction(ListItemData.msgId, ListItemData.cliMsgId, ListItemData.msgType, ListItemData.reactions[5].icon);
+                    rowRoot.ListItem.view.doSendReaction(rowRoot.rxMsgId, rowRoot.rxCliMsgId, rowRoot.rxMsgType, ListItemData.reactions[5].icon);
             } } ]
             Label { text: (ListItemData.reactions && ListItemData.reactions[5]) ? ListItemData.reactions[5].emoji : ""; textStyle.fontSize: FontSize.Medium; verticalAlignment: VerticalAlignment.Center }
             Label { text: (ListItemData.reactions && ListItemData.reactions[5]) ? ("+" + ListItemData.reactions[5].count) : ""; textStyle { fontSize: FontSize.Small; color: rowRoot.isDark ? Color.create("#FFFFFF") : Color.create("#444444") } leftMargin: 4; verticalAlignment: VerticalAlignment.Center }

@@ -1,6 +1,8 @@
 import bb.cascades 1.4
 import QtQuick 1.0
 import "lists"
+import "lists/avatarhub.js" as AvatarHub
+import "lists/pager.js" as Pager
 
 NavigationPane {
     id: invitesNav
@@ -12,26 +14,80 @@ NavigationPane {
 
     property bool searchVisible: false
     property string searchText: ""
-    property variant allInvites: []
     // Number of pending invites, shown as the Invites tab subtitle ("N New Invites") by main.qml.
     property int inviteCount: 0
 
     // Built the first time the tab is selected: main.qml's earlier fetch has already been answered, so ask again.
     onCreationCompleted: { if (zService.loggedIn) zService.fetchInvites(); }
 
+    // The whole invite list lives in lists/pager.js ("invites"); the model only holds the pages the user has scrolled
+    // to (like the Contacts tab), and search runs over the whole list.
+    property int pageSize: 40
+
+    function activeName()  { return invitesNav.searchVisible ? "invitesSearch" : "invites"; }
+    function activeModel() { return invitesNav.searchVisible ? searchModel : inviteModel; }
+    function updateCount() { invitesNav.inviteCount = Pager.size("invites"); }
+
+    function appendPage(n) {
+        var rows = Pager.take(invitesNav.activeName(), n);
+        if (rows.length > 0) invitesNav.activeModel().append(rows);
+        invitesNav.requestVisibleAvatars();
+    }
+
+    function loadMoreIfNeeded() {
+        if (Pager.remaining(invitesNav.activeName()) <= 0) return;
+        var fv = inviteScroll.firstVisibleItem;
+        var idx = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        if (idx + invitesNav.pageSize >= invitesNav.activeModel().size()) invitesNav.appendPage(invitesNav.pageSize);
+    }
+
+    // Avatars are asked for only for the rows near the screen, paced by invitesAvatarTimer (lists/avatarhub.js),
+    // instead of one download per invite the moment the list arrives.
+    function requestVisibleAvatars() {
+        var m = invitesNav.activeModel();
+        var n = m.size();
+        if (n === 0) return;
+        var fv = inviteScroll.firstVisibleItem;
+        var from = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        from = Math.max(0, from - 2);
+        var to = Math.min(n, from + 12);
+        for (var i = from; i < to; i++) {
+            var r = m.value(i);
+            if (!r) continue;
+            var url = r.avatar || "";
+            var tid = r.uid || "";
+            if (url.length > 0 && tid.length > 0 && !r.localAvatar) AvatarHub.enqueueOnce("invites", tid, url);
+        }
+        if (AvatarHub.pending("invites") && !invitesAvatarTimer.running) invitesAvatarTimer.start();
+    }
+
     function filterList() {
         var q = invitesNav.searchText.toLowerCase().trim();
         searchModel.clear();
-        for (var i = 0; i < inviteModel.size(); i++) {
-            var inv = inviteModel.value(i);
-            if (q.length === 0) {
-                searchModel.append(inv);
-            } else {
-                var name = (inv.name || inv.displayName || "").toLowerCase();
-                if (name.indexOf(q) !== -1) searchModel.append(inv);
-            }
+        AvatarHub.invalidate("invitesSearch");
+        Pager.clear("invitesSearch");
+        // Search closed: the search model is not shown, so do not fill it.
+        if (invitesNav.searchVisible) {
+            var hits = (q.length === 0) ? Pager.all("invites").slice(0) : Pager.filter("invites", q);
+            Pager.setShared("invitesSearch", hits);
+            var rows = Pager.take("invitesSearch", invitesNav.pageSize);
+            if (rows.length > 0) searchModel.append(rows);   // one append instead of one per hit
+            invitesNav.requestVisibleAvatars();
         }
-        invEmpty.visible = (!invitesNav.searchVisible && inviteModel.size() === 0);
+        invEmpty.visible = (!invitesNav.searchVisible && Pager.size("invites") === 0);
+    }
+
+    // The invite of `uid` is gone (accepted / declined): out of the list and the models.
+    function removeInvite(uid) {
+        Pager.removeById("invites", uid);
+        Pager.removeById("invitesSearch", uid);
+        var hit = Pager.findBy("invitesModel", inviteModel, uid, "uid");
+        if (hit) { inviteModel.removeAt(hit.i); Pager.invalidateFind("invitesModel"); }
+        var sh = Pager.findBy("invitesSearchModel", searchModel, uid, "uid");
+        if (sh) { searchModel.removeAt(sh.i); Pager.invalidateFind("invitesSearchModel"); }
+        invitesNav.updateCount();
+        invitesNav.loadMoreIfNeeded();
+        invEmpty.visible = (Pager.size("invites") === 0);
     }
 
     Page {
@@ -74,6 +130,11 @@ NavigationPane {
                 ActionBar.placement: ActionBarPlacement.InOverflow
                 onTriggered: {
                     inviteModel.clear();
+                    searchModel.clear();
+                    Pager.clear("invites");
+                    Pager.clear("invitesSearch");
+                    AvatarHub.reset("invites");
+                    invitesNav.updateCount();
                     zService.fetchInvites();
                     invitesLoading.visible = true;
                 }
@@ -98,11 +159,17 @@ NavigationPane {
                 imageSource: "asset:///images/InvitesTab/ai_add_task.png"
                 ActionBar.placement: ActionBarPlacement.InOverflow
                 onTriggered: {
-                    for (var i = 0; i < inviteModel.size(); i++) {
-                        var uid = inviteModel.value(i).uid || "";
+                    // Every invite, not just the pages that are loaded into the model.
+                    var rows = Pager.all("invites");
+                    for (var i = 0; i < rows.length; i++) {
+                        var uid = rows[i].uid || "";
                         if (uid.length > 0) zService.acceptFriendRequest(uid);
                     }
                     inviteModel.clear();
+                    searchModel.clear();
+                    Pager.clear("invites");
+                    Pager.clear("invitesSearch");
+                    invitesNav.updateCount();
                     invEmpty.visible = true;
                 }
             }
@@ -119,6 +186,16 @@ NavigationPane {
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
                 dataModel: invitesNav.searchVisible ? searchModel : inviteModel
+
+                attachedObjects: [
+                    ListScrollStateHandler {
+                        id: inviteScroll
+                        onFirstVisibleItemChanged: {
+                            invitesNav.loadMoreIfNeeded();
+                            invitesNav.requestVisibleAvatars();
+                        }
+                    }
+                ]
 
                 function itemType(data, indexPath) { return "item"; }
 
@@ -221,64 +298,60 @@ NavigationPane {
         }
 
         attachedObjects: [
-            ArrayDataModel {
-                id: inviteModel
-                onItemAdded:    { invitesNav.inviteCount = inviteModel.size(); }
-                onItemRemoved:  { invitesNav.inviteCount = inviteModel.size(); }
-                onItemsChanged: { invitesNav.inviteCount = inviteModel.size(); }
-            },
+            ArrayDataModel { id: inviteModel },
             ArrayDataModel { id: searchModel },
+            Timer {
+                // Paces the avatar downloads of the rows near the screen (AvatarHub.TICK_MS).
+                id: invitesAvatarTimer
+                interval: 300
+                repeat: true
+                onTriggered: { if (AvatarHub.drain("invites", zService, Date.now()) === 0) invitesAvatarTimer.stop(); }
+            },
             Connections {
                 target: zService
 
                 onInvitesReady: {
                     invitesLoading.visible = false;
                     inviteModel.clear();
+                    searchModel.clear();
+                    AvatarHub.reset("invites");
+                    AvatarHub.invalidate("invites");
+                    Pager.invalidateFind("invitesModel");
                     var arr = [];
                     for (var i = 0; i < invites.length; i++) {
-                        var inv = invites[i];
+                        // Copy: writes into a list handed over by a C++ signal can silently no-op on this runtime.
+                        var inv = {};
+                        for (var k in invites[i]) inv[k] = invites[i][k];
                         inv.localAvatar = "";
                         arr.push(inv);
-                        inviteModel.append(inv);
-                        var url = inv.avatar || "";
-                        var tid = inv.uid || "";
-                        if (url.length > 0 && tid.length > 0)
-                            zService.downloadAvatar(tid, url);
                     }
-                    invitesNav.allInvites = arr;
+                    Pager.set("invites", arr, ["uid"], ["name", "displayName"]);
+                    var first = Pager.take("invites", invitesNav.pageSize);
+                    if (first.length > 0) inviteModel.append(first);   // one append for the first page
+                    invitesNav.updateCount();
+                    if (invitesNav.searchVisible) invitesNav.filterList();
+                    invitesNav.requestVisibleAvatars();
                     invEmpty.visible = (invites.length === 0);
                 }
 
                 onFriendRequestResponded: {
-                    if (success) {
-                        for (var i = 0; i < inviteModel.size(); i++) {
-                            if ((inviteModel.value(i).uid || "") === friendId) {
-                                inviteModel.removeAt(i);
-                                break;
-                            }
-                        }
-                        invEmpty.visible = (inviteModel.size() === 0);
-                    }
+                    if (success) invitesNav.removeInvite(friendId);
                 }
 
                 onAvatarReady: {
-                    for (var i = 0; i < inviteModel.size(); i++) {
-                        var d = inviteModel.value(i);
-                        if ((d.uid || "") === threadId) {
-                            d.localAvatar = localPath;
-                            inviteModel.removeAt(i);
-                            inviteModel.insert(i, d);
-                            break;
-                        }
+                    // The stored row too: an invite that is not paged in yet gets its picture when it shows up.
+                    Pager.patch("invites", threadId, { localAvatar: localPath });
+                    AvatarHub.arrived("invites", threadId);
+                    var hit = AvatarHub.find("invites", inviteModel, threadId);
+                    if (hit && hit.row.localAvatar !== localPath) {
+                        hit.row.localAvatar = localPath;
+                        inviteModel.replace(hit.i, hit.row);
                     }
                     if (invitesNav.searchVisible) {
-                        for (var j = 0; j < searchModel.size(); j++) {
-                            var sd = searchModel.value(j);
-                            if ((sd.uid || "") === threadId) {
-                                sd.localAvatar = localPath;
-                                searchModel.replace(j, sd);
-                                break;
-                            }
+                        var sh = AvatarHub.find("invitesSearch", searchModel, threadId);
+                        if (sh && sh.row.localAvatar !== localPath) {
+                            sh.row.localAvatar = localPath;
+                            searchModel.replace(sh.i, sh.row);
                         }
                     }
                 }

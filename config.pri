@@ -88,6 +88,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/BubbleActionsCard.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleActionsFailed.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleActionsMember.qml) \
+        $$quote($$BASEDIR/assets/chat/BubbleActionsRunAdmin.qml) \
+        $$quote($$BASEDIR/assets/chat/BubbleActionsRunMember.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleBg.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleCall.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleLink.qml) \
@@ -99,6 +101,14 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/ChatBubbleItem.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItemPhoto.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItemText.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun2.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun3.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun4.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun5.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun6.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun7.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleRun8.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatBubbleStub.qml) \
         $$quote($$BASEDIR/assets/chat/ChatCaptureConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatHistory.qml) \
         $$quote($$BASEDIR/assets/chat/ChatImagePicker.qml) \
@@ -460,6 +470,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/lists/ProfileTitleBar.qml) \
         $$quote($$BASEDIR/assets/lists/avatarhub.js) \
         $$quote($$BASEDIR/assets/lists/chatformat.js) \
+        $$quote($$BASEDIR/assets/lists/pager.js) \
         $$quote($$BASEDIR/assets/main.qml) \
         $$quote($$BASEDIR/assets/settings/AccountPage.qml) \
         $$quote($$BASEDIR/assets/settings/AppearancePage.qml) \
@@ -479,7 +490,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/sticker/StickerPackSheet.qml) \
         $$quote($$BASEDIR/assets/sticker/StickerSettingsPage.qml) \
         $$quote($$BASEDIR/assets/sticker/StickerShopPage.qml) \
-        $$quote($$BASEDIR/assets/sticker/ZaloStickerPanel.qml)
+        $$quote($$BASEDIR/assets/sticker/ZaloStickerPanel.qml) \
+        $$quote($$BASEDIR/assets/sticker/shopindex.js)
 }
 
 CONFIG += precompile_header

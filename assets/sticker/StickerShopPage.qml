@@ -1,6 +1,7 @@
 import bb.cascades 1.4
 import bb.system 1.0
 import QtQuick 1.0
+import "shopindex.js" as ShopIndex
 
 // Sticker Shop: every pack in Data/Zalo10-stickers.json, free to get. "Get" downloads the pack to
 // local storage (StickerManager); "Remove" deletes it again. Used as the Shop tab and pushed from
@@ -39,18 +40,30 @@ Page {
         };
     }
 
+    // One catalog() call and one batch append (not one model entry per pack).
     function reload() {
         var cat = stickerManager.catalog();
+        var items = [];
+        for (var i = 0; i < cat.length; i++) items.push(buildItem(cat[i]));
         shopModel.clear();
-        for (var i = 0; i < cat.length; i++) shopModel.append(buildItem(cat[i]));
+        if (items.length > 0) shopModel.append(items);
+        ShopIndex.invalidate();
         emptyLabel.visible = (cat.length === 0 && !shopPage.loading);
     }
 
+    // O(1) row lookup by pack id (a scan of the model copies every row it looks at).
     function indexOfPack(id) {
-        for (var i = 0; i < shopModel.size(); i++) {
-            if (shopModel.value(i).id === id) return i;
-        }
-        return -1;
+        var hit = ShopIndex.find(shopModel, id);
+        return hit ? hit.i : -1;
+    }
+
+    // A pack's preview picture arrived: set it on its row. (Not a refreshPack(): that asks the C++ side for the whole
+    // catalog, which checks the preview files of EVERY pack, once per arriving preview.)
+    function setPreview(id, path) {
+        var hit = ShopIndex.find(shopModel, id);
+        if (!hit) return;
+        hit.row.preview = path;
+        shopModel.replace(hit.i, hit.row);
     }
 
     // Refresh one row without rebuilding the list, so scrolling is not disturbed.
@@ -132,7 +145,7 @@ Page {
                 shopToast.body = qsTr("Could not load stickers: ") + error;
                 shopToast.show();
             }
-            onPreviewReady:   { shopPage.refreshPack(packId); }
+            onPreviewReady:   { shopPage.setPreview(packId, localPath); }
             onPackProgress:   {
                 var i = shopPage.indexOfPack(packId);
                 if (i < 0) return;

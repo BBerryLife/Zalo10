@@ -1,5 +1,5 @@
 1
-449
+461
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -14,6 +14,8 @@ chat/BubbleActionsAdmin.qml
 chat/BubbleActionsCard.qml
 chat/BubbleActionsFailed.qml
 chat/BubbleActionsMember.qml
+chat/BubbleActionsRunAdmin.qml
+chat/BubbleActionsRunMember.qml
 chat/BubbleBg.qml
 chat/BubbleCall.qml
 chat/BubbleLink.qml
@@ -25,6 +27,14 @@ chat/ChatBoardConnections.qml
 chat/ChatBubbleItem.qml
 chat/ChatBubbleItemPhoto.qml
 chat/ChatBubbleItemText.qml
+chat/ChatBubbleRun2.qml
+chat/ChatBubbleRun3.qml
+chat/ChatBubbleRun4.qml
+chat/ChatBubbleRun5.qml
+chat/ChatBubbleRun6.qml
+chat/ChatBubbleRun7.qml
+chat/ChatBubbleRun8.qml
+chat/ChatBubbleStub.qml
 chat/ChatCaptureConnections.qml
 chat/ChatHistory.qml
 chat/ChatImagePicker.qml
@@ -409,6 +419,7 @@ lists/ChatsTitleBar.qml
 lists/GroupsListItem.qml
 lists/GroupsServiceConnections.qml
 lists/GroupsTitleBar.qml
+lists/pager.js
 lists/ProfileTitleBar.qml
 LoginView.qml
 main.qml
@@ -441,6 +452,7 @@ settings/SupportPage.qml
 SettingsSheet.qml
 SharePickerSheet.qml
 ShareSheet.qml
+sticker/shopindex.js
 sticker/StickerBar.qml
 sticker/StickerGrid.qml
 sticker/StickerPackRow.qml

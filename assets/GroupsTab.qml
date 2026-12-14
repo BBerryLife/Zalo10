@@ -19,7 +19,6 @@ NavigationPane {
     property variant activeGroupBoardPage: null
     property bool searchVisible: false
     property string searchText: ""
-    property variant allGroups: []
     property bool refreshCooldown: false
     property bool isDark: app.getDarkTheme()
     // The group that was just created, opened by openNewGroupTimer.
@@ -66,7 +65,7 @@ NavigationPane {
             repeat: true
             onTriggered: {
                 groupsNav.appendPending(100);
-                if (groupsNav.pendingPos >= groupsNav.pendingRows.length) groupAppendTimer.stop();
+                if (groupsNav.pendingPos >= groupsNav.pendingTotal) groupAppendTimer.stop();
             }
         },
         Timer {
@@ -104,10 +103,13 @@ NavigationPane {
     // Same slice-by-slice append as the Chats tab.
     property variant pendingRows: []
     property int pendingPos: 0
+    property int pendingTotal: 0   // pendingRows.length (reading pendingRows copies the whole array)
     property bool pendingRestore: false
 
     // Forwarders to GroupsLogic.
     function appendPending(n) { return groupsLogic.appendPending(n); }
+    function requestVisibleAvatars() { return groupsLogic.requestVisibleAvatars(); }
+    onListModeChanged: { groupsNav.requestVisibleAvatars(); }
     function buildGroups(threads, restoreAvatars) { return groupsLogic.buildGroups(threads, restoreAvatars); }
     function applyAvatar(tid, localPath) { return groupsLogic.applyAvatar(tid, localPath); }
     function filterList() { return groupsLogic.filterList(); }
@@ -264,7 +266,9 @@ NavigationPane {
                             onTextChanging: {
                                 groupsNav.searchText = text;
                                 groupsNav.searchVisible = (text.trim().length > 0);
-                                groupsNav.filterList();
+                                // Typing: filter once the user pauses; clearing the box shows the list at once.
+                                if (groupsNav.searchVisible) groupsSearchTimer.restart();
+                                else { groupsSearchTimer.stop(); groupsNav.filterList(); }
                             }
                             onCreationCompleted: {
                                 inputMode.type = TextInputFlag.AutoCapitalizationOff | TextInputFlag.AutoCorrectionOff | TextInputFlag.SpellCheckOff | TextInputFlag.PredictionOff;
@@ -298,7 +302,15 @@ NavigationPane {
                 property int     nameMax: groupsNav.nameMax
                 property variant nameFontSize: groupsNav.nameFontSize
 
-                dataModel: groupsNav.searchVisible ? searchModel : groupModel
+                // The view that is not shown gets an empty model, so it builds no items.
+                dataModel: groupsNav.listMode ? emptyGroupsModel : (groupsNav.searchVisible ? searchModel : groupModel)
+
+                attachedObjects: [
+                    ListScrollStateHandler {
+                        id: groupGridScroll
+                        onFirstVisibleItemChanged: groupsNav.requestVisibleAvatars()
+                    }
+                ]
 
                 listItemComponents: [
                     ListItemComponent {
@@ -350,7 +362,14 @@ NavigationPane {
                 visible: groupsNav.listMode
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
-                dataModel: groupsNav.searchVisible ? searchModel : groupModel
+                dataModel: !groupsNav.listMode ? emptyGroupsModel : (groupsNav.searchVisible ? searchModel : groupModel)
+
+                attachedObjects: [
+                    ListScrollStateHandler {
+                        id: groupListScroll
+                        onFirstVisibleItemChanged: groupsNav.requestVisibleAvatars()
+                    }
+                ]
 
                 property bool isDark: app.getDarkTheme()   // read by rows through ListItem.view
                 function itemType(data, indexPath) { return "item"; }
@@ -428,6 +447,14 @@ NavigationPane {
                 onTriggered: { groupsNav.recountUnread(); }
             },
             ArrayDataModel { id: searchModel },
+            ArrayDataModel { id: emptyGroupsModel },
+            Timer {
+                // Search runs when the user pauses typing (see filterList).
+                id: groupsSearchTimer
+                interval: 220
+                repeat: false
+                onTriggered: groupsNav.filterList()
+            },
             ComponentDefinition {
                 id: groupsDef
                 source: "asset:///ChatView.qml"

@@ -126,6 +126,10 @@ Container {
                                         && (rowRoot.recalledHasOriginalText || rowRoot.recalledIsPhoto))
 
     property string bubblePos: ListItemData.bubblePos || "full"
+    // What the reaction pills (RowReactions) act on.
+    property string rxMsgId: ListItemData.msgId || ""
+    property string rxCliMsgId: ListItemData.cliMsgId || ""
+    property variant rxMsgType: ListItemData.msgType
     property bool sendFailed: ListItemData.sendFailed === true
     // In a merged bubble only its last two messages show their delivery state (ListItemData.showState, set by
     // computeGroups()); the other pieces get -2 = none (the slot stays so the text lines up). Each message uses its OWN

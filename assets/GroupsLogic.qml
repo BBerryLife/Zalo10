@@ -7,18 +7,34 @@ import "lists/avatarhub.js" as AvatarHub
 // Group list building, filtering and thread opening for GroupsTab.
 // Reached through the same-named forwarders on the page.
 QtObject {
+    // Moves the next n not-yet-shown groups into the model (one batch append). Avatars are NOT requested here: only the
+    // rows near the screen ask for theirs (requestVisibleAvatars), so a long list does not queue hundreds of
+    // downloads for rows nobody has scrolled to.
     function appendPending(n) {
-        var rows = groupsNav.pendingRows;
+        var rows = groupsNav.pendingRows;   // a copy on every read: read once
         var end = Math.min(rows.length, groupsNav.pendingPos + n);
-        for (var j = groupsNav.pendingPos; j < end; j++) {
-            var gg = rows[j];
-            groupModel.append(gg);
-            var gurl = gg.avatar || "";
-            var gtid = gg.threadId || "";
-            if (gurl.length > 0 && gtid.length > 0 && !(groupsNav.pendingRestore && gg.localAvatar))
-                AvatarHub.enqueue("groups", gtid, gurl);
-        }
+        if (end > groupsNav.pendingPos) groupModel.append(rows.slice(groupsNav.pendingPos, end));
         groupsNav.pendingPos = end;
+        groupsNav.requestVisibleAvatars();
+    }
+
+    // Avatar requests for the rows around the first visible one (paced, see lists/avatarhub.js).
+    function requestVisibleAvatars() {
+        var m = groupsNav.searchVisible ? searchModel : groupModel;
+        var n = m.size();
+        if (n === 0) return;
+        var sc = groupsNav.listMode ? groupListScroll : groupGridScroll;
+        var fv = sc.firstVisibleItem;
+        var from = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        from = Math.max(0, from - 3);
+        var to = Math.min(n, from + (groupsNav.listMode ? 20 : groupsNav.gridColumns * 7));
+        for (var i = from; i < to; i++) {
+            var r = m.value(i);
+            if (!r) continue;
+            var gurl = r.avatar || "";
+            var gtid = r.threadId || "";
+            if (gurl.length > 0 && gtid.length > 0 && !r.localAvatar) AvatarHub.enqueueOnce("groups", gtid, gurl);
+        }
         if (AvatarHub.pending("groups") && !groupAvatarPaceTimer.running) groupAvatarPaceTimer.start();
     }
 
@@ -26,6 +42,7 @@ QtObject {
         groupAppendTimer.stop();
         groupsNav.pendingRows = [];
         groupsNav.pendingPos = 0;
+        groupsNav.pendingTotal = 0;
         groupsLoading.visible = false;
         AvatarHub.reset("groups");
         AvatarHub.invalidate("groups");
@@ -95,10 +112,10 @@ QtObject {
         });
         groupsNav.pendingRows = arr;
         groupsNav.pendingPos = 0;
+        groupsNav.pendingTotal = arr.length;
         groupsNav.pendingRestore = restoreAvatars;
         groupsNav.appendPending(60);
         if (groupsNav.pendingPos < arr.length) groupAppendTimer.restart();
-        groupsNav.allGroups = arr;
         groupsNav.groupCount = arr.length;
     }
 

@@ -6,8 +6,9 @@ import QtQuick 1.0
 // Functions here are reached through the same-named forwarders on chatViewPage.
 QtObject {
     // Rows use per-kind delegates (msgList.rowTypeFor). If a replace changes the kind, remove and re-insert so the
-    // ListView builds the matching delegate.
-    function safeReplaceRow(idx, row) {
+    // ListView builds the matching delegate. A message that is part of a merged bubble also refreshes the bubble's
+    // first row (which holds the texts of the whole bubble), unless noSync is set (rebuildGroups() refreshes it itself).
+    function safeReplaceRow(idx, row, noSync) {
         var old = msgModel.value(idx);
         if (old && msgList.itemTypeFor(old) !== msgList.itemTypeFor(row)) {
             msgModel.removeAt(idx);
@@ -15,6 +16,7 @@ QtObject {
         } else {
             msgModel.replace(idx, row);
         }
+        if (noSync !== true) chatViewPage.syncRunHead(idx);
     }
 
     // A confirmed message takes the place of its "sending" bubble. It inherits the bubble's piece / grouping / header
@@ -29,11 +31,14 @@ QtObject {
             msg.latestTs  = old.latestTs || msg.ts;
             msg.showState = (old.showState === true);
             if (old.reactions) msg.reactions = old.reactions;
+            if (old.runCount) msg.runCount = old.runCount;
+            if (old.runItems) msg.runItems = old.runItems;
             if (msgList.itemTypeFor(old) !== msgList.itemTypeFor(msg)) {
                 msg.bubblePos = "full";
                 msg.grouped   = false;
                 msg.latestTs  = msg.ts;
                 msg.showState = true;
+                chatViewPage.clearRun(msg);
             }
         }
         chatViewPage.safeReplaceRow(idx, msg);
@@ -61,6 +66,7 @@ QtObject {
             if (chatViewPage.normMine(row.isMine) !== true || row.msgState === ns) continue;
             row.msgState = ns;
             msgModel.replace(k, row);
+            chatViewPage.syncRunHead(k);
         }
     }
 
@@ -70,6 +76,8 @@ QtObject {
         var atEnd = !!msgScrollState.atEnd;
         var fv = msgScrollState.firstVisibleItem;
         var keep = (!atEnd && fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : -1;
+        // The first row on screen can be an empty stub inside a run: keep the run's own item on screen instead.
+        if (keep >= 0 && keep < msgModel.size()) keep = chatViewPage.runHeadIndex(keep);
         msgModel.clear();
         rebuildFlushTimer.pendingItems = items;
         rebuildFlushTimer.pendingScroll = atEnd;
@@ -94,6 +102,7 @@ QtObject {
             var atEnd = !!msgScrollState.atEnd;
             var fv = msgScrollState.firstVisibleItem;
             var fvi = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : -1;
+            if (fvi >= 0 && fvi < size) fvi = chatViewPage.runHeadIndex(fvi);
             for (var k = size - 1; k >= 0; k--) {
                 var row = msgModel.value(k);
                 if ((row.msgId || "") !== msgId) continue;
@@ -388,13 +397,28 @@ QtObject {
 
     function isReply(r) { return !!(r && r.quoteMsgId && r.quoteMsgId.length > 0); }
 
-    // BBM runs: consecutive text messages from the same sender on the same day merge into one bubble (top / middle /
-    // bottom pieces, header only on the first). Media (pictures, files, video, links) keeps its own bubble, as in
-    // BBM's sameRun(), and so do call events, stickers and system rows. A recalled message is just a (short) text line
-    // and joins the run. With Settings > Chat bubbles = Separate nothing merges.
+    // BBM runs: consecutive text messages from the same sender on the same day merge into ONE bubble. The bubble is a
+    // single list item (a "run" row, see attachRun()): its first message row carries the texts of the whole run, the
+    // other rows of the run stay in the model as empty "stub" rows, so message indexes, search, jump-to-message,
+    // reactions and the delivery states keep working per message. Media (pictures, files, video, links) keeps its own
+    // bubble, as in BBM's sameRun(), and so do call events, stickers, system rows, failed sends and recalled pictures.
+    // A recalled text message is just a (short) text line and joins the run. With Settings > Chat bubbles = Separate
+    // nothing merges.
     function groupable(r) {
         if (!r || (!chatViewPage.mergeBubbles && !chatViewPage.compactMode)) return false;
-        return msgList.rowTypeFor(r) === "text";
+        if (r.sendFailed === true) return false;
+        if (msgList.rowTypeFor(r) !== "text") return false;
+        return !chatViewPage.isRecalledPhoto(r);
+    }
+
+    // A recalled row whose original was a picture is drawn with the picture bubble content, which a run slot has no room for.
+    function isRecalledPhoto(r) {
+        if (String(r.msgType) !== "99") return false;
+        var o = r.recalledOriginalContent || "";
+        if (o.length > 0 && o.charAt(0) === "{"
+            && (o.indexOf("normalUrl") >= 0 || o.indexOf("thumbUrl") >= 0 || o.indexOf("thumb") >= 0 || o.indexOf("href") >= 0))
+            return true;
+        return !!(r.localImage && r.localImage !== "");
     }
 
     // May `b` (the row below) share a bubble with `a` (the row above)? Besides groupable(): a reply joins the row above
@@ -409,7 +433,8 @@ QtObject {
     }
 
     // Fills bubblePos / grouped / isMine / msgState / latestTs of items[from .. size-1] (items[from-1] is the
-    // neighbour above, already computed or read from the model). `first` bounds the latestTs walk back through a run.
+    // neighbour above, already computed or read from the model), then attaches the run data to the first row of every
+    // run (attachRun). `first` bounds the latestTs walk back through a run.
     function computeGroups(items, from, size, first, states) {
         function toMs(ts, isLocal) {
             var n = (ts || 0) * 1;
@@ -420,56 +445,71 @@ QtObject {
         var dayOff = new Date().getTimezoneOffset() * 60000;
         function dayOf(ms) { return Math.floor((ms - dayOff) / 86400000); }
 
+        // Pass 1: does row i share a bubble with the row above (sp[i])? The row below joins exactly when its own
+        // sp is true, so sp[i + 1] is "sameNext" of row i. A run is cut at runCap rows.
+        // Longest run one bubble (one list item) holds; a longer run continues in a second bubble. There is one row
+        // delegate per run length (ChatBubbleRun2 .. ChatBubbleRun8).
+        var runCap = 8;
+        var sp = [];
+        var runLen = 0;
         for (var i = from; i < size; i++) {
             var cur  = items[i];
-            var prev = (i > 0)        ? items[i - 1] : null;
-            var next = (i < size - 1) ? items[i + 1] : null;
+            var prev = (i > 0) ? items[i - 1] : null;
 
             var curMine  = chatViewPage.normMine(cur.isMine);
             var prevMine = prev ? chatViewPage.normMine(prev.isMine) : !curMine;
-            var nextMine = next ? chatViewPage.normMine(next.isMine) : !curMine;
-
             var curSender  = cur.senderId  || "";
             var prevSender = prev ? (prev.senderId  || "") : "";
-            var nextSender = next ? (next.senderId  || "") : "";
-
             var curId  = cur.msgId  || "";
             var prevId = prev ? (prev.msgId || "") : "";
-            var nextId = next ? (next.msgId || "") : "";
-
             var curDay  = dayOf(toMs(cur.ts, curId.indexOf("local_")  === 0));
             var prevDay = prev ? dayOf(toMs(prev.ts, prevId.indexOf("local_") === 0)) : -1;
-            var nextDay = next ? dayOf(toMs(next.ts, nextId.indexOf("local_") === 0)) : -1;
 
             var samePrev = (prev !== null) && chatViewPage.canJoin(prev, cur)
                            && (prevMine === curMine) && (prevDay === curDay)
                            && (!chatViewPage.isGroup || curMine || curSender === prevSender);
-            var sameNext = (next !== null) && chatViewPage.canJoin(cur, next)
-                           && (nextMine === curMine) && (nextDay === curDay)
-                           && (!chatViewPage.isGroup || curMine || curSender === nextSender);
+            // `from` (> 0) is the first row of a run that was already cut there (rebuildGroups starts at a run's first
+            // row): it stays the first row, whatever the length of the run above.
+            if (i === from && from > 0) samePrev = false;
+            if (samePrev) {
+                runLen++;
+                if (runLen > runCap) { samePrev = false; runLen = 1; }
+            } else {
+                runLen = 1;
+            }
+            sp[i] = samePrev;
+        }
+        sp[size] = false;
+
+        for (var i1 = from; i1 < size; i1++) {
+            var c1 = items[i1];
+            var c1Id = c1.msgId || "";
+            var c1Mine = chatViewPage.normMine(c1.isMine);
+            var samePrev1 = sp[i1];
+            var sameNext1 = sp[i1 + 1];
 
             var pos;
-            if      ( samePrev &&  sameNext) pos = "middle";
-            else if ( samePrev && !sameNext) pos = "bottom";
-            else if (!samePrev &&  sameNext) pos = "top";
-            else                             pos = "full";
+            if      ( samePrev1 &&  sameNext1) pos = "middle";
+            else if ( samePrev1 && !sameNext1) pos = "bottom";
+            else if (!samePrev1 &&  sameNext1) pos = "top";
+            else                               pos = "full";
 
-            cur.bubblePos = pos;
-            cur.grouped   = samePrev;
-            cur.isMine    = curMine;
-            cur.msgState  = curMine ? (states[curId] || 1) : 0;
+            c1.bubblePos = pos;
+            c1.grouped   = samePrev1;
+            c1.isMine    = c1Mine;
+            c1.msgState  = c1Mine ? (states[c1Id] || 1) : 0;
             // Delivery state: a single message and the last piece of a merged bubble show it (see the pass below for
             // the piece above that).
-            cur.showState = curMine && (pos === "full" || pos === "bottom");
+            c1.showState = c1Mine && (pos === "full" || pos === "bottom");
 
             // The run's header shows the time of its last message.
-            if (!sameNext) {
-                cur.latestTs = cur.ts;
-                if (cur.grouped) {
+            if (!sameNext1) {
+                c1.latestTs = c1.ts;
+                if (c1.grouped) {
                     // Only the run's first row shows a header (and so a time); walk up to it.
-                    var k = i - 1;
+                    var k = i1 - 1;
                     while (k > first && items[k].grouped) k--;
-                    items[k].latestTs = cur.ts;
+                    items[k].latestTs = c1.ts;
                 }
             }
         }
@@ -499,6 +539,118 @@ QtObject {
             }
             qi.reactions = msgList.summarizePills(qi.msgId || "", allR);
             q++;
+        }
+
+        // Run rows: the first row of every run carries the whole bubble (see attachRun).
+        var rq = from;
+        while (rq < size) {
+            var rh = items[rq];
+            if (rh.bubblePos === "top") {
+                var rt = rq + 1;
+                while (rt < size && items[rt].bubblePos === "middle") rt++;
+                if (rt < size && items[rt].bubblePos === "bottom") {
+                    chatViewPage.attachRun(items, rq, rt);
+                    rq = rt + 1;
+                    continue;
+                }
+            }
+            chatViewPage.clearRun(rh);
+            rq++;
+        }
+    }
+
+    // A bubble's data as seen by its one list item: the run's first row (items[h]) gets copies of every message of the
+    // run (runItems, oldest first), their count, the run's reactions and the ids the reaction pills act on (the last
+    // message, as before). The other rows of the run keep their own data and are drawn as empty stubs.
+    function attachRun(items, h, t) {
+        var head = items[h];
+        var mem = [];
+        for (var m = h; m <= t; m++) {
+            var src = items[m];
+            var c = {};
+            for (var key in src) {
+                if (key !== "runItems" && key !== "runCount" && key !== "runStamp") c[key] = src[key];
+            }
+            mem.push(c);
+        }
+        var tail = items[t];
+        head.runItems = mem;
+        head.runCount = mem.length;
+        head.reactions = tail.reactions || [];
+        head.tailMsgId = tail.msgId || "";
+        head.tailCliMsgId = tail.cliMsgId || "";
+        head.tailMsgType = tail.msgType;
+        head.runStamp = chatViewPage.runStampOf(mem, head.reactions);
+    }
+
+    function clearRun(r) {
+        if (r.runItems !== undefined) delete r.runItems;
+        if (r.runStamp !== undefined) delete r.runStamp;
+        if (r.runCount !== undefined) delete r.runCount;
+    }
+
+    // Everything of a run that is drawn from runItems, flattened into one string: rebuildGroups() compares it to the
+    // previous one to know whether the run's item must be refreshed.
+    function runStampOf(mem, reactions) {
+        var parts = [];
+        for (var i = 0; i < mem.length; i++) {
+            var r = mem[i];
+            parts.push((r.msgId || "") + "," + r.msgType + "," + r.msgState + "," + (r.showState ? 1 : 0) + ","
+                       + (r.content ? r.content.length : 0) + "," + (r.quoteMsgId || "") + "," + (r.ts || "") + ","
+                       + (r.recalledOriginalContent ? r.recalledOriginalContent.length : 0));
+        }
+        var rx = [];
+        var rr = reactions || [];
+        for (var j = 0; j < rr.length; j++) rx.push(rr[j].icon + ":" + rr[j].count + ":" + (rr[j].mine ? 1 : 0));
+        return parts.join("|") + "#" + rx.join(",");
+    }
+
+    // The first row index of the run that row `idx` belongs to (idx itself for a single row or a run's first row).
+    function runHeadIndex(idx) {
+        var h = idx;
+        while (h > 0) {
+            var bp = msgModel.value(h).bubblePos;
+            if (bp !== "middle" && bp !== "bottom") break;
+            h--;
+        }
+        return h;
+    }
+
+    // Same, for an array of rows that is not in the model yet.
+    function runHeadIndexIn(items, idx) {
+        var h = idx;
+        while (h > 0 && (items[h].bubblePos === "middle" || items[h].bubblePos === "bottom")) h--;
+        return h;
+    }
+
+    // A message of a merged bubble changed in the model (state, text, recall, reactions ...): rebuild the copies the
+    // bubble's first row holds and push that row back. Does nothing for a single message.
+    function syncRunHead(idx) {
+        var size = msgModel.size();
+        if (idx < 0 || idx >= size) return;
+        var bp = msgModel.value(idx).bubblePos;
+        if (bp !== "top" && bp !== "middle" && bp !== "bottom") return;
+        var h = chatViewPage.runHeadIndex(idx);
+        var rows = [];
+        var k = h;
+        while (k < size) {
+            var r = msgModel.value(k);
+            rows.push(r);
+            if (r.bubblePos === "bottom") break;
+            k++;
+        }
+        if (rows.length < 2 || rows[0].bubblePos !== "top" || rows[rows.length - 1].bubblePos !== "bottom") return;
+        // attachRun() rewrites rows[0] in place: note what it was before.
+        var oldStamp = rows[0].runStamp;
+        var oldType = msgList.itemTypeFor(rows[0]);
+        chatViewPage.attachRun(rows, 0, rows.length - 1);
+        var head = rows[0];
+        if (oldStamp === head.runStamp && oldType === msgList.itemTypeFor(head)) return;
+        if (oldType !== msgList.itemTypeFor(head)) {
+            msgModel.removeAt(h);
+            msgModel.insert(h, head);
+        } else {
+            msgModel.replace(h, head);
         }
     }
 
@@ -537,6 +689,8 @@ QtObject {
         var prevLatestTs = [];
         var prevIsMine = [];
         var prevShowState = [];
+        var prevRunCount = [];
+        var prevRunStamp = [];
         for (var pp = 0; pp < prependCount; pp++) {
             items[pp] = prependItems[pp];
             prevGrouped[pp] = undefined;
@@ -545,6 +699,8 @@ QtObject {
             prevLatestTs[pp] = undefined;
             prevIsMine[pp] = undefined;
             prevShowState[pp] = undefined;
+            prevRunCount[pp] = undefined;
+            prevRunStamp[pp] = undefined;
         }
         var curSize = size - prependCount;
         for (var i0 = first; i0 < curSize; i0++) {
@@ -557,15 +713,18 @@ QtObject {
             prevLatestTs[ix] = v.latestTs;
             prevIsMine[ix] = v.isMine;
             prevShowState[ix] = v.showState;
+            prevRunCount[ix] = v.runCount;
+            prevRunStamp[ix] = v.runStamp;
         }
 
         chatViewPage.computeGroups(items, fast ? head : 0, size, first, states);
 
-        // A row whose bubble piece (bubblePos) or grouped flag changed has a different height. Text rows use one delegate
-        // type per piece (itemTypeFor: text_top / text_middle / text_bottom), so removeAt()+insert() of such a row builds a
-        // fresh delegate of the right type and measures it from scratch, and the scroll position stays. Only a prepend,
-        // or many rows changing at once, goes through one clear() + deferred append(): clear() resets the scroll to the
-        // top, which is what made the list fly up and back down every time a message joined a run.
+        // A row whose bubble piece (bubblePos), grouped flag or run length changed has a different height / delegate. A run
+        // is one list item per run length (itemTypeFor: run2 .. run8) and its other rows are empty stubs, so removeAt()+
+        // insert() of such a row builds a fresh delegate of the right type and measures it from scratch, and the scroll
+        // position stays. Only a prepend, or many rows changing at once, goes through one clear() + deferred append():
+        // clear() resets the scroll to the top, which is what made the list fly up and back down every time a message
+        // joined a run.
         var layoutRows = [];
         var undefPrev = 0;
         for (var j = first; j < size; j++) {
@@ -574,7 +733,8 @@ QtObject {
                 if (items[j].grouped === true || items[j].bubblePos !== "full") layoutRows.push(j);
                 continue;
             }
-            if (prevGrouped[j] !== items[j].grouped || prevBubblePos[j] !== items[j].bubblePos) layoutRows.push(j);
+            if (prevGrouped[j] !== items[j].grouped || prevBubblePos[j] !== items[j].bubblePos
+                || prevRunCount[j] !== items[j].runCount) layoutRows.push(j);
         }
         var fullRebuild = (prependCount > 0) || (undefPrev > 1) || (layoutRows.length > 4);
         if (fullRebuild) {
@@ -588,7 +748,8 @@ QtObject {
             rebuildFlushTimer.pendingScroll = !!scrollAfter;
             // The list was just emptied and sits at the top: go to the end at once, not by animation from the top.
             rebuildFlushTimer.pendingScrollInstant = !!scrollAfter;
-            rebuildFlushTimer.pendingAnchor = (prependCount > 0) ? prependCount : -1;
+            // The row that was first before the prepend; if it now sits inside a run, the run's first row is the anchor.
+            rebuildFlushTimer.pendingAnchor = (prependCount > 0) ? chatViewPage.runHeadIndexIn(items, prependCount) : -1;
             rebuildFlushTimer.start();
             return;
         }
@@ -605,8 +766,9 @@ QtObject {
             if (isLayout[i2]) continue;
             var it2 = items[i2];
             if (prevMsgState[i2] !== it2.msgState || prevLatestTs[i2] !== it2.latestTs || prevIsMine[i2] !== it2.isMine
-                || prevShowState[i2] !== it2.showState) {
-                chatViewPage.safeReplaceRow(i2, it2);
+                || prevShowState[i2] !== it2.showState || prevRunStamp[i2] !== it2.runStamp) {
+                // noSync: a run's first row was rebuilt from `items` above, which is already up to date.
+                chatViewPage.safeReplaceRow(i2, it2, true);
             }
         }
         if (scrollAfter) {

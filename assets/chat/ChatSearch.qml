@@ -40,7 +40,8 @@ QtObject {
 
     function scrollToMsgIndex(idx) {
         if (idx < 0 || idx >= msgModel.size()) return;
-        msgList.scrollToItem([idx], ScrollAnimation.Default);
+        // A message inside a merged bubble is drawn by the bubble's first row.
+        msgList.scrollToItem([chatViewPage.runHeadIndex(idx)], ScrollAnimation.Default);
     }
 
     function jumpToMessage(msgId) {
@@ -48,7 +49,7 @@ QtObject {
         var size = msgModel.size();
         for (var i = 0; i < size; i++) {
             if ((msgModel.value(i).msgId || "") === msgId) {
-                msgList.scrollToItem([i], ScrollAnimation.Default);
+                msgList.scrollToItem([chatViewPage.runHeadIndex(i)], ScrollAnimation.Default);
                 chatViewPage.jumpHighlightMsgId = msgId;
                 jumpHighlightTimer.restart();
                 return;

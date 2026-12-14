@@ -3,6 +3,7 @@ import bb.system 1.0
 import QtQuick 1.0
 import "lists"
 import "lists/avatarhub.js" as AvatarHub
+import "lists/pager.js" as Pager
 
 NavigationPane {
     id: contactsNav
@@ -32,24 +33,50 @@ NavigationPane {
     property int  nameMax: gridColumns === 4 ? 9 : (gridColumns === 3 ? 13 : 22)
     property variant nameFontSize: gridColumns === 2 ? FontSize.Small : (gridColumns === 3 ? FontSize.XSmall : FontSize.XXSmall)
 
-    // Friends go into the model in slices so a few thousand rows never stall the UI.
-    property variant pendingRows: []
-    property int pendingPos: 0
+    // The whole friend list lives in lists/pager.js ("contacts"); the model only holds the pages the user has scrolled
+    // to: the first pageSize contacts, and the next pageSize each time the list gets near the end of what is loaded
+    // (loadMoreIfNeeded). So a few thousand friends cost a few dozen rows, and search (which runs over the whole
+    // list) still finds the ones that are not paged in yet.
+    property int pageSize: 60
+    onListModeChanged: { contactsNav.loadMoreIfNeeded(); contactsNav.requestVisibleAvatars(); }
 
-    function appendPending(n) {
-        var rows = contactsNav.pendingRows;
-        var end = Math.min(rows.length, contactsNav.pendingPos + n);
-        for (var j = contactsNav.pendingPos; j < end; j++) {
-            var cf = rows[j];
-            contactModel.append(cf);
-            // This tab asks for its own avatars (paced, see lists/avatarhub.js); the Chats tab no
-            // longer has the friend list, so nobody else does it.
-            var curl = cf.avatar || "";
-            var cid  = cf.threadId || cf.uid || "";
-            if (curl.length > 0 && cid.length > 0 && !cf.localAvatar)
-                AvatarHub.enqueue("contacts", cid, curl);
+    function activeName()  { return contactsNav.searchVisible ? "contactsSearch" : "contacts"; }
+    function activeModel() { return contactsNav.searchVisible ? searchModel : contactModel; }
+    function activeScroll() { return contactsNav.listMode ? listScroll : gridScroll; }
+
+    // Moves the next n not-yet-shown contacts into the model that is shown (one batch append). Avatars are NOT
+    // requested here: only the rows near the screen ask for theirs (requestVisibleAvatars).
+    function appendPage(n) {
+        var rows = Pager.take(contactsNav.activeName(), n);
+        if (rows.length > 0) contactsNav.activeModel().append(rows);
+        contactsNav.requestVisibleAvatars();
+    }
+
+    // Scroll-driven paging: the next page goes in when the user gets near the end of what is loaded.
+    function loadMoreIfNeeded() {
+        if (Pager.remaining(contactsNav.activeName()) <= 0) return;
+        var fv = contactsNav.activeScroll().firstVisibleItem;
+        var idx = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        if (idx + contactsNav.pageSize >= contactsNav.activeModel().size()) contactsNav.appendPage(contactsNav.pageSize);
+    }
+
+    // Avatar requests for the rows around the first visible one (paced, see lists/avatarhub.js): a long list does
+    // not start hundreds of downloads for rows nobody has scrolled to.
+    function requestVisibleAvatars() {
+        var m = contactsNav.activeModel();
+        var n = m.size();
+        if (n === 0) return;
+        var fv = contactsNav.activeScroll().firstVisibleItem;
+        var from = (fv && fv.length > 0 && fv[0] >= 0) ? fv[0] : 0;
+        from = Math.max(0, from - 3);
+        var to = Math.min(n, from + (contactsNav.listMode ? 20 : contactsNav.gridColumns * 7));
+        for (var i = from; i < to; i++) {
+            var r = m.value(i);
+            if (!r) continue;
+            var curl = r.avatar || "";
+            var cid  = r.threadId || r.uid || "";
+            if (curl.length > 0 && cid.length > 0 && !r.localAvatar) AvatarHub.enqueueOnce("contacts", cid, curl);
         }
-        contactsNav.pendingPos = end;
         if (AvatarHub.pending("contacts") && !contactsAvatarTimer.running) contactsAvatarTimer.start();
     }
 
@@ -61,9 +88,11 @@ NavigationPane {
         contactsNav.resetPending();
         contactModel.clear();
         AvatarHub.invalidate("contacts");
-        contactsNav.pendingRows = friends;
-        contactsNav.appendPending(60);
-        if (contactsNav.pendingPos < friends.length) contactAppendTimer.restart();
+        Pager.set("contacts", friends, ["threadId", "uid"], ["name", "displayName"]);
+        var first = Pager.take("contacts", contactsNav.pageSize);
+        if (first.length > 0) contactModel.append(first);
+        if (contactsNav.searchVisible) contactsNav.filterList();
+        contactsNav.requestVisibleAvatars();
         contactsEmpty.visible = (friends.length === 0);
     }
 
@@ -122,27 +151,25 @@ NavigationPane {
     }
 
     function resetPending() {
-        contactAppendTimer.stop();
         AvatarHub.reset("contacts");
-        contactsNav.pendingRows = [];
-        contactsNav.pendingPos = 0;
+        Pager.clear("contacts");
+        Pager.clear("contactsSearch");
     }
 
+    // Search runs over the whole list (Pager), not over the model, which only holds the pages shown so far.
     function filterList() {
         var q = contactsNav.searchText.toLowerCase().trim();
         searchModel.clear();
         AvatarHub.invalidate("contactsSearch");
+        Pager.clear("contactsSearch");
         // Empty query: the search model is not shown (searchVisible is false), so do not copy every contact into it.
         if (q.length > 0) {
-            var hits = [];
-            for (var i = 0; i < contactModel.size(); i++) {
-                var f = contactModel.value(i);
-                var name = (f.name || f.displayName || "").toLowerCase();
-                if (name.indexOf(q) !== -1) hits.push(f);
-            }
-            if (hits.length > 0) searchModel.append(hits);   // one append instead of one per hit
+            Pager.setShared("contactsSearch", Pager.filter("contacts", q));
+            var rows = Pager.take("contactsSearch", contactsNav.pageSize);
+            if (rows.length > 0) searchModel.append(rows);   // one append instead of one per hit
+            contactsNav.requestVisibleAvatars();
         }
-        contactsEmpty.visible = (contactModel.size() === 0);
+        contactsEmpty.visible = (Pager.size("contacts") === 0);
     }
 
     // Avatar requests are paced by this tab's own queue (contactsAvatarTimer); avatarReady lands here with an O(1)
@@ -151,6 +178,8 @@ NavigationPane {
         var isBg = (threadId.indexOf("bg_") === 0);
         var id   = isBg ? threadId.substring(3) : threadId;
         if (!isBg) AvatarHub.arrived("contacts", id);   // frees its download slot
+        // The stored row too: a contact that is not paged in yet (or a search hit) gets its picture when it shows up.
+        Pager.patch("contacts", id, isBg ? { localBgAvatar: localPath } : { localAvatar: localPath });
         var hit = AvatarHub.find("contacts", contactModel, id);
         if (hit) {
             if (isBg) {
@@ -273,7 +302,9 @@ NavigationPane {
                             onTextChanging: {
                                 contactsNav.searchText = text;
                                 contactsNav.searchVisible = (text.trim().length > 0);
-                                contactsNav.filterList();
+                                // Typing: filter once the user pauses; clearing the box shows the list at once.
+                                if (contactsNav.searchVisible) contactsSearchTimer.restart();
+                                else { contactsSearchTimer.stop(); contactsNav.filterList(); }
                             }
                             onCreationCompleted: {
                                 inputMode.type = TextInputFlag.AutoCapitalizationOff | TextInputFlag.AutoCorrectionOff | TextInputFlag.SpellCheckOff | TextInputFlag.PredictionOff;
@@ -313,7 +344,18 @@ NavigationPane {
                 property int     nameMax: contactsNav.nameMax
                 property variant nameFontSize: contactsNav.nameFontSize
 
-                dataModel: contactsNav.searchVisible ? searchModel : contactModel
+                // The view that is not shown gets an empty model, so it builds no items.
+                dataModel: contactsNav.listMode ? emptyModel : (contactsNav.searchVisible ? searchModel : contactModel)
+
+                attachedObjects: [
+                    ListScrollStateHandler {
+                        id: gridScroll
+                        onFirstVisibleItemChanged: {
+                            contactsNav.loadMoreIfNeeded();
+                            contactsNav.requestVisibleAvatars();
+                        }
+                    }
+                ]
 
                 listItemComponents: [
                     ListItemComponent {
@@ -380,7 +422,17 @@ NavigationPane {
                 visible: contactsNav.listMode
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill
-                dataModel: contactsNav.searchVisible ? searchModel : contactModel
+                dataModel: !contactsNav.listMode ? emptyModel : (contactsNav.searchVisible ? searchModel : contactModel)
+
+                attachedObjects: [
+                    ListScrollStateHandler {
+                        id: listScroll
+                        onFirstVisibleItemChanged: {
+                            contactsNav.loadMoreIfNeeded();
+                            contactsNav.requestVisibleAvatars();
+                        }
+                    }
+                ]
 
                 listItemComponents: [
                     ListItemComponent {
@@ -451,6 +503,14 @@ NavigationPane {
             },
             ArrayDataModel { id: contactModel },
             ArrayDataModel { id: searchModel },
+            ArrayDataModel { id: emptyModel },
+            Timer {
+                // Search runs when the user pauses typing (see filterList).
+                id: contactsSearchTimer
+                interval: 220
+                repeat: false
+                onTriggered: contactsNav.filterList()
+            },
             ComponentDefinition {
                 id: contactsProfileDef
                 source: "asset:///ProfileView.qml"
@@ -490,15 +550,6 @@ NavigationPane {
                     pp.selfName       = contactsNav.selfName;
                     pp.navigationPane = contactsNav;
                     contactsNav.push(pp);
-                }
-            },
-            Timer {
-                id: contactAppendTimer
-                interval: 40
-                repeat: true
-                onTriggered: {
-                    contactsNav.appendPending(100)
-                    if (contactsNav.pendingPos >= contactsNav.pendingRows.length) contactAppendTimer.stop()
                 }
             },
             Connections {

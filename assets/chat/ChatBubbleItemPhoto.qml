@@ -123,6 +123,10 @@ CustomListItem {
                                         && (rowRoot.recalledHasOriginalText || rowRoot.recalledIsPhoto))
 
     property string bubblePos: ListItemData.bubblePos || "full"
+    // What the reaction pills (RowReactions) act on.
+    property string rxMsgId: ListItemData.msgId || ""
+    property string rxCliMsgId: ListItemData.cliMsgId || ""
+    property variant rxMsgType: ListItemData.msgType
     property bool sendFailed: ListItemData.sendFailed === true
     property int outState: rowRoot.mine
         ? (rowRoot.sendFailed ? 4
