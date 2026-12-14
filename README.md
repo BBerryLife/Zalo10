@@ -2,7 +2,7 @@
 
 **[English](README.md)** · **[Tiếng Việt](docs/README_VI.md)** · **[한국어](docs/README_KO.md)** · **[日本語](docs/README_JA.md)** · **[简体中文](docs/README_ZH.md)**
 
-![Version](https://img.shields.io/badge/version-1.7.1.0-blue)
+![Version](https://img.shields.io/badge/version-1.7.2.0-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Platform](https://img.shields.io/badge/platform-BlackBerry%2010-orange)
 
@@ -42,9 +42,9 @@ Feature availability may depend on the Zalo service and the BlackBerry device.
 
 ## Download and install
 
-The latest published release is **[1.7.1.0](https://github.com/BBerryLife/Zalo10/releases/tag/1.7.1.0)**.
+The latest published release is **[1.7.2.0](https://github.com/BBerryLife/Zalo10/releases/tag/1.7.2.0)**.
 
-[Download Zalo10-1_7_1_0.bar](https://github.com/BBerryLife/Zalo10/releases/download/1.7.1.0/Zalo10-1_7_1_0.bar)
+[Download Zalo10-1_7_2_0.bar](https://github.com/BBerryLife/Zalo10/releases/download/1.7.2.0/Zalo10-1_7_2_0.bar)
 
 1. Enable **Development Mode** on your BlackBerry 10 device.
 2. Download the BAR package from the release link above.
