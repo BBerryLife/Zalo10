@@ -15,11 +15,10 @@
 #include <bb/system/InvokeRequest>
 #include "core/HubIntegrationInternal.hpp"
 
-// Banner + sound for a new message. The UDS row alone is not enough: an app that only has a Hub account never
-// appears in Settings > Notifications, so no profile gives it a tone and the row arrives silently. A real
-// bb::platform::Notification of type HubOff adds the app to that list, plays the profile's tone and shows the
-// banner WITHOUT a second Hub row (the row stays the UDS item, registered with notification_state=false).
-// Source: bb10-hub-integration references/notifications.md [device-tested there].
+// A new message alerts from two places. The UDS row (notification_state=true) is the only chat entry in Hub and
+// is what should drive the LED. The bb::platform::Notification adds the app to Settings > Notifications and gives
+// the banner and tone; it is HubOff so it creates no second, generic Hub row (which HubOff cannot light the LED for,
+// and deleting a default-type row turns the LED off again).
 namespace {
 QMap<QString, bb::platform::Notification *> g_alerts;   // one per thread: posting again with the same key replaces it
 
@@ -58,6 +57,7 @@ void HubIntegration::clearAlert(const QString &threadId)
     if (old) old->deleteLater();
     bb::platform::Notification tmp;
     tmp.clearEffects(threadId);
+    tmp.deleteFromInbox(threadId);
 }
 
 // Action names Hub sends to the invoke-target; must match <action> in bar-descriptor.xml.
@@ -195,9 +195,8 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     uds_inbox_item_data_set_unread_count(item, unread);
     uds_inbox_item_data_set_total_count(item, unread);
     uds_inbox_item_data_set_context_state(item, contextStateFor(true));
-    // false: the alert is posted below as a HubOff notification (banner + sound, no second row). With true the
-    // row alone had to make the sound, and on a clean install no notification profile knew the app.
-    uds_inbox_item_data_set_notification_state(item, false);
+    // The row alerts itself so Hub lights the LED; the banner and tone notification is posted below.
+    uds_inbox_item_data_set_notification_state(item, true);
 
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query
     // API to check whether the item exists from an earlier one.
@@ -287,6 +286,31 @@ void HubIntegration::markThreadRead(const QString &threadId)
     bool ok = publishState(threadId, false , false );
     qDebug() << "[Hub] mark read" << (ok ? "ok" : "no item in Hub");
     if (!anyUnread()) setAccountUnread(false);
+}
+
+void HubIntegration::reconcileUnread(const QStringList &unreadThreadIds, bool feedsUnseen)
+{
+    if (!m_ready) return;
+    QStringList stale;
+    {
+        QSettings s("BerryLife", "Zalo10");
+        s.sync();
+        s.beginGroup("hubItems");
+        const QStringList ids = s.childGroups();
+        for (int i = 0; i < ids.size(); ++i) {
+            if (s.value(ids.at(i) + "/unread", 0).toInt() <= 0) continue;
+            const bool keep = isFeedId(ids.at(i)) ? feedsUnseen : unreadThreadIds.contains(ids.at(i));
+            if (!keep) stale.append(ids.at(i));
+        }
+    }
+    for (QMap<QString, int>::const_iterator it = m_unreadCounts.constBegin(); it != m_unreadCounts.constEnd(); ++it) {
+        if (it.value() <= 0 || stale.contains(it.key())) continue;
+        const bool keep = isFeedId(it.key()) ? feedsUnseen : unreadThreadIds.contains(it.key());
+        if (!keep) stale.append(it.key());
+    }
+    for (int i = 0; i < stale.size(); ++i) markThreadRead(stale.at(i));
+    if (!stale.isEmpty()) qDebug() << "[Hub] reconciled" << stale.size() << "stale unread item(s)";
+    if (m_accountUnread && !anyUnread()) setAccountUnread(false);
 }
 
 void HubIntegration::markThreadUnread(const QString &threadId, const QString &title,

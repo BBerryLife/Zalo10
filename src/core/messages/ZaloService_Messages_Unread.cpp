@@ -184,3 +184,9 @@ void ZaloService::setThreadUnread(const QString &threadId, bool unread)
     else return;
     s.setValue("unreadThreads", ids);
 }
+
+void ZaloService::reconcileHubUnread()
+{
+    if (!m_hub) return;
+    m_hub->reconcileUnread(unreadThreadIds(), unseenFeedCount() > 0);
+}

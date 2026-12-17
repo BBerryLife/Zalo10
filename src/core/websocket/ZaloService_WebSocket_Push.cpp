@@ -141,8 +141,8 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
         if (mtStr.isEmpty()) mtStr = m["msgtype"].toString().toLower();
         if (mtStr.contains("photo") || mtStr.contains("image") || mtStr.contains("chat.gif") || mtStr == "2")
             mt = 2;
-        else if (mtStr.contains("share.file") || mtStr.contains("sharefile"))
-            mt = 3;
+        else if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video"))
+            mt = 3;   // a received video ("chat.video.msg") is a file bubble with a video extension
         // chat.recommended covers two bubble kinds, told apart by content.action: "recommened.calltime" /
         // "recommened.misscall" = call log (params JSON with duration/calltype/isCaller), "recommened.link" = link
         // share (title/description/href/thumb). Read the action before setting mt. Call logs are normalized to
@@ -231,6 +231,8 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
         }
         QString fTitle = fm["title"].toString();
         QString fHref  = fm["href"].toString();
+        // A video message has no title: give it a unique .mp4 name so downloads do not overwrite each other.
+        if (fTitle.isEmpty() && !msgId.isEmpty()) fTitle = "Zalo10_" + msgId + ".mp4";
         qint64  fSize  = 0;
         QVariant paramsV = fm["params"];
         QVariantMap paramsMap = (paramsV.type() == QVariant::String)

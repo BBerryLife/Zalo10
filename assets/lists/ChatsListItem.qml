@@ -46,7 +46,7 @@ CustomListItem {
         }
 
         Container {
-            leftPadding: ui.du(13.0)
+            leftPadding: ui.du(12.0)
             rightPadding: ui.du(2.0)
             verticalAlignment: VerticalAlignment.Top
             layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
@@ -57,11 +57,11 @@ CustomListItem {
                 layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                 horizontalAlignment: HorizontalAlignment.Fill
 
-                // The title Label adds ~2du of left inset of its own, so a 3du slot puts the name
-                // at the same x as the last-message text (13du + 5du).
+                // Shared icon gutter: the online dot here and the message-state icon in the row below are both
+                // centred in a slot of the same width, so they sit on one vertical line on every screen density.
                 Container {
-                    preferredWidth: ui.du(3.0)
-                    minWidth:       ui.du(3.0)
+                    preferredWidth: ui.du(3.2)
+                    minWidth:       ui.du(3.2)
                     verticalAlignment: VerticalAlignment.Center
                     layout: DockLayout {}
                     ImageView {
@@ -69,10 +69,7 @@ CustomListItem {
                         imageSource: "asset:///images/ChatsTab/online_dot.png"
                         preferredWidth:  ui.du(2.6)
                         preferredHeight: ui.du(2.6)
-                        // Centre of the dot = centre of the pellet below. Measured on a Q10: the glyph in the pellet image sits about 0.8du
-                        // right of the middle of its box, so the dot is nudged the same way.
-                        leftMargin: ui.du(1.7)
-                        horizontalAlignment: HorizontalAlignment.Left
+                        horizontalAlignment: HorizontalAlignment.Center
                         verticalAlignment: VerticalAlignment.Center
                         scalingMethod: ScalingMethod.AspectFit
                     }
@@ -81,6 +78,9 @@ CustomListItem {
                     text: ListItemData.name || ListItemData.displayName || (ListItemData.isGroup === true ? qsTr("Unknown Group") : qsTr("Unknown User"))
                     textStyle { base: SystemDefaults.TextStyles.TitleText }
                     verticalAlignment: VerticalAlignment.Center
+                    // TitleText carries about 2du more side inset than the preview text below; cancel most of it so the
+                    // name starts on the same left edge as the preview next to a small pellet (4.2du).
+                    leftMargin: ui.du(-2.0)
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                 }
                 Label {
@@ -102,15 +102,20 @@ CustomListItem {
                 Container {
                     visible: ((ListItemData.lastMessage || ListItemData.lastMsg || "").length > 0)
                     layout: DockLayout {}
+                    // Full-size icon (4.4du) centred on the 3.2du gutter line: the negative margin keeps the centre in
+                    // place while the glyph gets its original size back.
                     preferredWidth:  ui.du(4.4)
                     preferredHeight: ui.du(4.4)
                     minWidth:        ui.du(4.4)
                     minHeight:       ui.du(4.4)
+                    leftMargin:      ui.du(-0.6)
+                    topMargin:       ui.du(0.3)
                     verticalAlignment: VerticalAlignment.Center
                     horizontalAlignment: HorizontalAlignment.Left
                     ImageView {
                         visible: ListItemData.hasUnread === true
                         imageSource: "asset:///images/ChatView/bubble/message_states/yellow_pellet.png"
+                        translationX: ui.du(-0.6)
                         horizontalAlignment: HorizontalAlignment.Fill
                         verticalAlignment: VerticalAlignment.Fill
                         scalingMethod: ScalingMethod.AspectFit
@@ -118,6 +123,7 @@ CustomListItem {
                     ImageView {
                         visible: friendRow.outState === -1 && ListItemData.hasUnread !== true
                         imageSource: "asset:///images/ChatView/bubble/message_states/grey_pellet.png"
+                        translationX: ui.du(-0.6)
                         horizontalAlignment: HorizontalAlignment.Fill
                         verticalAlignment: VerticalAlignment.Fill
                         scalingMethod: ScalingMethod.AspectFit
@@ -173,7 +179,9 @@ CustomListItem {
                 Container {
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment: VerticalAlignment.Center
-                    leftPadding: ui.du(5.0)
+                    // Small pellets sit a little left of the gutter line and the text a little right of it; the larger
+                    // state icons (sent / delivered / read / failed) keep their place and push the text further.
+                    leftPadding: (ListItemData.hasUnread === true || friendRow.outState === -1) ? ui.du(4.2) : ui.du(4.6)
                     rightPadding: ListItemData.isPinned === true ? ui.du(6.5) : 0
                     Label {
                         text: friendRow.ListItem.view.lastMessagePreview(ListItemData.lastMessage, ListItemData.lastMsg,

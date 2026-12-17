@@ -22,6 +22,11 @@ Page {
     // them all up front was a large part of the delay before a chat appeared.
     property variant forwardSheetRef: null
     property variant photoPreviewRef: null
+    // The picture being looked at in the preview sheet. It is only kept when the user saves it (Save in the sheet or
+    // Download in the bubble menu) or had saved it before; anything else is removed from downloads/zalo10/photos on close.
+    property string viewedPhotoMsgId: ""
+    property bool   viewedPhotoHadCopy: false
+    property bool   viewedPhotoKept: false
     property variant shareSheetRef: null
     property variant inviteSheetRef: null
     property variant attachSheetRef: null
@@ -559,6 +564,7 @@ Page {
                     }
                     var saved = zService.downloadPhotoToGallery(localImage, msgId);
                     if (saved && saved.length > 0) {
+                        if (msgId === chatViewPage.viewedPhotoMsgId) chatViewPage.viewedPhotoKept = true;
                         downloadToast.show();
                     } else {
                         errorToast.body = qsTr("Failed to save photo");
@@ -740,6 +746,11 @@ Page {
                             onTapped: { if (chatViewPage.emojiPanelOpen) chatViewPage.setEmojiPanel(false); }
                         }
                     ]
+                    eventHandlers: [
+                        TouchKeyboardHandler {
+                            onTouch: { chatViewPage.keyboardSwipeScroll(event.touchType, event.screenY); }
+                        }
+                    ]
                     onTextChanging: {
                         sendAction.enabled = (text.trim().length > 0 || chatViewPage.pendingAttachPath.length > 0);
                         chatViewPage.refreshQuickMessageSuggestions(text);
@@ -886,6 +897,31 @@ Page {
     function buildExistingIds() { return chatHistory.buildExistingIds(); }
     function activeSlashToken(text) { return chatSending.activeSlashToken(text); }
     function refreshQuickMessageSuggestions(text) { return chatSending.refreshQuickMessageSuggestions(text); }
+
+    // Passport touch keyboard: the input field keeps the focus (so the trackpad highlight sits on the input bar and
+    // not on a bubble), which means a swipe over the keys would only move the caret. The field forwards those
+    // swipes here and the message list is stepped instead: a finger moving up shows newer messages, like a drag on
+    // the screen. Only the vertical travel counts, in steps of kbScrollStepDu, so a tap or a typing slip does nothing.
+    property double kbScrollLastY: -1
+    property double kbScrollStepDu: 6
+    function keyboardSwipeScroll(touchType, screenY) {
+        if (touchType == TouchType.Down) { kbScrollLastY = screenY; return; }
+        if (touchType != TouchType.Move) { kbScrollLastY = -1; return; }   // Up / Cancel end the swipe
+        if (kbScrollLastY < 0) { kbScrollLastY = screenY; return; }
+        var step = ui.du(kbScrollStepDu);
+        var delta = screenY - kbScrollLastY;
+        var rows = Math.floor(Math.abs(delta) / step);
+        if (rows < 1) return;
+        kbScrollLastY += (delta > 0 ? rows : -rows) * step;
+        var count = msgModel.size();
+        if (count < 1) return;
+        var first = msgScrollState.firstVisibleItem;
+        var cur = (first && first.length > 0) ? first[0] : 0;
+        var target = delta < 0 ? cur + rows : cur - rows;
+        if (target >= count - 1) { msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.None); return; }
+        if (target < 0) target = 0;
+        msgList.scrollToItem([target], ScrollAnimation.None);
+    }
     function applyQuickMessage(content) { return chatSending.applyQuickMessage(content); }
     function doSend() { return chatSending.doSend(); }
     function extractPhotoUrl(content) { return chatSending.extractPhotoUrl(content); }
@@ -902,7 +938,18 @@ Page {
     function sendZaloSticker(stickerId, cateId, type) { return chatSending.sendZaloSticker(stickerId, cateId, type); }
     function sendStickerFile(path) { return chatSending.sendStickerFile(path); }
     function removeLocalImagePlaceholder() { return chatSending.removeLocalImagePlaceholder(); }
-    function openPhotoPreview(msgId, path) { chatViewPage.getPhotoPreviewSheet().openFor(msgId, path); }
+    function openPhotoPreview(msgId, path) {
+        chatViewPage.viewedPhotoMsgId   = msgId || "";
+        chatViewPage.viewedPhotoHadCopy = chatViewPage.viewedPhotoMsgId.length > 0 && zService.photoCopyExists(chatViewPage.viewedPhotoMsgId);
+        chatViewPage.viewedPhotoKept    = false;
+        chatViewPage.getPhotoPreviewSheet().openFor(msgId, path);
+    }
+    function finishPhotoView() {
+        var id = chatViewPage.viewedPhotoMsgId;
+        chatViewPage.viewedPhotoMsgId = "";
+        if (id.length > 0 && !chatViewPage.viewedPhotoKept && !chatViewPage.viewedPhotoHadCopy)
+            zService.discardPhotoCopy(id);
+    }
     function openInviteMore() { return chatSession.openInviteMore(); }
     function startChat() { return chatSession.startChat(); }
     function syncTailActions() { return chatSession.syncTailActions(); }
@@ -1084,6 +1131,7 @@ Page {
             id: photoPreviewCon
             target: null
             onSaveRequested: { msgList.doDownload(msgId, path); }
+            onClosed: { chatViewPage.finishPhotoView(); }
         },
         // A QtObject (SystemListDialog wrapper), not a Sheet: ComponentDefinition cannot create it, and it is light.
         ReactionPickerSheet {
@@ -1169,7 +1217,10 @@ Page {
                 else if (key === "slimChat") chatViewPage.slimChat = value;
                 else if (key === "showPinboard") {
                     chatViewPage.showPinboard = value;
-                    if (value) chatViewPage.loadBoardItems(); else chatViewPage.syncPinboard();
+                    // Rebuild from the items already held first: a refetch that returns the same list does not fire
+                    // onBoardItemsChanged, so without this the bar was never built again after being switched off.
+                    chatViewPage.syncPinboard();
+                    if (value) chatViewPage.loadBoardItems();
                 }
             }
             onCompactModeChanged: {

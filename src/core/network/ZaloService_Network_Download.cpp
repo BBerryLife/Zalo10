@@ -1,4 +1,6 @@
 #include "core/network/NetworkCommon.hpp"
+#include "core/PhoneSyncCore.hpp"
+#include <QThread>
 
 // Idempotent: the server may replay chat.undo (reopened thread, resync), so content is copied
 // into recalledOriginalContent only the first time (while still empty). The original text is
@@ -83,6 +85,33 @@ QString ZaloService::downloadPhotoToGallery(const QString &localImagePath, const
     return destPath;
 }
 
+// Every name downloadPhotoToGallery() can give a picture of this message (the extension follows the source file).
+static QStringList photoCopyPaths(const QString &msgId)
+{
+    QStringList paths;
+    if (msgId.isEmpty()) return paths;
+    static const char *kExt[] = { ".jpg", ".png", ".gif", ".webp", 0 };
+    for (int i = 0; kExt[i]; ++i)
+        paths << QString("/accounts/1000/shared/downloads/zalo10/photos/Zalo10_%1%2").arg(msgId).arg(QLatin1String(kExt[i]));
+    return paths;
+}
+
+bool ZaloService::photoCopyExists(const QString &msgId)
+{
+    const QStringList paths = photoCopyPaths(msgId);
+    for (int i = 0; i < paths.size(); ++i)
+        if (QFile::exists(paths.at(i))) return true;
+    return false;
+}
+
+void ZaloService::discardPhotoCopy(const QString &msgId)
+{
+    const QStringList paths = photoCopyPaths(msgId);
+    for (int i = 0; i < paths.size(); ++i)
+        if (QFile::exists(paths.at(i)) && QFile::remove(paths.at(i)))
+            qDebug() << "[Net] discarded unsaved photo copy" << paths.at(i);
+}
+
 // Downloads keep the ORIGINAL file name (Media Player shows it), unlike photos
 // (Zalo10_<msgId>). Idempotent: an existing file emits videoDownloadFinished() immediately.
 static QString videoExtensionFor(const QString &fileName)
@@ -115,6 +144,48 @@ static QString destDirFor(const QString &fileName)
     for (int i = 0; kVoiceExt[i]; ++i) if (ext == kVoiceExt[i]) return "/accounts/1000/shared/downloads/zalo10/voice";
     for (int i = 0; kMiscExt[i]; ++i)  if (ext == kMiscExt[i])  return "/accounts/1000/shared/downloads/zalo10/misc";
     return "/accounts/1000/shared/downloads/zalo10/documents";
+}
+
+// Zalo's media CDN fails BB10's Qt SSL handshake, and the OpenSSL replacement path in ZaloNetworkManager keeps the
+// whole answer in memory. Videos and files can be large, so they are streamed to disk over OpenSSL instead.
+class RawFileDownloadThread : public QThread {
+public:
+    QString url, headers, outPath, msgId, info;
+    int     status;
+    long    bytes;
+    bool    ok;
+    RawFileDownloadThread() : status(0), bytes(0), ok(false) {}
+protected:
+    void run()
+    {
+        QUrl u = QUrl::fromEncoded(url.toUtf8());
+        QByteArray host = u.host().toLatin1();
+        QByteArray path = u.encodedPath();
+        if (path.isEmpty()) path = "/";
+        if (u.hasQuery()) path += "?" + u.encodedQuery();
+        const QString part = outPath + ".part";
+        std::string inf;
+        int st = 0;
+        long got = 0;
+        bool r = PhoneSyncCore::httpsGetToFile(host.constData(), u.port(443), path.constData(),
+                                               headers.toUtf8().constData(), 30,
+                                               std::string(QFile::encodeName(part).constData()), got, st, inf);
+        info   = QString::fromLatin1(inf.c_str());
+        status = st;
+        bytes  = got;
+        ok     = r && st >= 200 && st < 300 && got > 0;
+        if (ok) {
+            QFile::remove(outPath);
+            ok = QFile::rename(part, outPath);
+            if (!ok) info += " | cannot move the finished file";
+        }
+        if (!ok) QFile::remove(part);
+    }
+};
+
+static bool isMediaCdnHost(const QString &host)
+{
+    return host.endsWith(".zdn.vn") || host == "zdn.vn" || host.endsWith(".zadn.vn") || host == "zadn.vn";
 }
 
 void ZaloService::downloadVideoMessage(const QString &msgId, const QString &url, const QString &fileName)
@@ -156,12 +227,53 @@ void ZaloService::downloadVideoMessage(const QString &msgId, const QString &url,
     m_videoDownloadDestPath = destPath;
 
     QNetworkRequest req = buildRequest(url, "https://chat.zalo.me/");
+    if (url.startsWith("https://") && isMediaCdnHost(req.url().host())) {
+        if (m_rawFileThread) {   // one streamed download at a time
+            emit videoDownloadFailed(msgId, "Another download is still running");
+            return;
+        }
+        RawFileDownloadThread *t = new RawFileDownloadThread;
+        t->url     = url;
+        t->outPath = destPath;
+        t->msgId   = msgId;
+        QList<QByteArray> names = req.rawHeaderList();
+        for (int i = 0; i < names.size(); ++i) {
+            const QByteArray n = names[i].toLower();
+            if (n == "host" || n == "content-length" || n == "connection" || n == "accept-encoding" || n == "cookie") continue;
+            t->headers += QString::fromLatin1(names[i]) + ": " + QString::fromUtf8(req.rawHeader(names[i])) + "\r\n";
+        }
+        m_rawFileThread = t;
+        connect(t, SIGNAL(finished()), this, SLOT(onRawFileDownloadDone()));
+        emit videoDownloadProgress(msgId, 1);
+        t->start();
+        return;
+    }
     m_videoDownloadReply = m_manager->get(req);
     connect(m_videoDownloadReply, SIGNAL(downloadProgress(qint64,qint64)),
             this, SLOT(onVideoDownloadProgress(qint64,qint64)));
     connect(m_videoDownloadReply, SIGNAL(finished()),
             this, SLOT(onVideoDownloadFinished()));
 
+}
+
+void ZaloService::onRawFileDownloadDone()
+{
+    RawFileDownloadThread *t = static_cast<RawFileDownloadThread*>(m_rawFileThread);
+    m_rawFileThread = 0;
+    if (!t) return;
+    const QString msgId = t->msgId;
+    const QString dest  = t->outPath;
+    const bool    ok    = t->ok;
+    const QString info  = t->info;
+    const int     st    = t->status;
+    t->deleteLater();
+    if (!ok) {
+        qWarning() << "[Net] raw file download failed msgId=" << msgId << "http=" << st << info;
+        emit videoDownloadFailed(msgId, st >= 400 ? QString("HTTP %1").arg(st) : QString("Download failed"));
+        return;
+    }
+    emit videoDownloadProgress(msgId, 100);
+    emit videoDownloadFinished(msgId, dest);
 }
 
 void ZaloService::onVideoDownloadProgress(qint64 received, qint64 total)

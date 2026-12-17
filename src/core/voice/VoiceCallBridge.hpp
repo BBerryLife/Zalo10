@@ -166,6 +166,7 @@ private:
     QString m_peerId;
     QString m_lastReason;
     bool    m_muted;
+    bool    m_speakerOnConnect;   // answered with "Speaker on Answer" set: the loudspeaker goes on once the call connects
     bool    m_speaker;   // loudspeaker in use (video calls start on it); the engine confirms
     bool    m_engineReady;
     bool    m_wasIncoming;

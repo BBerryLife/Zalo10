@@ -7,7 +7,10 @@ import "lists/chatformat.js" as ChatFormat
 
 NavigationPane {
     id: chatsNav
-    property bool guideOn: !app.getFlag("guideShown", false)
+    // The guide is keyed by revision, not by a plain "seen" flag: installing over an older version keeps the old
+    // settings, so a key that earlier builds may already have set would hide it from every updating user.
+    // Bump the suffix whenever the guide gets new content that existing users should see once.
+    property bool guideOn: !app.getFlag("guideShownV2", false)
     signal myProfileRequested()
     signal phoneSyncRequested()
     // Swipe back (the system peek / pop) only for a chat in slim view, which has no Back button.
@@ -59,6 +62,8 @@ NavigationPane {
         }
         chatsNav.unreadCount = n;
         chatsNav.groupUnreadCount = g;
+        // Keep the Hub (and the app icon spark) in step with what the app shows as unread.
+        if (n === 0 || zService.loggedIn) zService.reconcileHubUnread();
     }
     property variant activeChatPage: null
     property variant activeQmPage: null
@@ -344,7 +349,7 @@ NavigationPane {
             GuideOverlay {
                 id: guide
                 visible: chatsNav.guideOn
-                onFinished: { chatsNav.guideOn = false; app.setFlag("guideShown", true); chatsNav.syncPullHint(); }
+                onFinished: { chatsNav.guideOn = false; app.setFlag("guideShownV2", true); chatsNav.syncPullHint(); }
             }
 
             PullFilterGuide {

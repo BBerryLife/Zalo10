@@ -84,6 +84,12 @@ Page {
                 onUserToggled: { app.setShowRecalledMessages(value); }
             }
             SettingsToggleRow {
+                id: speakerAnswerRow
+                title: qsTr("Speaker on Answer")
+                description: qsTr("Turn the loudspeaker on as soon as a call you accept connects, so you do not have to open the app to do it.")
+                onUserToggled: { app.setFlag("callSpeakerOnAnswer", value); }
+            }
+            SettingsToggleRow {
                 id: moreEmojiRow
                 title: qsTr("More Emoji")
                 description: qsTr("The emoji panel shows BBM emoticons, hand gestures and the heart only. Turn this on to add the other (Android 4.3 style) emoji the system has.")
@@ -100,6 +106,7 @@ Page {
         pinRow.checked = app.getFlag("showPinboard", true);
         slimRow.checked = app.getFlag("slimChat", false);
         recalledRow.checked = app.getShowRecalledMessages();
+        speakerAnswerRow.checked = app.getFlag("callSpeakerOnAnswer", false);
         moreEmojiRow.checked = app.getMoreEmoji();
         var lang = app.getLanguage();
         for (var i = 0; i < languageDrop.count(); i++) {

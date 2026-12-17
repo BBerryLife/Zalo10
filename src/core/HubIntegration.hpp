@@ -67,6 +67,11 @@ public:
                           const QString &preview = QString(), qint64 timestampMs = 0, bool isGroup = false);
     static bool isItemAction(const QString &action);
 
+    // Marks read every Hub item that the app itself no longer shows as unread (a chat read in the app, a thread
+    // that was removed, Feeds already seen), so the app icon spark cannot outlive the unread state in the app.
+    // Chats still unread in the app keep their item, and with it the spark.
+    void reconcileUnread(const QStringList &unreadThreadIds, bool feedsUnseen);
+
     // Absolute path of the app's installed public asset directory, shared by uds_register_client()
     // and Notification::setIconUrl() so both use the same icon.
     static QString publicAssetPath();

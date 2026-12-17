@@ -82,7 +82,7 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
       m_userAgent(USER_AGENT), m_language("vi"), m_loggedIn(false), m_qrCancelled(false), m_isAutoRenew(false), m_renewRetry(0),
       m_isFetchingFriends(false), m_isFetchingConversations(false), m_groupsFetchedOnce(false), m_loginEmitted(false),
       m_lastFetchFriendsTime(0), m_lastFetchConvoTime(0), m_db(0),
-      m_updateReply(0), m_videoDownloadReply(0), m_contactPicker(0),
+      m_updateReply(0), m_videoDownloadReply(0), m_rawFileThread(0), m_contactPicker(0),
       m_hub(new HubIntegration(this)), m_cardMode(cardMode)
 {
     m_manager->setCookieJar(new ZaloCookieJar(m_manager));
@@ -124,6 +124,11 @@ ZaloService::ZaloService(QObject *parent, bool cardMode)
     if (!m_cardMode) {
         bb::platform::NotificationDefaultApplicationSettings defaultSettings;
         defaultSettings.setPreview(bb::platform::NotificationPriorityPolicy::Allow);
+        // Without these the app's profile entry has the LED (and vibration) off by default, so a Hub alert shows a
+        // banner and plays the tone but never lights the LED.
+        defaultSettings.setLed(bb::platform::NotificationPolicy::Allow);
+        defaultSettings.setVibrate(bb::platform::NotificationPolicy::Allow);
+        defaultSettings.setSound(bb::platform::NotificationPolicy::Allow);
         defaultSettings.setTonePath(QUrl("file:///usr/share/sounds/notification-tones/bbm/present.m4a"));
         bb::platform::NotificationSettingsError::Type err = defaultSettings.apply();
         qDebug() << "[Hub] default notification settings apply rc=" << (int)err << "(0 = ok)";

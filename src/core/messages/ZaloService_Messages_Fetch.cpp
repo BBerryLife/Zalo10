@@ -96,7 +96,7 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
         // WS: fall back to name matching when toInt() fails.
         if (mt == 0) {
             QString mtStr = m["msgType"].toString().toLower();
-            if (mtStr.contains("share.file") || mtStr.contains("sharefile"))
+            if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video"))
                 mt = 3;
             else if (mtStr.contains("chat.recommended")) {
                 QVariantMap peekMap = m["content"].toMap();
@@ -182,6 +182,7 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
                 fm = jsonToMap(rawContent.toUtf8());
             QString fTitle = fm["title"].toString();
             QString fHref  = fm["href"].toString();
+            if (fTitle.isEmpty() && !msgId.isEmpty()) fTitle = "Zalo10_" + msgId + ".mp4";   // video message: no title
             qint64  fSize  = 0;
             QVariant paramsV = fm["params"];
             QVariantMap paramsMap = (paramsV.type() == QVariant::String)

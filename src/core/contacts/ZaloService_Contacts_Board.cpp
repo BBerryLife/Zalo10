@@ -12,6 +12,11 @@ void ZaloService::fetchGroupBoard(const QString &groupId, int page, int count)
     }
 
     QString base = m_groupBoardServiceUrl.isEmpty() ? m_groupServiceUrl : m_groupBoardServiceUrl;
+    if (base.isEmpty()) {
+        qWarning() << "[Board] no board service url yet, group" << groupId;
+        emit groupBoardReady(groupId, QVariantList(), "Service not ready");
+        return;
+    }
 
     QVariantMap innerParams;
     innerParams["group_id"]   = groupId;

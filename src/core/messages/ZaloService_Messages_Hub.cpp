@@ -63,7 +63,9 @@ QString ZaloService::hubPreviewFor(int mt, const QString &content)
             int fe = content.indexOf("\"", fi);
             if (fe > fi) fn = content.mid(fi, fe - fi);
         }
-        msgPreview = fn.isEmpty() ? "[File]" : ("[File] " + fn);
+        const QString ext = fn.section('.', -1).toLower();
+        if (ext == "mp4" || ext == "mov" || ext == "3gp" || ext == "mkv") msgPreview = "[Video]";
+        else msgPreview = fn.isEmpty() ? "[File]" : ("[File] " + fn);
     } else if (mt == 4) {
         bool missed = content.contains("\"callResult\":\"missed\"");
         bool video  = content.contains("\"callKind\":\"video\"");
@@ -80,6 +82,8 @@ QString ZaloService::hubPreviewFor(int mt, const QString &content)
             if (le > li) lt = content.mid(li, le - li);
         }
         msgPreview = lt.isEmpty() ? "[Link]" : lt.left(80);
+    } else if (content.trimmed().startsWith("{") && (content.contains("\"href\"") || content.contains("\"thumb\""))) {
+        msgPreview = "[Attachment]";   // a media type this app does not know yet: never show its raw JSON
     } else {
         msgPreview = content.left(80);
     }

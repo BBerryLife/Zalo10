@@ -5,12 +5,24 @@ import QtQuick 1.0
 CustomListItem {
     id: boardRow
     highlightAppearance: HighlightAppearance.None
-    dividerVisible: true
+    dividerVisible: false
 
+    // Each board entry is a card: an outer spacer keeps it off the screen edges and apart from its neighbours,
+    // a thin grey layer is the border and the innermost container is the card face.
+    Container {
+      horizontalAlignment: HorizontalAlignment.Fill
+      leftPadding: ui.du(1.6); rightPadding: ui.du(1.6)
+      topPadding: ui.du(0.9); bottomPadding: ui.du(0.9)
+      Container {
+        horizontalAlignment: HorizontalAlignment.Fill
+        background: boardRow.ListItem.view.isDark ? Color.create("#59656f") : Color.create("#b4b4b4")
+        leftPadding: ui.du(0.2); rightPadding: ui.du(0.2)
+        topPadding: ui.du(0.2); bottomPadding: ui.du(0.2)
     Container {
         horizontalAlignment: HorizontalAlignment.Fill
-        leftPadding: ui.du(1.0); rightPadding: ui.du(1.0)
-        topPadding: ui.du(1.2); bottomPadding: ui.du(1.2)
+        background: boardRow.ListItem.view.isDark ? Color.create("#232c33") : Color.create("#ffffff")
+        leftPadding: ui.du(1.6); rightPadding: ui.du(1.6)
+        topPadding: ui.du(1.4); bottomPadding: ui.du(1.4)
         layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
 
         Container {
@@ -265,5 +277,7 @@ CustomListItem {
                 ]
             }
         }
+    }
+      }
     }
 }

@@ -22,8 +22,8 @@ static const uint qt_meta_data_ZaloService[] = {
        6,       // revision
        0,       // classname
        0,    0, // classinfo
-     331,   14, // methods
-       2, 1669, // properties
+     335,   14, // methods
+       2, 1689, // properties
        0,    0, // enums/sets
        0,    0, // constructors
        0,       // flags
@@ -193,182 +193,186 @@ static const uint qt_meta_data_ZaloService[] = {
     5658, 4335,   12,   12, 0x08,
     5697,   12,   12,   12, 0x08,
     5723,   12,   12,   12, 0x08,
-    5749,   12,   12,   12, 0x08,
-    5772,   12,   12,   12, 0x08,
-    5790,   12,   12,   12, 0x08,
-    5810,   12,   12,   12, 0x08,
-    5826,   12,   12,   12, 0x08,
-    5847,   12,   12,   12, 0x08,
-    5866,   12,   12,   12, 0x08,
-    5886,   12,   12,   12, 0x08,
-    5906,   12,   12,   12, 0x08,
-    5925,   12,   12,   12, 0x08,
-    5939,   12,   12,   12, 0x08,
-    5955,   12,   12,   12, 0x08,
-    5970,   12,   12,   12, 0x08,
-    5986,   12,   12,   12, 0x08,
-    6008,   12,   12,   12, 0x08,
-    6029,   12,   12,   12, 0x08,
-    6047,   12,   12,   12, 0x08,
-    6069,   12,   12,   12, 0x08,
-    6090,   12,   12,   12, 0x08,
-    6110,   12,   12,   12, 0x08,
-    6129,   12,   12,   12, 0x08,
-    6147,   12,   12,   12, 0x08,
-    6163,   12,   12,   12, 0x08,
-    6179,   12,   12,   12, 0x08,
-    6195,   12,   12,   12, 0x08,
-    6214, 4417,   12,   12, 0x08,
-    6250, 6246,   12,   12, 0x08,
-    6296,   12,   12,   12, 0x08,
+    5747,   12,   12,   12, 0x08,
+    5773,   12,   12,   12, 0x08,
+    5796,   12,   12,   12, 0x08,
+    5814,   12,   12,   12, 0x08,
+    5834,   12,   12,   12, 0x08,
+    5850,   12,   12,   12, 0x08,
+    5871,   12,   12,   12, 0x08,
+    5890,   12,   12,   12, 0x08,
+    5910,   12,   12,   12, 0x08,
+    5930,   12,   12,   12, 0x08,
+    5949,   12,   12,   12, 0x08,
+    5963,   12,   12,   12, 0x08,
+    5979,   12,   12,   12, 0x08,
+    5994,   12,   12,   12, 0x08,
+    6010,   12,   12,   12, 0x08,
+    6032,   12,   12,   12, 0x08,
+    6053,   12,   12,   12, 0x08,
+    6071,   12,   12,   12, 0x08,
+    6093,   12,   12,   12, 0x08,
+    6114,   12,   12,   12, 0x08,
+    6134,   12,   12,   12, 0x08,
+    6153,   12,   12,   12, 0x08,
+    6171,   12,   12,   12, 0x08,
+    6187,   12,   12,   12, 0x08,
+    6203,   12,   12,   12, 0x08,
+    6219,   12,   12,   12, 0x08,
+    6238, 4417,   12,   12, 0x08,
+    6274, 6270,   12,   12, 0x08,
+    6320,   12,   12,   12, 0x08,
 
  // methods: signature, parameters, type, tag, flags
-    6329, 6325, 6317,   12, 0x02,
-    6356,   12,   12,   12, 0x02,
-    6371,   12,   12,   12, 0x02,
-    6386,   12,   12,   12, 0x02,
-    6402,   12,   12,   12, 0x02,
-    6438, 6411,   12,   12, 0x02,
-    6516, 6495,   12,   12, 0x22,
-    6583, 6565,   12,   12, 0x22,
-    6637, 6624,   12,   12, 0x22,
-    6675,   12, 6670,   12, 0x02,
-    6689,   12,   12,   12, 0x02,
-    6703,   12,   12,   12, 0x02,
-    6730,   12,   12,   12, 0x02,
-    6751,   12, 6670,   12, 0x02,
-    6778,   12, 6670,   12, 0x02,
-    6797,   12,   12,   12, 0x02,
-    6812, 6325,   12,   12, 0x02,
-    6855, 6841,   12,   12, 0x02,
-    6888, 6881,   12,   12, 0x02,
-    6914,   12,   12,   12, 0x02,
-    6933, 6325,   12,   12, 0x02,
-    6958, 6325,   12,   12, 0x02,
-    6983,   12,   12,   12, 0x02,
-    7007, 6998,   12,   12, 0x02,
-    7036, 6998,   12,   12, 0x02,
-    7077, 7065,   12,   12, 0x02,
-    7109, 7102,   12,   12, 0x02,
-    7158, 7143,   12,   12, 0x02,
-    7193, 7102,   12,   12, 0x02,
-    7229, 7220,   12,   12, 0x02,
-    7279, 7260,   12,   12, 0x02,
-    7320, 7312,   12,   12, 0x02,
-    7362, 7344,   12,   12, 0x02,
-    7408, 7312,   12,   12, 0x02,
-    7491, 7432,   12,   12, 0x02,
-    7581, 7560,   12,   12, 0x02,
-    7712, 7619,   12,   12, 0x02,
-    7802, 7777,   12,   12, 0x02,
-    7853, 7846,   12,   12, 0x02,
-    7893, 7876,   12,   12, 0x02,
-    7921, 7312,   12,   12, 0x02,
-    7976, 7951,   12,   12, 0x02,
-    8123, 8010,   12,   12, 0x02,
-    8257, 8214,   12,   12, 0x02,
-    8362, 8314,   12,   12, 0x02,
-    8451, 8419,   12,   12, 0x02,
-    8546, 8495,   12,   12, 0x02,
-    8617, 2138, 8605,   12, 0x02,
-    8648, 2138, 8605,   12, 0x02,
-    8719, 8680,   12,   12, 0x02,
-    8790, 8759,   12,   12, 0x22,
-    8822, 8759,   12,   12, 0x02,
-    8867, 8856, 6317,   12, 0x02,
-    8892, 8759,   12,   12, 0x02,
-    8928, 8923,   12,   12, 0x02,
-    8953, 2138,   12,   12, 0x02,
-    8974, 8759,   12,   12, 0x02,
-    9025, 9006,   12,   12, 0x02,
-    9081, 9071,   12,   12, 0x22,
-    9138, 9119,   12,   12, 0x02,
-    9197, 9184,   12,   12, 0x02,
-    9229,  653,   12,   12, 0x02,
-    9270, 9260,   12,   12, 0x02,
-    9308,   12, 9295,   12, 0x02,
-    9338, 9332,   12,   12, 0x02,
-    9378, 9371,   12,   12, 0x02,
-    9416, 9408,   12,   12, 0x02,
-    9483, 9444,   12,   12, 0x02,
-    9538, 9525,   12,   12, 0x02,
-    9591, 9570, 6317,   12, 0x02,
-    9631,   12,   12,   12, 0x02,
-    9654, 7876,   12,   12, 0x02,
-    9684,   12,   12,   12, 0x02,
-    9716,   12, 9704,   12, 0x02,
-    9750, 9734,   12,   12, 0x02,
-    9784,   12, 9780,   12, 0x02,
-    9805, 7876,   12,   12, 0x02,
-    9881, 9838,   12,   12, 0x02,
-    9971, 9940,   12,   12, 0x22,
-    10045, 10022,   12,   12, 0x22,
-    10088, 7876,   12,   12, 0x22,
-    10123,   12,   12,   12, 0x02,
-    10141, 2138, 6670,   12, 0x02,
-    10165, 7102,   12,   12, 0x02,
-    10184, 7102,   12,   12, 0x02,
-    10205, 7102, 6670,   12, 0x02,
-    10246, 10224,   12,   12, 0x02,
-    10273, 2138, 6670,   12, 0x02,
-    10296, 7876,   12,   12, 0x02,
-    10323, 7312,   12,   12, 0x02,
-    10358, 10343,   12,   12, 0x02,
-    10391, 7344,   12,   12, 0x02,
-    10441, 10428,   12,   12, 0x02,
-    10496, 10474,   12,   12, 0x02,
-    10559, 10531,   12,   12, 0x02,
-    10629, 10609,   12,   12, 0x22,
-    10674, 10531,   12,   12, 0x02,
-    10727, 10609,   12,   12, 0x22,
-    10775, 2138, 6670,   12, 0x02,
-    10801, 2138, 6317,   12, 0x02,
-    10838, 10825,   12,   12, 0x02,
-    10873, 2138, 9295,   12, 0x02,
-    10921, 10897, 9295,   12, 0x02,
-    10961,   12, 9704,   12, 0x02,
-    10979, 2260,   12,   12, 0x02,
-    11019, 11013, 6670,   12, 0x02,
-    11044,   12,   12,   12, 0x02,
-    11068,   12,   12,   12, 0x02,
-    11087,   12, 6670,   12, 0x02,
-    11106,   12,   12,   12, 0x02,
-    11123,   12,   12,   12, 0x02,
-    11141,   12, 6670,   12, 0x02,
-    11158,   12, 9295,   12, 0x02,
-    11187, 11179, 9295,   12, 0x02,
-    11235, 11213, 9780,   12, 0x02,
-    11289, 11276,   12,   12, 0x02,
-    11323,   12, 8605,   12, 0x02,
-    11347,   12, 9295,   12, 0x02,
-    11367, 7312, 8605,   12, 0x02,
-    11392,   12, 9295,   12, 0x02,
-    11408, 2138, 6317,   12, 0x02,
-    11432,   12, 9295,   12, 0x02,
-    11454,   12,   12,   12, 0x02,
-    11478, 11472, 9295,   12, 0x02,
-    11497,   12, 9780,   12, 0x02,
-    11515,   12,   12,   12, 0x02,
-    11531,   12,   12,   12, 0x02,
-    11557, 11549,   12,   12, 0x02,
-    11579,   12, 6670,   12, 0x02,
-    11608, 11600,   12,   12, 0x02,
-    11636,   12, 6670,   12, 0x02,
-    11654, 11600,   12,   12, 0x02,
-    11679,   12, 9295,   12, 0x02,
-    11711, 11698, 9780,   12, 0x02,
-    11760, 11744, 6670,   12, 0x02,
-    11803, 11800, 6670,   12, 0x02,
-    11827,   12,   12,   12, 0x02,
-    11854, 6841, 8605,   12, 0x02,
-    11889, 6841, 11882,   12, 0x02,
-    11918, 11910, 8605,   12, 0x02,
-    11951, 11938, 8605,   12, 0x02,
-    11971,   12, 9780,   12, 0x02,
+    6353, 6349, 6341,   12, 0x02,
+    6380,   12,   12,   12, 0x02,
+    6395,   12,   12,   12, 0x02,
+    6410,   12,   12,   12, 0x02,
+    6426,   12,   12,   12, 0x02,
+    6462, 6435,   12,   12, 0x02,
+    6540, 6519,   12,   12, 0x22,
+    6607, 6589,   12,   12, 0x22,
+    6661, 6648,   12,   12, 0x22,
+    6699,   12, 6694,   12, 0x02,
+    6713,   12,   12,   12, 0x02,
+    6727,   12,   12,   12, 0x02,
+    6754,   12,   12,   12, 0x02,
+    6775,   12, 6694,   12, 0x02,
+    6802,   12, 6694,   12, 0x02,
+    6821,   12,   12,   12, 0x02,
+    6836, 6349,   12,   12, 0x02,
+    6879, 6865,   12,   12, 0x02,
+    6912, 6905,   12,   12, 0x02,
+    6938,   12,   12,   12, 0x02,
+    6957, 6349,   12,   12, 0x02,
+    6982, 6349,   12,   12, 0x02,
+    7007,   12,   12,   12, 0x02,
+    7031, 7022,   12,   12, 0x02,
+    7060, 7022,   12,   12, 0x02,
+    7101, 7089,   12,   12, 0x02,
+    7133, 7126,   12,   12, 0x02,
+    7182, 7167,   12,   12, 0x02,
+    7217, 7126,   12,   12, 0x02,
+    7253, 7244,   12,   12, 0x02,
+    7303, 7284,   12,   12, 0x02,
+    7344, 7336,   12,   12, 0x02,
+    7386, 7368,   12,   12, 0x02,
+    7432, 7336,   12,   12, 0x02,
+    7515, 7456,   12,   12, 0x02,
+    7605, 7584,   12,   12, 0x02,
+    7736, 7643,   12,   12, 0x02,
+    7826, 7801,   12,   12, 0x02,
+    7877, 7870,   12,   12, 0x02,
+    7917, 7900,   12,   12, 0x02,
+    7945, 7336,   12,   12, 0x02,
+    8000, 7975,   12,   12, 0x02,
+    8147, 8034,   12,   12, 0x02,
+    8281, 8238,   12,   12, 0x02,
+    8386, 8338,   12,   12, 0x02,
+    8475, 8443,   12,   12, 0x02,
+    8570, 8519,   12,   12, 0x02,
+    8641, 2138, 8629,   12, 0x02,
+    8672, 2138, 8629,   12, 0x02,
+    8743, 8704,   12,   12, 0x02,
+    8814, 8783,   12,   12, 0x22,
+    8846, 8783,   12,   12, 0x02,
+    8891, 8880, 6341,   12, 0x02,
+    8916, 8783,   12,   12, 0x02,
+    8952, 8947,   12,   12, 0x02,
+    8977, 2138,   12,   12, 0x02,
+    8998, 8783,   12,   12, 0x02,
+    9049, 9030,   12,   12, 0x02,
+    9105, 9095,   12,   12, 0x22,
+    9162, 9143,   12,   12, 0x02,
+    9221, 9208,   12,   12, 0x02,
+    9253,  653,   12,   12, 0x02,
+    9294, 9284,   12,   12, 0x02,
+    9332,   12, 9319,   12, 0x02,
+    9362, 9356,   12,   12, 0x02,
+    9402, 9395,   12,   12, 0x02,
+    9440, 9432,   12,   12, 0x02,
+    9507, 9468,   12,   12, 0x02,
+    9562, 9549,   12,   12, 0x02,
+    9615, 9594, 6341,   12, 0x02,
+    9661, 9655, 6694,   12, 0x02,
+    9686, 9655,   12,   12, 0x02,
+    9712,   12,   12,   12, 0x02,
+    9735, 7900,   12,   12, 0x02,
+    9765,   12,   12,   12, 0x02,
+    9797,   12, 9785,   12, 0x02,
+    9831, 9815,   12,   12, 0x02,
+    9865,   12, 9861,   12, 0x02,
+    9886, 7900,   12,   12, 0x02,
+    9962, 9919,   12,   12, 0x02,
+    10052, 10021,   12,   12, 0x22,
+    10126, 10103,   12,   12, 0x22,
+    10169, 7900,   12,   12, 0x22,
+    10204,   12,   12,   12, 0x02,
+    10222, 2138, 6694,   12, 0x02,
+    10246, 7126,   12,   12, 0x02,
+    10265, 7126,   12,   12, 0x02,
+    10286, 7126, 6694,   12, 0x02,
+    10327, 10305,   12,   12, 0x02,
+    10354, 2138, 6694,   12, 0x02,
+    10377, 7900,   12,   12, 0x02,
+    10404, 7336,   12,   12, 0x02,
+    10439, 10424,   12,   12, 0x02,
+    10472, 7368,   12,   12, 0x02,
+    10522, 10509,   12,   12, 0x02,
+    10577, 10555,   12,   12, 0x02,
+    10640, 10612,   12,   12, 0x02,
+    10710, 10690,   12,   12, 0x22,
+    10755, 10612,   12,   12, 0x02,
+    10808, 10690,   12,   12, 0x22,
+    10856, 2138, 6694,   12, 0x02,
+    10882, 2138, 6341,   12, 0x02,
+    10919, 10906,   12,   12, 0x02,
+    10954, 2138, 9319,   12, 0x02,
+    11002, 10978, 9319,   12, 0x02,
+    11042,   12, 9785,   12, 0x02,
+    11060, 2260,   12,   12, 0x02,
+    11094, 9655, 6694,   12, 0x02,
+    11119,   12,   12,   12, 0x02,
+    11143,   12,   12,   12, 0x02,
+    11162,   12, 6694,   12, 0x02,
+    11181,   12,   12,   12, 0x02,
+    11198,   12,   12,   12, 0x02,
+    11216,   12, 6694,   12, 0x02,
+    11233,   12, 9319,   12, 0x02,
+    11262, 11254, 9319,   12, 0x02,
+    11310, 11288, 9861,   12, 0x02,
+    11364, 11351,   12,   12, 0x02,
+    11398,   12, 8629,   12, 0x02,
+    11422,   12, 9319,   12, 0x02,
+    11442, 7336, 8629,   12, 0x02,
+    11467,   12, 9319,   12, 0x02,
+    11483, 2138, 6341,   12, 0x02,
+    11507,   12, 9319,   12, 0x02,
+    11529,   12,   12,   12, 0x02,
+    11553, 11547, 9319,   12, 0x02,
+    11572,   12, 9861,   12, 0x02,
+    11590,   12,   12,   12, 0x02,
+    11611,   12,   12,   12, 0x02,
+    11627,   12,   12,   12, 0x02,
+    11653, 11645,   12,   12, 0x02,
+    11675,   12, 6694,   12, 0x02,
+    11704, 11696,   12,   12, 0x02,
+    11732,   12, 6694,   12, 0x02,
+    11750, 11696,   12,   12, 0x02,
+    11775,   12, 9319,   12, 0x02,
+    11807, 11794, 9861,   12, 0x02,
+    11856, 11840, 6694,   12, 0x02,
+    11899, 11896, 6694,   12, 0x02,
+    11923,   12,   12,   12, 0x02,
+    11950, 6865, 8629,   12, 0x02,
+    11985, 6865, 11978,   12, 0x02,
+    12014, 12006, 8629,   12, 0x02,
+    12047, 12034, 8629,   12, 0x02,
+    12067,   12, 9861,   12, 0x02,
 
  // properties: name, type, flags
-    11984, 6670, 0x01495001,
-    11993, 6317, 0x0a095401,
+    12080, 6694, 0x01495001,
+    12089, 6341, 0x0a095401,
 
  // properties: notify_signal_id
        0,
@@ -524,6 +528,7 @@ static const char qt_meta_stringdata_ZaloService[] = {
     "onContactPickerContactSelected(int)\0"
     "onVideoDownloadProgress(qint64,qint64)\0"
     "onVideoDownloadFinished()\0"
+    "onRawFileDownloadDone()\0"
     "onRefreshSessionKeyDone()\0"
     "onImageMsgDownloaded()\0onBlockUserDone()\0"
     "onUnblockUserDone()\0onSetMuteDone()\0"
@@ -624,6 +629,8 @@ static const char qt_meta_stringdata_ZaloService[] = {
     "url,filename\0downloadUpdate(QString,QString)\0"
     "localImagePath,msgId\0"
     "downloadPhotoToGallery(QString,QString)\0"
+    "msgId\0photoCopyExists(QString)\0"
+    "discardPhotoCopy(QString)\0"
     "cancelUpdateDownload()\0"
     "setActiveThread(QString,bool)\0"
     "clearActiveThread()\0QStringList\0"
@@ -662,7 +669,7 @@ static const char qt_meta_stringdata_ZaloService[] = {
     "dbLoadMessages(QString)\0threadId,beforeTs,limit\0"
     "dbLoadMessagesPage(QString,QString,int)\0"
     "pinnedThreadIds()\0hideLocalMessage(QString,QString)\0"
-    "msgId\0isLocallyHidden(QString)\0"
+    "isLocallyHidden(QString)\0"
     "fetchPinConversations()\0startHistorySync()\0"
     "isHistorySyncing()\0startPhoneSync()\0"
     "cancelPhoneSync()\0isPhoneSyncing()\0"
@@ -675,10 +682,11 @@ static const char qt_meta_stringdata_ZaloService[] = {
     "cachedGroupInfo(QString)\0cachedFriends()\0"
     "localAvatarFor(QString)\0cachedConversations()\0"
     "startFeedsWatch()\0limit\0getFeedEvents(int)\0"
-    "unseenFeedCount()\0markFeedsSeen()\0"
-    "clearFeedEvents()\0viewing\0"
-    "setFeedsViewing(bool)\0feedsNotifyEnabled()\0"
-    "enabled\0setFeedsNotifyEnabled(bool)\0"
+    "unseenFeedCount()\0reconcileHubUnread()\0"
+    "markFeedsSeen()\0clearFeedEvents()\0"
+    "viewing\0setFeedsViewing(bool)\0"
+    "feedsNotifyEnabled()\0enabled\0"
+    "setFeedsNotifyEnabled(bool)\0"
     "hubSheetEnabled()\0setHubSheetEnabled(bool)\0"
     "getQuickMessages()\0name,content\0"
     "addQuickMessage(QString,QString)\0"
@@ -858,220 +866,225 @@ void ZaloService::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id,
         case 157: _t->onContactPickerContactSelected((*reinterpret_cast< int(*)>(_a[1]))); break;
         case 158: _t->onVideoDownloadProgress((*reinterpret_cast< qint64(*)>(_a[1])),(*reinterpret_cast< qint64(*)>(_a[2]))); break;
         case 159: _t->onVideoDownloadFinished(); break;
-        case 160: _t->onRefreshSessionKeyDone(); break;
-        case 161: _t->onImageMsgDownloaded(); break;
-        case 162: _t->onBlockUserDone(); break;
-        case 163: _t->onUnblockUserDone(); break;
-        case 164: _t->onSetMuteDone(); break;
-        case 165: _t->onClearHistoryDone(); break;
-        case 166: _t->onLeaveGroupDone(); break;
-        case 167: _t->onGroupManageDone(); break;
-        case 168: _t->onUnreadMarksDone(); break;
-        case 169: _t->onUnreadMarkTick(); break;
-        case 170: _t->onQRExpired(); break;
-        case 171: _t->onListenTimer(); break;
-        case 172: _t->onListenDone(); break;
-        case 173: _t->onPollMsgDone(); break;
-        case 174: _t->onGroupCloudMsgDone(); break;
-        case 175: _t->onAvatarDownloaded(); break;
-        case 176: _t->onAvatarTimeout(); break;
-        case 177: _t->onStickerDownloaded(); break;
-        case 178: _t->onZaloStickerReply(); break;
-        case 179: _t->onZaloStickerSent(); break;
-        case 180: _t->onKeepAliveTimer(); break;
-        case 181: _t->onKeepAliveDone(); break;
-        case 182: _t->onWsConnected(); break;
-        case 183: _t->onWsEncrypted(); break;
-        case 184: _t->onWsReadyRead(); break;
-        case 185: _t->onWsDisconnected(); break;
-        case 186: _t->onWsSslErrors((*reinterpret_cast< const QList<QSslError>(*)>(_a[1]))); break;
-        case 187: _t->onWsSocketError((*reinterpret_cast< QAbstractSocket::SocketError(*)>(_a[1]))); break;
-        case 188: _t->onWsReconnectTimer(); break;
-        case 189: { QString _r = _t->memberDisplayName((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 160: _t->onRawFileDownloadDone(); break;
+        case 161: _t->onRefreshSessionKeyDone(); break;
+        case 162: _t->onImageMsgDownloaded(); break;
+        case 163: _t->onBlockUserDone(); break;
+        case 164: _t->onUnblockUserDone(); break;
+        case 165: _t->onSetMuteDone(); break;
+        case 166: _t->onClearHistoryDone(); break;
+        case 167: _t->onLeaveGroupDone(); break;
+        case 168: _t->onGroupManageDone(); break;
+        case 169: _t->onUnreadMarksDone(); break;
+        case 170: _t->onUnreadMarkTick(); break;
+        case 171: _t->onQRExpired(); break;
+        case 172: _t->onListenTimer(); break;
+        case 173: _t->onListenDone(); break;
+        case 174: _t->onPollMsgDone(); break;
+        case 175: _t->onGroupCloudMsgDone(); break;
+        case 176: _t->onAvatarDownloaded(); break;
+        case 177: _t->onAvatarTimeout(); break;
+        case 178: _t->onStickerDownloaded(); break;
+        case 179: _t->onZaloStickerReply(); break;
+        case 180: _t->onZaloStickerSent(); break;
+        case 181: _t->onKeepAliveTimer(); break;
+        case 182: _t->onKeepAliveDone(); break;
+        case 183: _t->onWsConnected(); break;
+        case 184: _t->onWsEncrypted(); break;
+        case 185: _t->onWsReadyRead(); break;
+        case 186: _t->onWsDisconnected(); break;
+        case 187: _t->onWsSslErrors((*reinterpret_cast< const QList<QSslError>(*)>(_a[1]))); break;
+        case 188: _t->onWsSocketError((*reinterpret_cast< QAbstractSocket::SocketError(*)>(_a[1]))); break;
+        case 189: _t->onWsReconnectTimer(); break;
+        case 190: { QString _r = _t->memberDisplayName((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QString*>(_a[0]) = _r; }  break;
-        case 190: _t->startQRLogin(); break;
-        case 191: _t->retryQRLogin(); break;
-        case 192: _t->cancelQRLogin(); break;
-        case 193: _t->logout(); break;
-        case 194: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
-        case 195: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
-        case 196: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 197: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 198: { bool _r = _t->loadSession();
+        case 191: _t->startQRLogin(); break;
+        case 192: _t->retryQRLogin(); break;
+        case 193: _t->cancelQRLogin(); break;
+        case 194: _t->logout(); break;
+        case 195: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
+        case 196: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
+        case 197: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 198: _t->loginWithCookie((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 199: { bool _r = _t->loadSession();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 199: _t->saveSession(); break;
-        case 200: _t->closeWebSocketGracefully(); break;
-        case 201: _t->fetchConversations(); break;
-        case 202: { bool _r = _t->groupsFetchedThisSession();
+        case 200: _t->saveSession(); break;
+        case 201: _t->closeWebSocketGracefully(); break;
+        case 202: _t->fetchConversations(); break;
+        case 203: { bool _r = _t->groupsFetchedThisSession();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 203: { bool _r = _t->isFetchingGroups();
+        case 204: { bool _r = _t->isFetchingGroups();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 204: _t->fetchFriends(); break;
-        case 205: _t->fetchProfileDetails((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 206: _t->changeSelfAvatar((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 207: _t->updateProfileBio((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 208: _t->fetchSelfProfile(); break;
-        case 209: _t->fetchBizAccount((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 210: _t->fetchFullAvatar((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 211: _t->fetchInvites(); break;
-        case 212: _t->acceptFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 213: _t->rejectFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 214: _t->findUserByPhone((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 215: _t->fetchFriendRequestStatus((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 216: _t->sendFriendRequest((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 217: _t->undoFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 218: _t->fetchGroupDetails((*reinterpret_cast< const QStringList(*)>(_a[1]))); break;
-        case 219: _t->fetchGroupBoard((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< int(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3]))); break;
-        case 220: _t->fetchGroupInfo((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 221: _t->fetchGroupMemberProfiles((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
-        case 222: _t->fetchGroupLink((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 223: _t->pinGroupMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< const QString(*)>(_a[6])),(*reinterpret_cast< int(*)>(_a[7]))); break;
-        case 224: _t->createGroupNote((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 225: _t->createGroupPoll((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QStringList(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4])),(*reinterpret_cast< bool(*)>(_a[5])),(*reinterpret_cast< bool(*)>(_a[6])),(*reinterpret_cast< bool(*)>(_a[7]))); break;
-        case 226: _t->voteGroupPoll((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QVariantList(*)>(_a[3]))); break;
-        case 227: _t->getPollDetail((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 228: _t->fetchMessages((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 229: _t->fetchGroupCloudOlder((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 230: _t->sendMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 231: _t->sendMessageQuote((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< const QString(*)>(_a[6])),(*reinterpret_cast< const QString(*)>(_a[7])),(*reinterpret_cast< int(*)>(_a[8])),(*reinterpret_cast< const QString(*)>(_a[9])),(*reinterpret_cast< const QString(*)>(_a[10]))); break;
-        case 232: _t->forwardMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
-        case 233: _t->deleteMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< bool(*)>(_a[6]))); break;
-        case 234: _t->recallMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
-        case 235: _t->reactMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< int(*)>(_a[5])),(*reinterpret_cast< int(*)>(_a[6])),(*reinterpret_cast< const QString(*)>(_a[7]))); break;
-        case 236: { QVariantMap _r = _t->dbLoadThreadReactions((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 205: _t->fetchFriends(); break;
+        case 206: _t->fetchProfileDetails((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 207: _t->changeSelfAvatar((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 208: _t->updateProfileBio((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 209: _t->fetchSelfProfile(); break;
+        case 210: _t->fetchBizAccount((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 211: _t->fetchFullAvatar((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 212: _t->fetchInvites(); break;
+        case 213: _t->acceptFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 214: _t->rejectFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 215: _t->findUserByPhone((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 216: _t->fetchFriendRequestStatus((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 217: _t->sendFriendRequest((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 218: _t->undoFriendRequest((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 219: _t->fetchGroupDetails((*reinterpret_cast< const QStringList(*)>(_a[1]))); break;
+        case 220: _t->fetchGroupBoard((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< int(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3]))); break;
+        case 221: _t->fetchGroupInfo((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 222: _t->fetchGroupMemberProfiles((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
+        case 223: _t->fetchGroupLink((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 224: _t->pinGroupMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< const QString(*)>(_a[6])),(*reinterpret_cast< int(*)>(_a[7]))); break;
+        case 225: _t->createGroupNote((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 226: _t->createGroupPoll((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QStringList(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4])),(*reinterpret_cast< bool(*)>(_a[5])),(*reinterpret_cast< bool(*)>(_a[6])),(*reinterpret_cast< bool(*)>(_a[7]))); break;
+        case 227: _t->voteGroupPoll((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QVariantList(*)>(_a[3]))); break;
+        case 228: _t->getPollDetail((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 229: _t->fetchMessages((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 230: _t->fetchGroupCloudOlder((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 231: _t->sendMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 232: _t->sendMessageQuote((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< const QString(*)>(_a[6])),(*reinterpret_cast< const QString(*)>(_a[7])),(*reinterpret_cast< int(*)>(_a[8])),(*reinterpret_cast< const QString(*)>(_a[9])),(*reinterpret_cast< const QString(*)>(_a[10]))); break;
+        case 233: _t->forwardMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
+        case 234: _t->deleteMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5])),(*reinterpret_cast< bool(*)>(_a[6]))); break;
+        case 235: _t->recallMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
+        case 236: _t->reactMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< int(*)>(_a[5])),(*reinterpret_cast< int(*)>(_a[6])),(*reinterpret_cast< const QString(*)>(_a[7]))); break;
+        case 237: { QVariantMap _r = _t->dbLoadThreadReactions((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 237: { QVariantMap _r = _t->getThreadMessageStates((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 238: { QVariantMap _r = _t->getThreadMessageStates((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 238: _t->sendPhoto((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
-        case 239: _t->sendPhoto((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 240: _t->sendSticker((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 241: { QString _r = _t->cacheLocalImage((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 239: _t->sendPhoto((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
+        case 240: _t->sendPhoto((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 241: _t->sendSticker((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 242: { QString _r = _t->cacheLocalImage((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QString*>(_a[0]) = _r; }  break;
-        case 242: _t->sendFile((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 243: _t->deleteLocalFile((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 244: _t->pickContact((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 245: _t->sendVideo((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 246: _t->downloadImageMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 247: _t->downloadImageMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 248: _t->downloadVideoMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 249: _t->downloadAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 250: _t->refreshAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 251: _t->downloadSticker((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 252: { QVariantList _r = _t->zaloStickerCategories();
+        case 243: _t->sendFile((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 244: _t->deleteLocalFile((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 245: _t->pickContact((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 246: _t->sendVideo((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 247: _t->downloadImageMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 248: _t->downloadImageMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 249: _t->downloadVideoMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 250: _t->downloadAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 251: _t->refreshAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 252: _t->downloadSticker((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 253: { QVariantList _r = _t->zaloStickerCategories();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 253: _t->fetchZaloStickerCategories((*reinterpret_cast< bool(*)>(_a[1]))); break;
-        case 254: _t->fetchZaloStickerCategory((*reinterpret_cast< int(*)>(_a[1]))); break;
-        case 255: _t->searchZaloStickers((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 256: _t->sendZaloSticker((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< int(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3])),(*reinterpret_cast< int(*)>(_a[4])),(*reinterpret_cast< bool(*)>(_a[5]))); break;
-        case 257: _t->downloadUpdate((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 258: { QString _r = _t->downloadPhotoToGallery((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])));
+        case 254: _t->fetchZaloStickerCategories((*reinterpret_cast< bool(*)>(_a[1]))); break;
+        case 255: _t->fetchZaloStickerCategory((*reinterpret_cast< int(*)>(_a[1]))); break;
+        case 256: _t->searchZaloStickers((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 257: _t->sendZaloSticker((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< int(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3])),(*reinterpret_cast< int(*)>(_a[4])),(*reinterpret_cast< bool(*)>(_a[5]))); break;
+        case 258: _t->downloadUpdate((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 259: { QString _r = _t->downloadPhotoToGallery((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])));
             if (_a[0]) *reinterpret_cast< QString*>(_a[0]) = _r; }  break;
-        case 259: _t->cancelUpdateDownload(); break;
-        case 260: _t->setActiveThread((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 261: _t->clearActiveThread(); break;
-        case 262: { QStringList _r = _t->unreadThreadIds();
+        case 260: { bool _r = _t->photoCopyExists((*reinterpret_cast< const QString(*)>(_a[1])));
+            if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
+        case 261: _t->discardPhotoCopy((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 262: _t->cancelUpdateDownload(); break;
+        case 263: _t->setActiveThread((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 264: _t->clearActiveThread(); break;
+        case 265: { QStringList _r = _t->unreadThreadIds();
             if (_a[0]) *reinterpret_cast< QStringList*>(_a[0]) = _r; }  break;
-        case 263: _t->setThreadUnread((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 264: { int _r = _t->markAllThreadsRead();
+        case 266: _t->setThreadUnread((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 267: { int _r = _t->markAllThreadsRead();
             if (_a[0]) *reinterpret_cast< int*>(_a[0]) = _r; }  break;
-        case 265: _t->markThreadReadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 266: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
-        case 267: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
-        case 268: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 269: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 270: _t->syncUnreadMarks(); break;
-        case 271: { bool _r = _t->isActiveThread((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 268: _t->markThreadReadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 269: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4])),(*reinterpret_cast< const QString(*)>(_a[5]))); break;
+        case 270: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< const QString(*)>(_a[4]))); break;
+        case 271: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 272: _t->markThreadUnreadUser((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 273: _t->syncUnreadMarks(); break;
+        case 274: { bool _r = _t->isActiveThread((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 272: _t->blockUser((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 273: _t->unblockUser((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 274: { bool _r = _t->isBlocked((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 275: _t->blockUser((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 276: _t->unblockUser((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 277: { bool _r = _t->isBlocked((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 275: _t->setMute((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
-        case 276: { bool _r = _t->isMutedThread((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 278: _t->setMute((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
+        case 279: { bool _r = _t->isMutedThread((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 277: _t->clearHistory((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
-        case 278: _t->leaveGroup((*reinterpret_cast< const QString(*)>(_a[1]))); break;
-        case 279: _t->createGroup((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
-        case 280: _t->addGroupMembers((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
-        case 281: _t->changeGroupName((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 282: _t->changeGroupAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 283: _t->sendHubNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4]))); break;
-        case 284: _t->sendHubNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 285: _t->sendBannerNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4]))); break;
-        case 286: _t->sendBannerNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
-        case 287: { bool _r = _t->isGroupHubThread((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 280: _t->clearHistory((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< bool(*)>(_a[2]))); break;
+        case 281: _t->leaveGroup((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 282: _t->createGroup((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
+        case 283: _t->addGroupMembers((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QStringList(*)>(_a[2]))); break;
+        case 284: _t->changeGroupName((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 285: _t->changeGroupAvatar((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 286: _t->sendHubNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4]))); break;
+        case 287: _t->sendHubNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 288: _t->sendBannerNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])),(*reinterpret_cast< bool(*)>(_a[4]))); break;
+        case 289: _t->sendBannerNotification((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3]))); break;
+        case 290: { bool _r = _t->isGroupHubThread((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 288: { QString _r = _t->hubThreadTitle((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 291: { QString _r = _t->hubThreadTitle((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QString*>(_a[0]) = _r; }  break;
-        case 289: _t->dbSaveMessage((*reinterpret_cast< const QVariantMap(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 290: { QVariantList _r = _t->dbLoadMessages((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 292: _t->dbSaveMessage((*reinterpret_cast< const QVariantMap(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 293: { QVariantList _r = _t->dbLoadMessages((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 291: { QVariantList _r = _t->dbLoadMessagesPage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3])));
+        case 294: { QVariantList _r = _t->dbLoadMessagesPage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< int(*)>(_a[3])));
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 292: { QStringList _r = _t->pinnedThreadIds();
+        case 295: { QStringList _r = _t->pinnedThreadIds();
             if (_a[0]) *reinterpret_cast< QStringList*>(_a[0]) = _r; }  break;
-        case 293: _t->hideLocalMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 294: { bool _r = _t->isLocallyHidden((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 296: _t->hideLocalMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 297: { bool _r = _t->isLocallyHidden((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 295: _t->fetchPinConversations(); break;
-        case 296: _t->startHistorySync(); break;
-        case 297: { bool _r = _t->isHistorySyncing();
+        case 298: _t->fetchPinConversations(); break;
+        case 299: _t->startHistorySync(); break;
+        case 300: { bool _r = _t->isHistorySyncing();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 298: _t->startPhoneSync(); break;
-        case 299: _t->cancelPhoneSync(); break;
-        case 300: { bool _r = _t->isPhoneSyncing();
+        case 301: _t->startPhoneSync(); break;
+        case 302: _t->cancelPhoneSync(); break;
+        case 303: { bool _r = _t->isPhoneSyncing();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 301: { QVariantList _r = _t->phoneSyncUnmatched();
+        case 304: { QVariantList _r = _t->phoneSyncUnmatched();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 302: { QVariantList _r = _t->phoneSyncCandidates((*reinterpret_cast< bool(*)>(_a[1])));
+        case 305: { QVariantList _r = _t->phoneSyncCandidates((*reinterpret_cast< bool(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 303: { int _r = _t->phoneSyncAssign((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])));
+        case 306: { int _r = _t->phoneSyncAssign((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])));
             if (_a[0]) *reinterpret_cast< int*>(_a[0]) = _r; }  break;
-        case 304: _t->phoneSyncDismiss((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
-        case 305: { QVariantMap _r = _t->getThreadLastMessages();
+        case 307: _t->phoneSyncDismiss((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2]))); break;
+        case 308: { QVariantMap _r = _t->getThreadLastMessages();
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 306: { QVariantList _r = _t->cachedChatThreads();
+        case 309: { QVariantList _r = _t->cachedChatThreads();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 307: { QVariantMap _r = _t->cachedGroupInfo((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 310: { QVariantMap _r = _t->cachedGroupInfo((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 308: { QVariantList _r = _t->cachedFriends();
+        case 311: { QVariantList _r = _t->cachedFriends();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 309: { QString _r = _t->localAvatarFor((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 312: { QString _r = _t->localAvatarFor((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QString*>(_a[0]) = _r; }  break;
-        case 310: { QVariantList _r = _t->cachedConversations();
+        case 313: { QVariantList _r = _t->cachedConversations();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 311: _t->startFeedsWatch(); break;
-        case 312: { QVariantList _r = _t->getFeedEvents((*reinterpret_cast< int(*)>(_a[1])));
+        case 314: _t->startFeedsWatch(); break;
+        case 315: { QVariantList _r = _t->getFeedEvents((*reinterpret_cast< int(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 313: { int _r = _t->unseenFeedCount();
+        case 316: { int _r = _t->unseenFeedCount();
             if (_a[0]) *reinterpret_cast< int*>(_a[0]) = _r; }  break;
-        case 314: _t->markFeedsSeen(); break;
-        case 315: _t->clearFeedEvents(); break;
-        case 316: _t->setFeedsViewing((*reinterpret_cast< bool(*)>(_a[1]))); break;
-        case 317: { bool _r = _t->feedsNotifyEnabled();
+        case 317: _t->reconcileHubUnread(); break;
+        case 318: _t->markFeedsSeen(); break;
+        case 319: _t->clearFeedEvents(); break;
+        case 320: _t->setFeedsViewing((*reinterpret_cast< bool(*)>(_a[1]))); break;
+        case 321: { bool _r = _t->feedsNotifyEnabled();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 318: _t->setFeedsNotifyEnabled((*reinterpret_cast< bool(*)>(_a[1]))); break;
-        case 319: { bool _r = _t->hubSheetEnabled();
+        case 322: _t->setFeedsNotifyEnabled((*reinterpret_cast< bool(*)>(_a[1]))); break;
+        case 323: { bool _r = _t->hubSheetEnabled();
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 320: _t->setHubSheetEnabled((*reinterpret_cast< bool(*)>(_a[1]))); break;
-        case 321: { QVariantList _r = _t->getQuickMessages();
+        case 324: _t->setHubSheetEnabled((*reinterpret_cast< bool(*)>(_a[1]))); break;
+        case 325: { QVariantList _r = _t->getQuickMessages();
             if (_a[0]) *reinterpret_cast< QVariantList*>(_a[0]) = _r; }  break;
-        case 322: { int _r = _t->addQuickMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])));
+        case 326: { int _r = _t->addQuickMessage((*reinterpret_cast< const QString(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])));
             if (_a[0]) *reinterpret_cast< int*>(_a[0]) = _r; }  break;
-        case 323: { bool _r = _t->updateQuickMessage((*reinterpret_cast< int(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])));
+        case 327: { bool _r = _t->updateQuickMessage((*reinterpret_cast< int(*)>(_a[1])),(*reinterpret_cast< const QString(*)>(_a[2])),(*reinterpret_cast< const QString(*)>(_a[3])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 324: { bool _r = _t->deleteQuickMessage((*reinterpret_cast< int(*)>(_a[1])));
+        case 328: { bool _r = _t->deleteQuickMessage((*reinterpret_cast< int(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< bool*>(_a[0]) = _r; }  break;
-        case 325: _t->fetchServerQuickMessages(); break;
-        case 326: { QVariantMap _r = _t->getImageDimensions((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 329: _t->fetchServerQuickMessages(); break;
+        case 330: { QVariantMap _r = _t->getImageDimensions((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 327: { qint64 _r = _t->getFileSize((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 331: { qint64 _r = _t->getFileSize((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< qint64*>(_a[0]) = _r; }  break;
-        case 328: { QVariantMap _r = _t->exportData((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 332: { QVariantMap _r = _t->exportData((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 329: { QVariantMap _r = _t->importData((*reinterpret_cast< const QString(*)>(_a[1])));
+        case 333: { QVariantMap _r = _t->importData((*reinterpret_cast< const QString(*)>(_a[1])));
             if (_a[0]) *reinterpret_cast< QVariantMap*>(_a[0]) = _r; }  break;
-        case 330: { int _r = _t->clearCache();
+        case 334: { int _r = _t->clearCache();
             if (_a[0]) *reinterpret_cast< int*>(_a[0]) = _r; }  break;
         default: ;
         }
@@ -1110,9 +1123,9 @@ int ZaloService::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 331)
+        if (_id < 335)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 331;
+        _id -= 335;
     }
 #ifndef QT_NO_PROPERTIES
       else if (_c == QMetaObject::ReadProperty) {
