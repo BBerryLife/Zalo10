@@ -463,7 +463,12 @@ QtObject {
             }
             return lt.length > 0 ? lt.substring(0, 60) : "[Link]";
         }
-        if (mt !== 3 && mt !== "3") return (content || "").substring(0, 60);
+        if (mt !== 3 && mt !== "3") {
+            var plain = content || "";
+            // A media type the app does not know yet arrives as raw JSON: never show it as the last message.
+            if (plain.charAt(0) === "{" && (plain.indexOf('"href"') >= 0 || plain.indexOf('"thumb"') >= 0)) return "[Attachment]";
+            return plain.substring(0, 60);
+        }
         var fname = chatsNav.extractFileName(content);
         var ext = fname.substring(fname.lastIndexOf('.') + 1).toLowerCase();
         var isVideo = (ext === "mp4" || ext === "mov" || ext === "3gp" || ext === "mkv");

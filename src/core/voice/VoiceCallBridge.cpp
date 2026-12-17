@@ -34,6 +34,7 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     , m_process(0)
     , m_state("idle")
     , m_muted(false)
+    , m_speakerOnConnect(false)
     , m_speaker(false)
     , m_engineReady(false)
     , m_wasIncoming(false)
@@ -219,6 +220,10 @@ void VoiceCallBridge::applyState(const QVariantMap &event)
     if (m_state == "connected" && previous != "connected") {
         m_connectedAtMs = QDateTime::currentMSecsSinceEpoch();
         m_tick.start();
+        if (m_speakerOnConnect) {
+            m_speakerOnConnect = false;
+            setSpeaker(true);
+        }
     }
     if (m_state == "idle") {
         int secs = 0;
@@ -228,6 +233,7 @@ void VoiceCallBridge::applyState(const QVariantMap &event)
         m_connectedAtMs = 0;
         m_muted = false;
         m_speaker = false;
+        m_speakerOnConnect = false;
         m_lastReason = reason;
         const bool wasActive = (previous != "idle");
         m_wasIncoming = false;
@@ -361,6 +367,8 @@ void VoiceCallBridge::startDial(const QString &peer, const QString &name, bool v
 void VoiceCallBridge::answer()
 {
     m_dialog->muteRinging();
+    // Settings > General > Speaker on Answer: Accept also switches the loudspeaker on, so it need not be done in the app.
+    m_speakerOnConnect = QSettings("BerryLife", "Zalo10").value("callSpeakerOnAnswer", false).toBool();
     QVariantMap f; f["action"] = "answer";
     if (m_provisional) { m_pending.append(f); return; }   // the engine is not up yet: goes out right behind the request
     sendFrame(f);

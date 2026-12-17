@@ -22,7 +22,7 @@ Container {
         visible: guide.step === 0
         horizontalAlignment: HorizontalAlignment.Center
         verticalAlignment: VerticalAlignment.Top
-        topPadding: ui.du(2)
+        topPadding: ui.du(5)
         leftPadding: ui.du(5); rightPadding: ui.du(5)
         ImageView {
             imageSource: "asset:///images/Guide/arrow_up.png"
@@ -50,6 +50,7 @@ Container {
         horizontalAlignment: HorizontalAlignment.Center
         verticalAlignment: VerticalAlignment.Center
         leftPadding: ui.du(5); rightPadding: ui.du(5)
+        bottomPadding: ui.du(5)   // lifts the QR and its sentence a little off the tab bar
         Container {
             horizontalAlignment: HorizontalAlignment.Center
             preferredWidth: ui.du(40); preferredHeight: ui.du(40)

@@ -195,9 +195,11 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     uds_inbox_item_data_set_unread_count(item, unread);
     uds_inbox_item_data_set_total_count(item, unread);
     uds_inbox_item_data_set_context_state(item, contextStateFor(true));
-    // false: the alert is posted below as a HubOff notification (banner + sound, no second row). With true the
-    // row alone had to make the sound, and on a clean install no notification profile knew the app.
-    uds_inbox_item_data_set_notification_state(item, false);
+    // The banner and tone come from the HubOff notification posted below (it also registers the app in the
+    // notification profiles). A HubOff notification never lights the LED: the LED follows the pending state of
+    // the Hub item, so the item itself must stay flagged as notifying. It is cleared again when the thread is
+    // marked read (publishState with notify=false and unread=0).
+    uds_inbox_item_data_set_notification_state(item, true);
 
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query
     // API to check whether the item exists from an earlier one.

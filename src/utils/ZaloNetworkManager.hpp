@@ -275,6 +275,9 @@ protected:
         bool wrap = (op == GetOperation || op == PostOperation) && u.scheme() == "https"
                  && (u.host().endsWith(".zalo.me") || u.host() == "zalo.me"
                      || u.host().endsWith(".zaloapp.com") || u.host() == "zaloapp.com"
+                     // Media CDN (photo-stal-NN.zdn.vn, f*-zpc.zdn.vn, zalo-api.zadn.vn ...): the Qt handshake fails here too.
+                     || u.host().endsWith(".zdn.vn") || u.host() == "zdn.vn"
+                     || u.host().endsWith(".zadn.vn") || u.host() == "zadn.vn"
                      // Sticker packs (StickerManager): GitHub's CDN fails the Qt handshake too.
                      || u.host() == "raw.githubusercontent.com");
         QByteArray body;
@@ -287,7 +290,7 @@ protected:
                 outgoing->seek(pos);
             }
         }
-        // Every *.zalo.me / *.zaloapp.com host has failed the Qt handshake so far (BB10 Qt4 stack),
+        // Every *.zalo.me / *.zaloapp.com / *.zdn.vn host has failed the Qt handshake so far (BB10 Qt4 stack),
         // so skip Qt entirely. Set to false to go back to "try Qt first, remember failures".
         static const bool kRawFirst = true;
         if (wrap && (kRawFirst || ZaloFallbackReply::rawHosts().contains(u.host()))) {

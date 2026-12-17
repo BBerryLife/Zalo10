@@ -2,6 +2,7 @@
 #define ZALOSERVICE_HPP
 
 #include <QObject>
+#include <QThread>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -163,6 +164,10 @@ public:
     Q_INVOKABLE void sendZaloSticker(const QString &threadId, int stickerId, int cateId, int type, bool isGroup);
     Q_INVOKABLE void downloadUpdate(const QString &url, const QString &filename);
     Q_INVOKABLE QString downloadPhotoToGallery(const QString &localImagePath, const QString &msgId);
+    // The gallery copy (downloads/zalo10/photos/Zalo10_<msgId>.<ext>) that downloadPhotoToGallery() makes; used to drop
+    // a copy again when a picture was only looked at and not kept.
+    Q_INVOKABLE bool photoCopyExists(const QString &msgId);
+    Q_INVOKABLE void discardPhotoCopy(const QString &msgId);
     Q_INVOKABLE void cancelUpdateDownload();
 
     Q_INVOKABLE void setActiveThread(const QString &threadId, bool isGroup);
@@ -468,6 +473,7 @@ private slots:
     void onContactPickerContactSelected(int contactId);
     void onVideoDownloadProgress(qint64 received, qint64 total);
     void onVideoDownloadFinished();
+    void onRawFileDownloadDone();
     void onRefreshSessionKeyDone();
     void onImageMsgDownloaded();
     void onBlockUserDone();
@@ -776,6 +782,7 @@ private:
 
     QNetworkReply *m_videoDownloadReply;
     QString        m_videoDownloadMsgId;
+    QThread       *m_rawFileThread;   // OpenSSL download of a media CDN file straight to disk (see downloadVideoMessage)
     QString        m_videoDownloadDestPath;
 
     // Must be a member: open() doesn't block, so the picker lives until one of its signals fires
