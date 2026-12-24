@@ -673,6 +673,18 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <source>Could not capture the screen</source>
         <translation>화면을 캡처하지 못했습니다</translation>
     </message>
+    <message>
+        <source>Chat bubbles can be split: Settings &gt; General &gt; Chat bubbles &gt; Separate.</source>
+        <translation>말풍선을 분리할 수 있습니다: 설정 &gt; 일반 &gt; Chat bubbles &gt; Separate.</translation>
+    </message>
+    <message>
+        <source>Bubbles can switch sides: Settings &gt; General &gt; My Messages on the Right.</source>
+        <translation>말풍선 위치를 바꿀 수 있습니다: 설정 &gt; 일반 &gt; My Messages on the Right.</translation>
+    </message>
+    <message>
+        <source>Latest messages</source>
+        <translation>최신 메시지</translation>
+    </message>
 </context>
 <context>
     <name>ChatsListItem</name>
@@ -1123,6 +1135,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <source>Clear</source>
         <translation>삭제</translation>
     </message>
+    <message>
+        <source>You can turn Feeds off in Settings &gt; General.</source>
+        <translation>설정 &gt; 일반에서 피드를 끌 수 있습니다.</translation>
+    </message>
 </context>
 <context>
     <name>ForwardPickerSheet</name>
@@ -1251,6 +1267,10 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
     <message>
         <source>Couldn't load group board: timed out. Use Reload to try again.</source>
         <translation>그룹 게시판을 불러오지 못했습니다: 시간 초과. 다시 불러오기를 눌러 재시도하세요.</translation>
+    </message>
+    <message>
+        <source>Tap a poll&apos;s question or Vote to open it.</source>
+        <translation>투표 질문이나 투표 버튼을 탭하면 열립니다.</translation>
     </message>
 </context>
 <context>
@@ -2652,6 +2672,13 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>계속하려면 누르세요</translation>
+    </message>
+</context>
+<context>
+    <name>HintOverlay</name>
+    <message>
+        <source>Tap to continue</source>
+        <translation>탭하여 계속</translation>
     </message>
 </context>
 </TS>

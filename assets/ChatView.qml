@@ -152,10 +152,22 @@ Page {
         swipeGuideCon.target = null;
         chatRoot.remove(guide);
         guide.destroy();
+        chatViewPage.syncBubbleHint();
+    }
+    // Bubble settings hint, once; waits for the swipe guide so the two never stack.
+    function syncBubbleHint() {
+        if (chatViewPage.swipeGuideRef || app.getFlag("bubbleHintShown", false)) return;
+        bubbleHint.visible = true;
+    }
+    // "Latest messages" button: shown once at least 10 messages lie below the top of the screen.
+    function updateJumpButton() {
+        var first = msgScrollState.firstVisibleItem;
+        jumpButton.visible = !msgScrollState.atEnd && !!first && first.length > 0 && msgModel.size() - 1 - first[0] >= 10;
     }
 
     onThreadIdChanged: {
         if (app.squareScreen) inputField.loseFocus();
+        jumpButton.visible = false;
         chatViewPage.initialized = false;
         chatViewPage.pageVisible = false;
         chatViewPage.pendingImageUpdates = [];
@@ -185,7 +197,7 @@ Page {
             background: chatViewPage.isDark ? Color.black : Color.create("#d6d6d6")
 
             // Keeps the first focus away from the input bar on physical-keyboard devices.
-            FocusSink {}
+            FocusSink { id: chatFocusSink }
 
             Container {
                 id: pinboardSlot
@@ -217,6 +229,19 @@ Page {
                         textStyle.fontSize: FontSize.XSmall
                         textStyle.color: chatViewPage.isDark ? Color.create("#b0b0b0") : Color.create("#555555")
                     }
+                }
+            }
+
+            Container {
+            layout: DockLayout {}
+            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+            horizontalAlignment: HorizontalAlignment.Fill
+            // Physical keyboard: any touch on the message area, bubble or empty space, takes focus out of the input
+            // bar so the keyboard can scroll the list again. Raw touch: a TapHandler misses the list's background.
+            onTouch: {
+                if (app.squareScreen && event.isDown()) {
+                    inputField.loseFocus();
+                    chatFocusSink.requestFocus();
                 }
             }
 
@@ -285,7 +310,7 @@ Page {
                 property bool uploadFileActive: false
                 property int  uploadFilePercent: 0
                 horizontalAlignment: HorizontalAlignment.Fill
-                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                verticalAlignment: VerticalAlignment.Fill
                 dataModel: msgModel
                 bottomPadding: ui.du(1.5)
                 flickMode: FlickMode.Momentum
@@ -351,7 +376,9 @@ Page {
                         onFirstVisibleItemChanged: {
                             if (firstVisibleItem && firstVisibleItem.length > 0 && firstVisibleItem[0] <= 2)
                                 chatViewPage.requestOlderMessages();
+                            chatViewPage.updateJumpButton();
                         }
+                        onAtEndChanged: { chatViewPage.updateJumpButton(); }
                     }
                 ]
 
@@ -691,6 +718,40 @@ Page {
                 ]
             }
 
+            Container {
+                id: jumpButton
+                visible: false
+                horizontalAlignment: HorizontalAlignment.Center
+                verticalAlignment: VerticalAlignment.Bottom
+                bottomPadding: ui.du(1.5)
+                Container {
+                    layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                    background: Color.create("#2575fc")
+                    topPadding: ui.du(1.2); bottomPadding: ui.du(1.2)
+                    leftPadding: ui.du(2.5); rightPadding: ui.du(2.5)
+                    gestureHandlers: TapHandler {
+                        onTapped: {
+                            jumpButton.visible = false;
+                            msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default);
+                        }
+                    }
+                    ImageView {
+                        imageSource: "asset:///images/Guide/arrow_up.png"
+                        rotationZ: 180
+                        preferredWidth: ui.du(2.5); preferredHeight: ui.du(3.5)
+                        scalingMethod: ScalingMethod.AspectFit
+                        verticalAlignment: VerticalAlignment.Center
+                        rightMargin: ui.du(1)
+                    }
+                    Label {
+                        text: qsTr("Latest messages")
+                        verticalAlignment: VerticalAlignment.Center
+                        textStyle { color: Color.White; fontSize: FontSize.Small; fontWeight: FontWeight.Bold }
+                    }
+                }
+            }
+            }
+
             ChatQuickMessageBar {}
 
             Container {
@@ -812,6 +873,17 @@ Page {
             }
 
         }
+
+        HintOverlay {
+            id: bubbleHint
+            visible: false
+            angles: [ 180, 90 ]
+            texts: [
+                qsTr("Chat bubbles can be split: Settings > General > Chat bubbles > Separate."),
+                qsTr("Bubbles can switch sides: Settings > General > My Messages on the Right.")
+            ]
+            onFinished: { bubbleHint.visible = false; app.setFlag("bubbleHintShown", true); }
+        }
     }
 
     // Physical keyboard, when the input bar is not focused: t = oldest loaded message, b = newest.
@@ -878,7 +950,7 @@ Page {
     property bool tailForGroup: false
     property variant tailList: []
     onIsGroupChanged: { chatViewPage.syncTailActions(); }
-    onCreationCompleted: { chatViewPage.syncTailActions(); chatViewPage.syncSwipeGuide(); }
+    onCreationCompleted: { chatViewPage.syncTailActions(); chatViewPage.syncSwipeGuide(); chatViewPage.syncBubbleHint(); }
 
     // Forwarders: other files call these through chatViewPage; the code lives in chat/ChatHistory, ChatSending and ChatSearch.
     function safeReplaceRow(idx, row) { return chatHistory.safeReplaceRow(idx, row); }

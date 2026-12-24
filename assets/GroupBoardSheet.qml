@@ -45,6 +45,11 @@ Page {
             var ta = a.createTime || 0, tb = b.createTime || 0;
             return tb - ta;
         });
+        if (!app.getFlag("pollHintShown", false)) {
+            for (var pi = 0; pi < filtered.length; pi++) {
+                if (filtered[pi].boardType === "poll") { pollHint.visible = true; break; }
+            }
+        }
         boardModel.clear();
         for (var bi = 0; bi < filtered.length; bi++) boardModel.append(filtered[bi]);
         boardEmpty.visible = (filtered.length === 0 && !groupBoardPage.loading);
@@ -218,6 +223,13 @@ Page {
             verticalAlignment: VerticalAlignment.Center
             running: groupBoardPage.loading
             visible: groupBoardPage.loading
+        }
+
+        HintOverlay {
+            id: pollHint
+            visible: false
+            texts: [ qsTr("Tap a poll's question or Vote to open it.") ]
+            onFinished: { pollHint.visible = false; app.setFlag("pollHintShown", true); }
         }
         }
     }

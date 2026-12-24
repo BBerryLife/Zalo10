@@ -673,6 +673,18 @@ NodeJS もブラウザも不要です。</translation>
         <source>Could not capture the screen</source>
         <translation>画面をキャプチャできませんでした</translation>
     </message>
+    <message>
+        <source>Chat bubbles can be split: Settings &gt; General &gt; Chat bubbles &gt; Separate.</source>
+        <translation>吹き出しは分割できます：設定 &gt; 一般 &gt; Chat bubbles &gt; Separate。</translation>
+    </message>
+    <message>
+        <source>Bubbles can switch sides: Settings &gt; General &gt; My Messages on the Right.</source>
+        <translation>吹き出しの左右は入れ替えられます：設定 &gt; 一般 &gt; My Messages on the Right。</translation>
+    </message>
+    <message>
+        <source>Latest messages</source>
+        <translation>最新のメッセージ</translation>
+    </message>
 </context>
 <context>
     <name>ChatsListItem</name>
@@ -1123,6 +1135,10 @@ NodeJS もブラウザも不要です。</translation>
         <source>Clear</source>
         <translation>消去</translation>
     </message>
+    <message>
+        <source>You can turn Feeds off in Settings &gt; General.</source>
+        <translation>フィードは「設定 &gt; 一般」でオフにできます。</translation>
+    </message>
 </context>
 <context>
     <name>ForwardPickerSheet</name>
@@ -1251,6 +1267,10 @@ NodeJS もブラウザも不要です。</translation>
     <message>
         <source>Couldn't load group board: timed out. Use Reload to try again.</source>
         <translation>グループボードを読み込めませんでした: タイムアウトしました。「再読み込み」でもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Tap a poll&apos;s question or Vote to open it.</source>
+        <translation>投票の質問か投票ボタンをタップすると開きます。</translation>
     </message>
 </context>
 <context>
@@ -2652,6 +2672,13 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>タップして続ける</translation>
+    </message>
+</context>
+<context>
+    <name>HintOverlay</name>
+    <message>
+        <source>Tap to continue</source>
+        <translation>タップして続行</translation>
     </message>
 </context>
 </TS>

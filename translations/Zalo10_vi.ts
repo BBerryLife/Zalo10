@@ -687,6 +687,18 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>Could not capture the screen</source>
         <translation>Không thể chụp màn hình</translation>
     </message>
+    <message>
+        <source>Chat bubbles can be split: Settings &gt; General &gt; Chat bubbles &gt; Separate.</source>
+        <translation>Có thể tách bong bóng chat: Cài đặt &gt; Chung &gt; Kiểu bubble chat &gt; Tách.</translation>
+    </message>
+    <message>
+        <source>Bubbles can switch sides: Settings &gt; General &gt; My Messages on the Right.</source>
+        <translation>Có thể đổi bên bong bóng: Cài đặt &gt; Chung &gt; Tin của tôi ở bên phải.</translation>
+    </message>
+    <message>
+        <source>Latest messages</source>
+        <translation>Tin mới nhất</translation>
+    </message>
 </context>
 <context>
     <name>ChatsListItem</name>
@@ -1144,6 +1156,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <source>Clear</source>
         <translation>Xóa</translation>
     </message>
+    <message>
+        <source>You can turn Feeds off in Settings &gt; General.</source>
+        <translation>Bạn có thể tắt Feeds trong Cài đặt &gt; Chung.</translation>
+    </message>
 </context>
 <context>
     <name>ForwardPickerSheet</name>
@@ -1344,6 +1360,10 @@ Không cần NodeJS, không cần trình duyệt.</translation>
     <message>
         <source>Couldn't load group board: timed out. Use Reload to try again.</source>
         <translation>Không thể tải bảng tin nhóm: hết thời gian chờ. Hãy nhấn Tải lại để thử lại.</translation>
+    </message>
+    <message>
+        <source>Tap a poll&apos;s question or Vote to open it.</source>
+        <translation>Chạm vào câu hỏi của bình chọn hoặc nút Bình chọn để mở.</translation>
     </message>
 </context>
 <context>
@@ -2876,6 +2896,13 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
         <source>Pull the list down to filter your chats.</source>
         <translation>Kéo danh sách xuống để lọc hội thoại.</translation>
     </message>
+    <message>
+        <source>Tap to continue</source>
+        <translation>Chạm để tiếp tục</translation>
+    </message>
+</context>
+<context>
+    <name>HintOverlay</name>
     <message>
         <source>Tap to continue</source>
         <translation>Chạm để tiếp tục</translation>

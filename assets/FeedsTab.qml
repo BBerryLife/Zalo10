@@ -17,6 +17,7 @@ NavigationPane {
     property string selfName: ""
     property string selfAvatar: ""
     property bool feedsOn: app.getFlag("feedsEnabled", true)
+    property bool hintOn: !app.getFlag("feedsHintShown", false)   // new key, so updated installs see it too
     property int filterIndex: 0              // 0 = All, 1 = Info (bio, birthday), 2 = Photos
     property variant allPosts: []
     // Downloaded pictures: "p:<eventId>" (photo of a picture/cover event) and "a:<uid>" (the contact's avatar).
@@ -338,6 +339,12 @@ NavigationPane {
                         textStyle.textAlign: TextAlign.Center
                         textStyle.color: Color.create("#7a7a7a")
                     }
+                }
+
+                HintOverlay {
+                    visible: feedsNav.feedsOn && feedsNav.hintOn
+                    texts: [ qsTr("You can turn Feeds off in Settings > General.") ]
+                    onFinished: { feedsNav.hintOn = false; app.setFlag("feedsHintShown", true); }
                 }
             }
         }

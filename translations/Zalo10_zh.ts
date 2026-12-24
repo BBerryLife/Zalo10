@@ -671,6 +671,18 @@ No NodeJS, no browser required.</source>
         <source>Could not capture the screen</source>
         <translation>无法截取屏幕</translation>
     </message>
+    <message>
+        <source>Chat bubbles can be split: Settings &gt; General &gt; Chat bubbles &gt; Separate.</source>
+        <translation>聊天气泡可以分开显示：设置 &gt; 通用 &gt; Chat bubbles &gt; Separate。</translation>
+    </message>
+    <message>
+        <source>Bubbles can switch sides: Settings &gt; General &gt; My Messages on the Right.</source>
+        <translation>气泡可以换边：设置 &gt; 通用 &gt; My Messages on the Right。</translation>
+    </message>
+    <message>
+        <source>Latest messages</source>
+        <translation>最新消息</translation>
+    </message>
 </context>
 <context>
     <name>ChatsListItem</name>
@@ -1120,6 +1132,10 @@ No NodeJS, no browser required.</source>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
+    <message>
+        <source>You can turn Feeds off in Settings &gt; General.</source>
+        <translation>可以在“设置 &gt; 通用”中关闭动态。</translation>
+    </message>
 </context>
 <context>
     <name>ForwardPickerSheet</name>
@@ -1248,6 +1264,10 @@ No NodeJS, no browser required.</source>
     <message>
         <source>Couldn't load group board: timed out. Use Reload to try again.</source>
         <translation>无法加载群公告板：超时。请点击“重新加载”重试。</translation>
+    </message>
+    <message>
+        <source>Tap a poll&apos;s question or Vote to open it.</source>
+        <translation>点击投票的问题或“投票”按钮即可打开。</translation>
     </message>
 </context>
 <context>
@@ -2648,6 +2668,13 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>点按继续</translation>
+    </message>
+</context>
+<context>
+    <name>HintOverlay</name>
+    <message>
+        <source>Tap to continue</source>
+        <translation>点击继续</translation>
     </message>
 </context>
 </TS>

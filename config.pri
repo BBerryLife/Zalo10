@@ -59,6 +59,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/GroupsLogic.qml) \
         $$quote($$BASEDIR/assets/GroupsTab.qml) \
         $$quote($$BASEDIR/assets/GuideOverlay.qml) \
+        $$quote($$BASEDIR/assets/HintOverlay.qml) \
         $$quote($$BASEDIR/assets/HubChatSheet.qml) \
         $$quote($$BASEDIR/assets/HubReplyCard.qml) \
         $$quote($$BASEDIR/assets/InfoDialog.qml) \
@@ -432,6 +433,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_sync.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_grid.png) \
         $$quote($$BASEDIR/assets/images/GroupsTab/ic_view_list.png) \
+        $$quote($$BASEDIR/assets/images/Guide/arrow_curve.png) \
         $$quote($$BASEDIR/assets/images/Guide/arrow_up.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/InvitesTab/ai_add_task.png) \

@@ -54,6 +54,9 @@ CustomListItem {
             Label {
                 text: ListItemData.question || ""
                 multiline: true
+                gestureHandlers: [ TapHandler { onTapped: {
+                    if (!ListItemData.closed) boardRow.ListItem.view.openPollVote(ListItemData.id);
+                } } ]
                 textStyle { fontWeight: FontWeight.Bold; fontSize: FontSize.Medium }
             }
             Label {

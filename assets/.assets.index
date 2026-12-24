@@ -1,5 +1,5 @@
 1
-463
+465
 AboutSheet.qml
 ActiveFrameCover.qml
 AddContactSheet.qml
@@ -79,6 +79,7 @@ GroupInviteSheet.qml
 GroupsLogic.qml
 GroupsTab.qml
 GuideOverlay.qml
+HintOverlay.qml
 HubChatSheet.qml
 HubReplyCard.qml
 images/AboutSheet/barcode.png
@@ -381,6 +382,7 @@ images/GroupsTab/ic_mark_unopened.png
 images/GroupsTab/ic_sync.png
 images/GroupsTab/ic_view_grid.png
 images/GroupsTab/ic_view_list.png
+images/Guide/arrow_curve.png
 images/Guide/arrow_up.png
 images/ic_add_contact.png
 images/ic_bbm.png
