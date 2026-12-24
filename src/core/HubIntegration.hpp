@@ -6,6 +6,9 @@
 #include <QMap>
 #include <QSet>
 #include <QUrl>
+#include <QTimer>
+
+namespace bb { namespace device { class Led; } }
 
 // Forward-declared as void*: unified_data_source.h is a plain C API and would leak into every
 // file that includes this header.
@@ -22,6 +25,10 @@ public:
     // Opens the UDS connection and registers the account; safe to call repeatedly. Returns false when UDS is
     // unavailable (e.g. Simulator); every other method is then a no-op, so Hub problems never block notifications.
     bool init();
+
+    // Red LED for unread messages, driven by the app itself. In the foreground it stays off.
+    void setAppForeground(bool foreground) { m_foreground = foreground; if (foreground) stopLed(); }
+    void stopLed();
 
     // The card process (InvokeCard startup, see ApplicationUI) must never touch the Hub: init() re-creates the
     // account, which would delete every Hub item, the one that was just tapped included.
@@ -78,8 +85,18 @@ public:
     // file:// URI of ic_hub.png, as Notification::setIconUrl() requires (not asset:///).
     static QUrl hubIconUrl();
 
+private slots:
+    void checkLed();
+
 private:
     Q_DISABLE_COPY(HubIntegration)
+
+    void startLed();
+    static bool anyStoredUnread();
+    bb::device::Led *m_led;
+    QTimer m_ledTimer;
+    bool   m_ledOn;
+    bool   m_foreground;
 
     void upsertThreadItemN(const QString &threadId, bool isGroup,
                            const QString &title, const QString &preview,

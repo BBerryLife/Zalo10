@@ -155,6 +155,7 @@ Page {
     }
 
     onThreadIdChanged: {
+        if (app.squareScreen) inputField.loseFocus();
         chatViewPage.initialized = false;
         chatViewPage.pageVisible = false;
         chatViewPage.pendingImageUpdates = [];
@@ -182,6 +183,9 @@ Page {
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment:   VerticalAlignment.Fill
             background: chatViewPage.isDark ? Color.black : Color.create("#d6d6d6")
+
+            // Keeps the first focus away from the input bar on physical-keyboard devices.
+            FocusSink {}
 
             Container {
                 id: pinboardSlot
@@ -218,6 +222,7 @@ Page {
 
             ListView {
                 id: msgList
+                scrollRole: ScrollRole.Main
                 property real   widthHint: msgListLUH.layoutFrame.width
                 property bool   isDark: chatViewPage.isDark
                 // BBM bubble metrics (stock BBM list/inner paddings in px), computed once here and read by the row
@@ -755,8 +760,10 @@ Page {
                         sendAction.enabled = (text.trim().length > 0 || chatViewPage.pendingAttachPath.length > 0);
                         chatViewPage.refreshQuickMessageSuggestions(text);
                     }
+                    // Physical-keyboard (square screen) devices start outside the input bar, so the keyboard scrolls
+                    // the messages; tap the bar to type.
                     onCreationCompleted: {
-                        requestFocus();
+                        if (!app.squareScreen) requestFocus();
                     }
                 }
 
@@ -806,6 +813,18 @@ Page {
 
         }
     }
+
+    // Physical keyboard, when the input bar is not focused: t = oldest loaded message, b = newest.
+    shortcuts: [
+        Shortcut {
+            key: "t"
+            onTriggered: { msgList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+        },
+        Shortcut {
+            key: "b"
+            onTriggered: { msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+        }
+    ]
 
     actions: [
         // Left of Send on the action bar (OnBar actions are laid out in declaration order).

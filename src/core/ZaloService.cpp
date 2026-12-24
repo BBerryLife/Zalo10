@@ -239,3 +239,14 @@ ZaloService::~ZaloService() {
     if (m_db) { sqlite3_close(m_db); m_db = 0; }
 }
 
+void ZaloService::setAppForeground(bool foreground)
+{
+    m_appForeground = foreground;
+    m_hub->setAppForeground(foreground);
+    if (foreground) QTimer::singleShot(800, this, SLOT(onUnreadMarkTick()));
+}
+
+void ZaloService::stopAlertLed()
+{
+    m_hub->stopLed();
+}

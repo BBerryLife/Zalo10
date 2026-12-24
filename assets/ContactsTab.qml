@@ -240,6 +240,14 @@ NavigationPane {
 
         shortcuts: [
             Shortcut {
+                key: "t"
+                onTriggered: { (contactsNav.listMode ? contactsList : contactsGrid).scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+            },
+            Shortcut {
+                key: "b"
+                onTriggered: { (contactsNav.listMode ? contactsList : contactsGrid).scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+            },
+            Shortcut {
                 key: "s"
                 onTriggered: { contactsSearchField.requestFocus(); }
             }
@@ -325,6 +333,7 @@ NavigationPane {
 
             ListView {
                 id: contactsGrid
+                scrollRole: contactsNav.listMode ? ScrollRole.None : ScrollRole.Main
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill
 
@@ -420,6 +429,7 @@ NavigationPane {
             // List view of the same contacts (the grid is the default).
             ListView {
                 id: contactsList
+                scrollRole: contactsNav.listMode ? ScrollRole.Main : ScrollRole.None
                 visible: contactsNav.listMode
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill

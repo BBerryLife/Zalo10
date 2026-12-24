@@ -12,13 +12,16 @@
 #include <QMap>
 #include <QUrl>
 #include <bb/platform/Notification>
+#include <bb/platform/NotificationApplicationSettings>
+#include <bb/platform/NotificationPolicy>
+#include <bb/device/Led>
+#include <bb/device/LedColor>
 #include <bb/system/InvokeRequest>
 #include "core/HubIntegrationInternal.hpp"
 
-// A new message alerts from two places. The UDS row (notification_state=true) is the only chat entry in Hub and
-// is what should drive the LED. The bb::platform::Notification adds the app to Settings > Notifications and gives
-// the banner and tone; it is HubOff so it creates no second, generic Hub row (which HubOff cannot light the LED for,
-// and deleting a default-type row turns the LED off again).
+// Banner and tone for a new message come from a HubOff notification: it adds no second Hub row, gives the instant
+// preview its icon and lists the app in Settings > Notifications. The UDS row stays the chat entry
+// (notification_state=false, so nothing alerts twice). HubOff never lights the LED, so startLed() does that.
 namespace {
 QMap<QString, bb::platform::Notification *> g_alerts;   // one per thread: posting again with the same key replaces it
 
@@ -49,6 +52,47 @@ void HubIntegration::postAlert(const QString &threadId, bool isGroup, const QStr
     const int rc = (int)n->notify();
     qDebug() << "[Hub] alert for thread" << threadId << "notify rc=" << rc << "(0 = ok)";
     g_alerts.insert(threadId, n);
+    startLed();
+}
+
+void HubIntegration::startLed()
+{
+    if (m_foreground) return;
+    bb::platform::NotificationApplicationSettings settings;
+    if (settings.led() == bb::platform::NotificationPolicy::Deny) return;   // turned off for Zalo10 in Settings
+    if (!m_led) {
+        m_led = new bb::device::Led(this);
+        m_led->setColor(bb::device::LedColor::Red);
+    }
+    if (!m_ledOn) m_led->flash();   // until cancel()
+    m_ledOn = true;
+    m_ledTimer.start();
+}
+
+void HubIntegration::stopLed()
+{
+    m_ledTimer.stop();
+    if (m_led && m_ledOn) m_led->cancel();
+    m_ledOn = false;
+}
+
+// A chat can be marked read by the other process (Hub action in the service while the UI's LED is flashing), and
+// only the Led object that started the flashing is sure to stop it: watch the shared item state.
+void HubIntegration::checkLed()
+{
+    if (!anyStoredUnread()) stopLed();
+}
+
+bool HubIntegration::anyStoredUnread()
+{
+    QSettings s("BerryLife", "Zalo10");
+    s.sync();
+    s.beginGroup("hubItems");
+    const QStringList ids = s.childGroups();
+    for (int i = 0; i < ids.size(); ++i) {
+        if (s.value(ids.at(i) + "/unread", 0).toInt() > 0) return true;
+    }
+    return false;
 }
 
 void HubIntegration::clearAlert(const QString &threadId)
@@ -108,8 +152,10 @@ const char *HubIntegration::iconFor(const QString &threadId, bool unread, int ou
 
 HubIntegration::HubIntegration(QObject *parent)
     : QObject(parent), m_feedsReady(false), m_accountUnread(false), m_disabled(false), m_udsHandle(0), m_ready(false), m_initAttempted(false),
-      m_lastInitAttemptMs(0), m_initFailures(0), m_retrying(false)
+      m_lastInitAttemptMs(0), m_initFailures(0), m_retrying(false), m_led(0), m_ledOn(false), m_foreground(true)
 {
+    m_ledTimer.setInterval(3000);
+    connect(&m_ledTimer, SIGNAL(timeout()), this, SLOT(checkLed()));
 }
 
 HubIntegration::~HubIntegration()
@@ -195,8 +241,8 @@ void HubIntegration::upsertThreadItemN(const QString &threadId, bool isGroup,
     uds_inbox_item_data_set_unread_count(item, unread);
     uds_inbox_item_data_set_total_count(item, unread);
     uds_inbox_item_data_set_context_state(item, contextStateFor(true));
-    // The row alerts itself so Hub lights the LED; the banner and tone notification is posted below.
-    uds_inbox_item_data_set_notification_state(item, true);
+    // Banner, tone and LED come from the notification posted below; the row itself must not alert again.
+    uds_inbox_item_data_set_notification_state(item, false);
 
     // Try update first, then add: m_knownThreadIds only lives for this session and Hub has no query
     // API to check whether the item exists from an earlier one.

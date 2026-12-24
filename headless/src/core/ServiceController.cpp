@@ -202,6 +202,7 @@ void ServiceController::onCmdReadyRead()
     const QByteArray data = sock->readAll();
     if (data.startsWith("ui_closed") || data.startsWith("ui_opened")) {
         qDebug() << "[Service]" << data << "from the app -> re-evaluating now";
+        if (data.startsWith("ui_opened")) m_svc->stopAlertLed();
         evaluate();
     } else if (data.startsWith("open_ui")) {
         qDebug() << "[Service] open_ui request from the app -> bringing the app to the front";

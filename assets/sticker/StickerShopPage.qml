@@ -117,6 +117,17 @@ Page {
         }
     }
 
+    shortcuts: [
+        Shortcut {
+            key: "t"
+            onTriggered: { shopList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+        },
+        Shortcut {
+            key: "b"
+            onTriggered: { shopList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+        }
+    ]
+
     actions: [
         ActionItem {
             title: qsTr("Refresh")
@@ -174,6 +185,7 @@ Page {
 
         ListView {
             id: shopList
+            scrollRole: ScrollRole.Main
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Fill
             dataModel: ArrayDataModel { id: shopModel }

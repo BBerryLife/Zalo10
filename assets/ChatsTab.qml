@@ -98,6 +98,14 @@ NavigationPane {
 
         shortcuts: [
             Shortcut {
+                key: "t"
+                onTriggered: { friendList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+            },
+            Shortcut {
+                key: "b"
+                onTriggered: { friendList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+            },
+            Shortcut {
                 key: "s"
                 onTriggered: {
                     chatsNav.searchVisible = !chatsNav.searchVisible;
@@ -175,6 +183,7 @@ NavigationPane {
 
                 ListView {
                     id: friendList
+                    scrollRole: ScrollRole.Main
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment: VerticalAlignment.Fill
                     // Stay on the full list until something is typed: the search model is empty before the

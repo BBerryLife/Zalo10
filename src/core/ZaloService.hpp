@@ -205,10 +205,8 @@ public:
     QString hubTitleFor(const QString &threadId, bool isGroup, const QString &senderName);
     // Banner shown even while the app is in the foreground (Hub banners only show when inactive).
     Q_INVOKABLE void sendBannerNotification(const QString &title, const QString &body, const QString &threadId, bool isGroup = false);
-    void setAppForeground(bool foreground) {
-        m_appForeground = foreground;
-        if (foreground) QTimer::singleShot(800, this, SLOT(onUnreadMarkTick()));
-    }
+    void setAppForeground(bool foreground);
+    void stopAlertLed();   // the service: the app was just opened
 
     // UI <-> headless service handoff: Zalo allows one WebSocket per account, so only one process
     // holds realtime at a time. The UI process never calls these.

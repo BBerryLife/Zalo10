@@ -209,6 +209,14 @@ NavigationPane {
 
         shortcuts: [
             Shortcut {
+                key: "t"
+                onTriggered: { (groupsNav.listMode ? groupList : groupGrid).scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+            },
+            Shortcut {
+                key: "b"
+                onTriggered: { (groupsNav.listMode ? groupList : groupGrid).scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+            },
+            Shortcut {
                 key: "s"
                 onTriggered: { groupsSearchField.requestFocus(); }
             }
@@ -288,6 +296,7 @@ NavigationPane {
             // Grid view (default): square tiles like the Contacts tab, avatar with the name over it. No pin icon yet.
             ListView {
                 id: groupGrid
+                scrollRole: groupsNav.listMode ? ScrollRole.None : ScrollRole.Main
                 visible: !groupsNav.listMode
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment:   VerticalAlignment.Fill
@@ -360,6 +369,7 @@ NavigationPane {
 
             ListView {
                 id: groupList
+                scrollRole: groupsNav.listMode ? ScrollRole.Main : ScrollRole.None
                 visible: groupsNav.listMode
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill

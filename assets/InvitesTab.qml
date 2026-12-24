@@ -110,6 +110,14 @@ NavigationPane {
 
         shortcuts: [
             Shortcut {
+                key: "t"
+                onTriggered: { invitesList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+            },
+            Shortcut {
+                key: "b"
+                onTriggered: { invitesList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+            },
+            Shortcut {
                 key: "s"
                 onTriggered: {
                     invitesNav.searchVisible = !invitesNav.searchVisible;
@@ -184,6 +192,8 @@ NavigationPane {
             FocusSink {}
 
             ListView {
+                id: invitesList
+                scrollRole: ScrollRole.Main
                 horizontalAlignment: HorizontalAlignment.Fill
                 verticalAlignment: VerticalAlignment.Fill
                 dataModel: invitesNav.searchVisible ? searchModel : inviteModel

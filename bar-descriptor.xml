@@ -153,6 +153,8 @@
     <permission>access_internet</permission>
     <permission>access_location_services</permission>
     <permission>post_notification</permission>
+    <!-- The app flashes the red LED itself for new messages (HubIntegration::startLed). -->
+    <permission>access_led_control</permission>
     <permission>access_notify_settings_control</permission>
     <permission>run_when_backgrounded</permission>
     <permission system="true">_sys_run_headless</permission>

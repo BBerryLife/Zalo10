@@ -147,6 +147,17 @@ NavigationPane {
     }
 
     Page {
+        shortcuts: [
+            Shortcut {
+                key: "t"
+                onTriggered: { feedList.scrollToPosition(ScrollPosition.Beginning, ScrollAnimation.Default); }
+            },
+            Shortcut {
+                key: "b"
+                onTriggered: { feedList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default); }
+            }
+        ]
+
         actions: [
             DeleteActionItem {
                 title: qsTr("Clear Feeds")
@@ -214,6 +225,7 @@ NavigationPane {
 
                 ListView {
                     id: feedList
+                    scrollRole: ScrollRole.Main
                     visible: feedsNav.feedsOn
                     horizontalAlignment: HorizontalAlignment.Fill
                     verticalAlignment:   VerticalAlignment.Fill
