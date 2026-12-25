@@ -2,7 +2,7 @@
 
 **[English](../README.md)** · **[Tiếng Việt](README_VI.md)** · **[한국어](README_KO.md)** · **[日本語](README_JA.md)** · **[简体中文](README_ZH.md)**
 
-![Version](https://img.shields.io/badge/version-1.6.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.7.3.0-blue)
 ![License](https://img.shields.io/badge/license-GPL%20v3.0-green)
 ![Platform](https://img.shields.io/badge/platform-BlackBerry%2010-orange)
 
@@ -21,6 +21,21 @@ Zalo10 は Cascades（ネイティブ C++/QML）だけで作られた Zalo メ�
 
 ---
 
+## 機能
+
+- 別のスマートフォンの公式 Zalo アプリで QR コードを読み取ってログイン。
+- 1対1とグループのチャット、連絡先、友達リクエスト、グループ管理。
+- 写真、動画、ファイル、GIF、絵文字、スタンプに対応。
+- メッセージ検索、リアクション、転送、投票、クイックメッセージ、画面キャプチャ。
+- スマートフォンからのメッセージ同期と BlackBerry Hub 連携。
+- BBM 風の吹き出し（結合または分割）、Compact Mode、Slim Chat View、Live Active Frame。
+- ショートカットキー（**T** 先頭、**B** 末尾、**S** 一覧の検索）と物理キーボードでのスクロール。
+- 新着メッセージの赤色 LED 通知、応答時にスピーカーをオンにする設定。
+- ベトナム語、簡体字中国語、韓国語、日本語に対応。
+- 1対1の音声・ビデオ通話。**通話は試験的な機能で、グループ通話には未対応です。**
+
+---
+
 ## 動作要件
 
 - **OS:** BlackBerry 10.3.x 以上（10.3.3 推奨）
@@ -29,6 +44,8 @@ Zalo10 は Cascades（ネイティブ C++/QML）だけで作られた Zalo メ�
 ---
 
 ## インストール手順
+
+最新版のダウンロード: [Zalo10-1_7_3_0.bar](https://github.com/BBerryLife/Zalo10/releases/download/1.7.3.0/Zalo10-1_7_3_0.bar)
 
 1. BB10 端末で **Development Mode**（開発モード）を有効にします
 2. `.bar` ファイルをパソコンにダウンロードします
@@ -49,7 +66,7 @@ Zalo10 は Cascades（ネイティブ C++/QML）だけで作られた Zalo メ�
 
 > [!CAUTION]
 > - **ログインセッションは認証情報です。** QR コードを読み取ると、Zalo10 はログイン状態を保つためにセッション鍵を端末に保存します。これを入手した人は、パスワードなしでアカウントにアクセスできます。アプリのデータフォルダ、ローカルのメッセージデータベース、生のログを Issue・掲示板・チャットに**絶対に共有・投稿・添付しないでください。** ログを共有する前に機密情報を伏せてください。漏洩が疑われる場合は、メインのスマートフォンの Zalo アプリからただちにこの端末をログアウトしてください。
-> - **通信先は公式サーバーのみです。** Zalo10 は Zalo Web と同じ Web プロトコルで Zalo のサーバーとだけ通信し、メッセージ内容をほかへ送信しません。[`PRIVACY.md`](PRIVACY.md) と [`TERMS.md`](TERMS.md) もご覧ください。
+> - **通信先は公式サーバーのみです。** Zalo10 は Zalo Web と同じ Web プロトコルで Zalo のサーバーとだけ通信し、メッセージ内容をほかへ送信しません。[`PRIVACY.md`](../PRIVACY.md) と [`TERMS.md`](../TERMS.md) もご覧ください。
 > - **自己責任でご利用ください。** 非公式クライアントを使うアカウントは Zalo により制限される可能性があります。作者は本ソフトウェアを無保証で提供し（GPL v3.0 参照）、アカウントの制限やデータ損失について責任を負いません。
 
 ---
@@ -59,9 +76,9 @@ Zalo10 は Cascades（ネイティブ C++/QML）だけで作られた Zalo メ�
 数百万人が利用するプラットフォームを築いた **VNG Corporation** と **Zalo** チームに感謝いたします。
 
 - **独自実装と商標について:** Zalo10 は、BlackBerry 10 での互換性を目的に、公開的に観察できる Zalo Web プロトコルを調査したうえで、C++/Qt/QML でゼロから書かれています。公式 Zalo アプリやそのソースコードは含まず、再配布もしていません。`Zalo` 名称およびロゴは各権利者に帰属し、本プロジェクトは権利を主張せず、互換対象を示す記述的用途にのみ使用します。
-- **第三者の構成要素と素材:** ライブラリは下表にライセンスとともに記載しています（通話エンジンのライセンス全文は [`licenses-voice/`](licenses-voice/)）。本リポジトリ内の第三者素材は各権利者に帰属し、要請があり次第**直ちに削除**します。
+- **第三者の構成要素と素材:** ライブラリは下表にライセンスとともに記載しています（通話エンジンのライセンス全文は [`licenses/`](../licenses/)）。本リポジトリ内の第三者素材は各権利者に帰属し、要請があり次第**直ちに削除**します。
 - **72時間以内の対応方針:** VNG Corporation、Zalo の代表者、または権利者からの正当な要請は、**GitHub Issues** または **berrylife2025@gmail.com** 宛てに届いた場合、**72時間以内**に回答・対応します。
-- **ライセンス:** Zalo10 は、学習およびエンジニアリング研究の目的で **GNU GPL v3.0**（[`LICENSE`](../LICENSE)）の下で配布されます。
+- **ライセンス:** Zalo10 は、学習およびエンジニアリング研究の目的で **GNU GPL v3.0**（[`LICENSE.txt`](../LICENSE.txt)）の下で配布されます。
 
 ---
 
@@ -79,7 +96,7 @@ Zalo10 は次のプロジェクトの上に成り立っています。
 | [SQLite](https://www.sqlite.org/) | ローカルのメッセージ・連絡先データベース（BB10 NDK 付属） | Public domain |
 | [zlib](https://zlib.net/) | 圧縮された WebSocket フレームと HTTP 応答の展開 | zlib License |
 | [Qt 4.8](https://doc.qt.io/archives/qt-4.8/) と BlackBerry 10 Cascades フレームワーク | UI、ネットワーク、JSON 解析 | LGPL / BlackBerry SDK 規約 |
-| 通話エンジンの構成要素（`voice/`）: Opus、SpeexDSP、FFmpeg、MPL-2.0 の構成要素、doandat943 氏と Việt Nam Linux Family の [zalo-for-linux](https://github.com/doandat943) | 音声／ビデオ通話 | Opus、SpeexDSP、FFmpeg（LGPL-2.1）、MPL-2.0、BSD-3-Clause: 全文は `licenses-voice/` |
+| 通話エンジンの構成要素（`voice/`）: Opus、SpeexDSP、FFmpeg、MPL-2.0 の構成要素、doandat943 氏と Việt Nam Linux Family の [zalo-for-linux](https://github.com/doandat943) | 音声／ビデオ通話 | Opus、SpeexDSP、FFmpeg（LGPL-2.1）、MPL-2.0、BSD-3-Clause: 全文は `licenses/` |
 
 すべてのプロジェクトの作者の皆さまに感謝します。
 
