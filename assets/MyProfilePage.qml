@@ -8,6 +8,7 @@ import QtQuick 1.0
 // details below. Tap the avatar to change the picture, tap the cover to view it.
 Page {
     id: myPage
+    property bool wantCamera: false
 
     property variant navigationPane: null
     property string selfName:   ""
@@ -196,6 +197,7 @@ Page {
                 if (result === SystemUiResult.ConfirmButtonSelection) {
                     photoPicker.open();
                 } else if (result === SystemUiResult.ButtonSelection) {
+                    myPage.wantCamera = true;
                     app.captureCameraPhoto();
                 }
             }
@@ -251,7 +253,12 @@ Page {
         },
         Connections {
             target: app
-            onCameraPhotoCaptured: myPage.useNewPhoto(path)
+            onCameraPhotoCaptured: {
+                // The signal also fires for photos taken from a chat.
+                if (!myPage.wantCamera) return;
+                myPage.wantCamera = false;
+                myPage.useNewPhoto(path);
+            }
         },
         Connections {
             target: zService

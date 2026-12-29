@@ -37,7 +37,7 @@ int ApplicationUI::screenHeightPx() const
     return screenPixels().height();
 }
 
-ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NULL), m_exitHandled(false), m_pendingShareMimeType("text/plain"), m_waitingCameraPhoto(false), m_cardMode(false), m_hubTapCard(false), m_voice(NULL), m_cover(NULL)
+ApplicationUI::ApplicationUI() : QObject(), m_zService(NULL), m_updateManager(NULL), m_exitHandled(false), m_pendingShareMimeType("text/plain"), m_waitingCameraPhoto(false), m_positionSource(NULL), m_waitingPosition(false), m_cardMode(false), m_hubTapCard(false), m_voice(NULL), m_cover(NULL)
 {
     m_pInvokeManager = new InvokeManager(this);
     bool invokeConnectOk = QObject::connect(

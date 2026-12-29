@@ -92,11 +92,13 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
         out["isMine"]   = isMine;
         int mt = m["msgType"].toInt();
         if (mt == 32) mt = 2;   // Zalo's numeric code for chat.photo
+        if (mt == 31) mt = 3;   // voice message
         // History can also send msgType as a string ("share.file", "chat.recommended") like the realtime
         // WS: fall back to name matching when toInt() fails.
         if (mt == 0) {
             QString mtStr = m["msgType"].toString().toLower();
-            if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video"))
+            if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video")
+                || mtStr.contains("chat.voice"))
                 mt = 3;
             else if (mtStr.contains("chat.recommended")) {
                 QVariantMap peekMap = m["content"].toMap();
@@ -182,6 +184,10 @@ QVariantList ZaloService::saveGroupHistory(const QVariantList &rawMsgs, const QS
                 fm = jsonToMap(rawContent.toUtf8());
             QString fTitle = fm["title"].toString();
             QString fHref  = fm["href"].toString();
+            if (fTitle.isEmpty() && (m["msgType"].toString().contains("voice") || m["msgType"].toInt() == 31)) {
+                const QString e = fHref.section('?', 0, 0).section('.', -1).toLower();
+                fTitle = "Voice_" + msgId + "." + ((e == "aac" || e == "amr" || e == "mp3") ? e : QString("m4a"));
+            }
             if (fTitle.isEmpty() && !msgId.isEmpty()) fTitle = "Zalo10_" + msgId + ".mp4";   // video message: no title
             qint64  fSize  = 0;
             QVariant paramsV = fm["params"];

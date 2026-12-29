@@ -138,6 +138,8 @@ public:
     Q_INVOKABLE void sendSticker(const QString &threadId, const QString &localFilePath, bool isGroup);
     Q_INVOKABLE QString cacheLocalImage(const QString &sourcePath);
     Q_INVOKABLE void sendFile(const QString &threadId, const QString &localFilePath, bool isGroup);
+    // Voice message (zca-js sendVoice): the recording is uploaded like a file, then "forwarded" by its URL.
+    Q_INVOKABLE void sendVoice(const QString &threadId, const QString &localFilePath, bool isGroup);
     Q_INVOKABLE void deleteLocalFile(const QString &path);
     // Opens the ContactPicker and builds a VCF 3.0, then emits contactVcfReady(threadId, path) or
     // contactPickError. threadId is required: every live ChatView listens to zService.
@@ -778,6 +780,8 @@ private:
     // "isFile" selects videoUploadProgress vs fileUploadProgress.
     QMap<QString, QVariantMap> m_pendingVideoChunkUpload;
     void sendVideoChunk(const QString &clientId);
+    void startFileUpload(const QString &threadId, const QString &localFilePath, bool isGroup, bool isVoice);
+    void postVoiceMessage(const QVariantMap &pending, const QString &voiceUrl);
 
     QNetworkReply *m_videoDownloadReply;
     QString        m_videoDownloadMsgId;

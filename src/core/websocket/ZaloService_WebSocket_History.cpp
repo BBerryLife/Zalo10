@@ -91,6 +91,7 @@ void ZaloService::processOldDmBatch(const QVariantList &rawMsgs, const QString &
                 mtH = m["type"].toInt();
                 if (mtH == 0) mtH = m["mt"].toInt();
             }
+            if (mtH == 31) mtH = 3;   // voice message
             if (mtH == 0) {
                 QString mtStr = m["msgType"].toString().toLower();
                 if (mtStr.isEmpty()) mtStr = m["msgtype"].toString().toLower();
@@ -99,7 +100,7 @@ void ZaloService::processOldDmBatch(const QVariantList &rawMsgs, const QString &
                 // The history path must map share.file -> mt=3 like the realtime path; otherwise a re-polled
                 // video (periodic cmd=510 poll) fell into the nested-content branch (mt=2) and permanently
                 // overwrote the correct DB record.
-                else if (mtStr.contains("share.file") || mtStr.contains("sharefile"))
+                else if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.voice"))
                     mtH = 3;
                 else if (mtStr.contains("chat.recommended"))
                 {
@@ -183,6 +184,10 @@ void ZaloService::processOldDmBatch(const QVariantList &rawMsgs, const QString &
                     fmH = jsonToMap(rawContentH.toUtf8());
                 QString fTitleH = fmH["title"].toString();
                 QString fHrefH  = fmH["href"].toString();
+                if (fTitleH.isEmpty() && (m["msgType"].toString().contains("voice") || m["msgType"].toInt() == 31)) {
+                    const QString e = fHrefH.section('?', 0, 0).section('.', -1).toLower();
+                    fTitleH = "Voice_" + msgId + "." + ((e == "aac" || e == "amr" || e == "mp3") ? e : QString("m4a"));
+                }
                 qint64  fSizeH  = 0;
                 QVariant paramsVH = fmH["params"];
                 QVariantMap paramsMapH = (paramsVH.type() == QVariant::String)

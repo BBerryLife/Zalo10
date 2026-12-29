@@ -500,6 +500,14 @@ Không cần NodeJS, không cần trình duyệt.</translation>
 <context>
     <name>ChatView</name>
     <message>
+        <source>Getting your location...</source>
+        <translation>Đang lấy vị trí...</translation>
+    </message>
+    <message>
+        <source>Could not get your location. Check Location Services.</source>
+        <translation>Không lấy được vị trí. Hãy kiểm tra Dịch vụ Vị trí.</translation>
+    </message>
+    <message>
         <source>Loading older messages...</source>
         <translation>Đang tải tin nhắn cũ...</translation>
     </message>
@@ -2906,6 +2914,67 @@ Hãy kiểm tra kết nối và nhấn Làm mới.</translation>
     <message>
         <source>Tap to continue</source>
         <translation>Chạm để tiếp tục</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPanel</name>
+    <message>
+        <source>Picture</source>
+        <translation>Hình ảnh</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Contact</source>
+        <translation>Danh bạ</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Vị trí</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Nhạc</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Tệp</translation>
+    </message>
+    <message>
+        <source>Record a voice note</source>
+        <translation>Ghi âm tin nhắn thoại</translation>
+    </message>
+    <message>
+        <source>Recording. Slide to cancel</source>
+        <translation>Đang ghi. Trượt ra để hủy</translation>
+    </message>
+    <message>
+        <source>Release to delete</source>
+        <translation>Thả tay để xóa</translation>
+    </message>
+    <message>
+        <source>Touch and hold to record, release when done</source>
+        <translation>Chạm giữ để ghi âm, thả tay khi xong</translation>
+    </message>
+    <message>
+        <source>Recording error</source>
+        <translation>Lỗi ghi âm</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPreviewBar</name>
+    <message>
+        <source>Voice note</source>
+        <translation>Tin nhắn thoại</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSending</name>
+    <message>
+        <source>Only .mp4 videos are supported</source>
+        <translation>Chỉ hỗ trợ video .mp4</translation>
     </message>
 </context>
 </TS>

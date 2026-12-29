@@ -484,6 +484,14 @@ NodeJS もブラウザも不要です。</translation>
 <context>
     <name>ChatView</name>
     <message>
+        <source>Getting your location...</source>
+        <translation>現在地を取得中...</translation>
+    </message>
+    <message>
+        <source>Could not get your location. Check Location Services.</source>
+        <translation>現在地を取得できません。位置情報サービスを確認してください。</translation>
+    </message>
+    <message>
         <source>Loading older messages...</source>
         <translation>過去のメッセージを読み込み中...</translation>
     </message>
@@ -2679,6 +2687,67 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>タップして続行</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPanel</name>
+    <message>
+        <source>Picture</source>
+        <translation>写真</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>ビデオ</translation>
+    </message>
+    <message>
+        <source>Contact</source>
+        <translation>連絡先</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>位置情報</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>音楽</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>ファイル</translation>
+    </message>
+    <message>
+        <source>Record a voice note</source>
+        <translation>ボイスメッセージを録音</translation>
+    </message>
+    <message>
+        <source>Recording. Slide to cancel</source>
+        <translation>録音中。スライドで取消</translation>
+    </message>
+    <message>
+        <source>Release to delete</source>
+        <translation>指を離すと削除</translation>
+    </message>
+    <message>
+        <source>Touch and hold to record, release when done</source>
+        <translation>長押しで録音、離すと終了</translation>
+    </message>
+    <message>
+        <source>Recording error</source>
+        <translation>録音エラー</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPreviewBar</name>
+    <message>
+        <source>Voice note</source>
+        <translation>ボイスメッセージ</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSending</name>
+    <message>
+        <source>Only .mp4 videos are supported</source>
+        <translation>.mp4 動画のみ対応しています</translation>
     </message>
 </context>
 </TS>

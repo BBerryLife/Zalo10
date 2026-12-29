@@ -265,6 +265,36 @@ void ApplicationUI::captureCameraPhoto()
     m_pInvokeManager->invoke(req);
 }
 
+void ApplicationUI::requestLocation()
+{
+    if (!m_positionSource) {
+        m_positionSource = QGeoPositionInfoSource::createDefaultSource(this);
+        if (!m_positionSource) {
+            emit locationFailed();
+            return;
+        }
+        connect(m_positionSource, SIGNAL(positionUpdated(const QGeoPositionInfo&)),
+                this, SLOT(onPositionUpdated(const QGeoPositionInfo&)));
+        connect(m_positionSource, SIGNAL(updateTimeout()), this, SLOT(onPositionTimeout()));
+    }
+    m_waitingPosition = true;
+    m_positionSource->requestUpdate(30000);
+}
+
+void ApplicationUI::onPositionUpdated(const QGeoPositionInfo &info)
+{
+    if (!m_waitingPosition || !info.isValid()) return;
+    m_waitingPosition = false;
+    emit locationReady(info.coordinate().latitude(), info.coordinate().longitude());
+}
+
+void ApplicationUI::onPositionTimeout()
+{
+    if (!m_waitingPosition) return;
+    m_waitingPosition = false;
+    emit locationFailed();
+}
+
 // Takes a screenshot of the whole display with bb::system::Screenshot (needs use_camera_desktop and access_shared in
 // bar-descriptor.xml). The system writes the PNG into the shared folder; it is loaded and that copy is deleted again,
 // so the user's camera roll does not fill up. Returns false with "screenshot:<error code>" in `err`.

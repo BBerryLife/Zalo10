@@ -21,6 +21,9 @@ Container {
         gestureHandlers: [
             TapHandler {
                 onTapped: {
+                    // A discarded voice note is only a temporary recording.
+                    if (chatViewPage.pendingAttachKind === "voice")
+                        zService.deleteLocalFile(chatViewPage.pendingAttachPath);
                     chatViewPage.pendingAttachPath = "";
                     chatViewPage.pendingAttachName = "";
                     sendAction.enabled = (inputField.text.trim().length > 0);
@@ -49,22 +52,33 @@ Container {
         maxHeight:       ui.du(7)
         leftMargin:  ui.du(0.5)
         rightMargin: ui.du(1.0)
-        background: chatViewPage.isDark ? Color.create("#3a3a3a") : Color.create("#cccccc")
+        background: chatViewPage.pendingAttachKind !== "photo" ? Color.Transparent
+                    : (chatViewPage.isDark ? Color.create("#3a3a3a") : Color.create("#cccccc"))
+        function iconFor(kind) {
+            var dir = "asset:///images/ChatView/bubble/file_transfer/";
+            if (kind === "voice")   return dir + "voicenote_160x160.png";
+            if (kind === "video")   return dir + "video_160x160.png";
+            if (kind === "music")   return dir + "music_160x160.png";
+            if (kind === "contact") return dir + "vcf_160x160.png";
+            return dir + "generic_160x160.png";
+        }
+        id: thumbBox
         layout: DockLayout {}
         ImageView {
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment:   VerticalAlignment.Fill
-            scalingMethod: ScalingMethod.AspectFill
-            imageSource: chatViewPage.pendingAttachPath.length > 0
-                         ? ("file://" + chatViewPage.pendingAttachPath) : ""
+            scalingMethod: chatViewPage.pendingAttachKind === "photo" ? ScalingMethod.AspectFill : ScalingMethod.AspectFit
+            imageSource: chatViewPage.pendingAttachPath.length === 0 ? ""
+                         : (chatViewPage.pendingAttachKind === "photo" ? ("file://" + chatViewPage.pendingAttachPath)
+                                                                       : thumbBox.iconFor(chatViewPage.pendingAttachKind))
         }
     }
 
     Label {
         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
         verticalAlignment: VerticalAlignment.Center
-        text: chatViewPage.pendingAttachName.length > 0
-              ? chatViewPage.pendingAttachName : "Photo"
+        text: chatViewPage.pendingAttachKind === "voice" ? qsTr("Voice note")
+              : (chatViewPage.pendingAttachName.length > 0 ? chatViewPage.pendingAttachName : "Photo")
         multiline: false
         textStyle {
             fontSize: FontSize.Small

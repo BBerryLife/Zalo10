@@ -1,6 +1,7 @@
 #include "CallEngineHost.hpp"
 #include "VoiceDeviceProfile.hpp"
 #include "CallAlertDialog.hpp"
+#include "LockCallOverlay.hpp"
 #include "../ServiceHandoff.hpp"
 #include "../../utils/json/ZaloMessageJson.hpp"
 
@@ -179,6 +180,7 @@ void CallEngineHost::failEngine()
     }
 
     m_guard.stop();
+    m_overlay->close("ended");
     m_dialog->close(); m_dialog->stopRinging();
     m_state = QLatin1String("idle");
     m_confirmed = false;

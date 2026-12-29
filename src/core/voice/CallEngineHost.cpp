@@ -1,5 +1,8 @@
 #include "CallEngineHost.hpp"
 #include "CallAlertDialog.hpp"
+#include "LockCallOverlay.hpp"
+#include "../ZaloService.hpp"
+#include <sys/resource.h>
 #include "../ServiceHandoff.hpp"
 #include "../../utils/json/ZaloMessageJson.hpp"
 
@@ -18,6 +21,14 @@
 
 using namespace callengine;
 
+// Python needs far more than the stock 3 MiB data limit; the community headless-mem addon raises it.
+static bool pythonCannotRun()
+{
+    struct rlimit rl;
+    if (::getrlimit(RLIMIT_DATA, &rl) != 0) return true;
+    return rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur < 64u * 1024u * 1024u;
+}
+
 CallEngineHost::CallEngineHost(QObject *parent)
     : QObject(parent)
     , m_socket(new QLocalSocket(this))
@@ -26,6 +37,8 @@ CallEngineHost::CallEngineHost(QObject *parent)
     , m_probeStarted(false)
     , m_probeSeq(0)
     , m_dialog(new CallAlertDialog(this))
+    , m_overlay(new LockCallOverlay(this))
+    , m_service(0)
     , m_state(QLatin1String("idle"))
     , m_lastCallMs(0)
     , m_video(false)
@@ -35,12 +48,13 @@ CallEngineHost::CallEngineHost(QObject *parent)
     , m_confirmed(false)
     , m_attachOnly(false)
     , m_attached(false)
-    , m_engineBroken(true)   // measured on the device: ulimit data = 3072 KB (soft = hard), Python dies with PyErr_NoMemory
+    , m_engineBroken(pythonCannotRun())
     , m_engineDead(false)
     , m_readyFalse(0)
     , m_connectTries(0)
     , m_lastFailMs(0)
 {
+    connect(m_overlay, SIGNAL(action(QString)), this, SLOT(onOverlayAction(QString)));
     connect(m_socket, SIGNAL(connected()),    this, SLOT(onConnected()));
     connect(m_socket, SIGNAL(disconnected()), this, SLOT(onDisconnected()));
     connect(m_socket, SIGNAL(readyRead()),    this, SLOT(onData()));
@@ -147,6 +161,7 @@ void CallEngineHost::control(const QVariantMap &content)
             && (act == "cancel" || act == "end_call" || act == "reject" || act == "busy" || act == "answer")) {
             qDebug() << "[CallHost] call ended by the peer (no engine) -> dialog removed";
             clearPendingCall();
+            m_overlay->close("ended");
             m_dialog->close(); m_dialog->stopRinging();
             stopProbe(1500);
             m_guard.stop();
@@ -216,7 +231,10 @@ void CallEngineHost::control(const QVariantMap &content)
     }
 
     // Do not wait for Python: the dialog also plays the system alert/vibration straight away.
-    m_dialog->showIncoming(m_peerName, m_video);
+    const QString peerId = data.value("uidN").toString();
+    const QString avatar = m_service ? m_service->localAvatarFor(peerId) : QString();
+    if (!LockCallOverlay::available() || !m_overlay->launch(m_peerName, avatar))
+        m_dialog->showIncoming(m_peerName, m_video);
 }
 
 void CallEngineHost::release()
@@ -229,6 +247,7 @@ void CallEngineHost::release()
     m_guard.stop();
     m_idleQuit.stop();
     m_acceptWatchdog.stop();
+    m_overlay->close("ui_foreground");
     m_dialog->close(); m_dialog->stopRinging();
     stopProbe(1500);
 
@@ -297,6 +316,7 @@ void CallEngineHost::applyState(const QVariantMap &event)
         m_requestFrame.clear();
         m_guard.stop();
         m_acceptWatchdog.stop();
+        m_overlay->close("ended");
         m_dialog->close(); m_dialog->stopRinging();
         m_idleQuit.start();              // the engine is not needed any more; let it exit
         return;
@@ -311,8 +331,9 @@ void CallEngineHost::applyState(const QVariantMap &event)
     m_state = st;
 
     if (st == "incoming") {
-        if (!m_accepted && !m_dialog->isShowing()) m_dialog->showIncoming(m_peerName, m_video);
+        if (!m_accepted && !m_overlay->isActive() && !m_dialog->isShowing()) m_dialog->showIncoming(m_peerName, m_video);
     } else if (st == "connected") {
+        if (m_overlay->isActive()) { m_dialog->stopRinging(); m_overlay->setConnected(); return; }
         if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close(); m_dialog->stopRinging();
         // Answered from the dialog: give the app a few seconds to come up before putting another dialog on screen.
         if (!m_acceptWatchdog.isActive() && !ServiceHandoff::isUiAlive() && !m_dialog->isShowing())
@@ -320,6 +341,46 @@ void CallEngineHost::applyState(const QVariantMap &event)
     } else {
         // answering / negotiating / calling / ringing
         if (m_dialog->kind() == CallAlertDialog::Incoming) m_dialog->close(); m_dialog->stopRinging();
+    }
+}
+
+// lock screen buttons
+
+void CallEngineHost::onOverlayAction(const QString &action)
+{
+    qDebug() << "[CallHost] lock screen:" << action << "engineDead=" << m_engineDead;
+    QVariantMap f;
+    if (action == "silence") {
+        m_dialog->silence();
+    } else if (action == "accept") {
+        m_dialog->muteRinging();
+        if (m_engineDead) {          // no audio possible here: unlock and let the app take the call
+            m_accepted = true;
+            writePendingCall(true);
+            m_overlay->close("unlock");
+            m_overlay->openAppWhenUnlocked();
+        } else {
+            onAccepted();
+            m_overlay->setConnecting();
+        }
+    } else if (action == "decline") {
+        m_dialog->stopRinging();
+        m_overlay->close("ended");
+        onDeclined();
+    } else if (action == "hangup") {
+        m_overlay->close("ended");
+        onHangupRequested();
+    } else if (action == "mute") {
+        m_overlay->toggleMuted();
+        f["action"] = "mute"; f["muted"] = m_overlay->muted();
+        queueFrame(f);
+    } else if (action == "speaker") {
+        m_overlay->toggleSpeaker();
+        f["action"] = "speaker"; f["on"] = m_overlay->speaker();
+        queueFrame(f);
+    } else if (action == "video") {  // the helper asks for the unlock itself; the engine keeps the call
+        m_overlay->close("ui_foreground");
+        m_overlay->openAppWhenUnlocked();
     }
 }
 
@@ -391,6 +452,7 @@ void CallEngineHost::onGuard()
     if (m_confirmed || m_state != QLatin1String("incoming")) return;
     qDebug() << "[CallHost] engine never confirmed the call -> dropping it";
     clearPendingCall();
+    m_overlay->close("ended");
     m_dialog->close(); m_dialog->stopRinging();
     stopProbe(0);
     m_pending.clear();

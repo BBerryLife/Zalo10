@@ -484,6 +484,14 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
 <context>
     <name>ChatView</name>
     <message>
+        <source>Getting your location...</source>
+        <translation>위치를 가져오는 중...</translation>
+    </message>
+    <message>
+        <source>Could not get your location. Check Location Services.</source>
+        <translation>위치를 가져올 수 없습니다. 위치 서비스를 확인하세요.</translation>
+    </message>
+    <message>
         <source>Loading older messages...</source>
         <translation>이전 메시지를 불러오는 중...</translation>
     </message>
@@ -2679,6 +2687,67 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>탭하여 계속</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPanel</name>
+    <message>
+        <source>Picture</source>
+        <translation>사진</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>동영상</translation>
+    </message>
+    <message>
+        <source>Contact</source>
+        <translation>연락처</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>위치</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>음악</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>파일</translation>
+    </message>
+    <message>
+        <source>Record a voice note</source>
+        <translation>음성 메시지 녹음</translation>
+    </message>
+    <message>
+        <source>Recording. Slide to cancel</source>
+        <translation>녹음 중. 밀어서 취소</translation>
+    </message>
+    <message>
+        <source>Release to delete</source>
+        <translation>놓으면 삭제</translation>
+    </message>
+    <message>
+        <source>Touch and hold to record, release when done</source>
+        <translation>길게 눌러 녹음하고 손을 떼세요</translation>
+    </message>
+    <message>
+        <source>Recording error</source>
+        <translation>녹음 오류</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPreviewBar</name>
+    <message>
+        <source>Voice note</source>
+        <translation>음성 메시지</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSending</name>
+    <message>
+        <source>Only .mp4 videos are supported</source>
+        <translation>.mp4 동영상만 지원됩니다</translation>
     </message>
 </context>
 </TS>

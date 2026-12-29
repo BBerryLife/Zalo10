@@ -130,6 +130,15 @@ Sheet {
                     }
                 }
 
+                // Silence the ringtone (the middle volume key does the same).
+                Button {
+                    horizontalAlignment: HorizontalAlignment.Right
+                    verticalAlignment: VerticalAlignment.Top
+                    preferredWidth: ui.du(22)
+                    text: qsTr("Silence")
+                    onClicked: voice.silenceRing()
+                }
+
                 // Accept (left) / Decline (right). ImageView + TapHandler instead of ImageButton:
                 // ImageButton draws the blue keyboard-focus highlight, ImageView never does.
                 Container {

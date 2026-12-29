@@ -48,7 +48,7 @@ Container {
         if (ext === "zip" || ext === "rar" || ext === "7z") return "asset:///images/ChatView/bubble/file_types/File Type - ZIP (Compressed).png";
         if (ext === "vcf")                 return "asset:///images/ChatView/bubble/file_types/File Type - VCF (Contanct).png";
         if (ext === "mp3" || ext === "flac") return "asset:///images/ChatView/bubble/file_types/File Type - Music.png";
-        if (ext === "m4a")                 return "asset:///images/ChatView/bubble/file_types/File Type - Voice Note (Audio Recording).png";
+        if (ext === "m4a" || ext === "aac" || ext === "amr") return "asset:///images/ChatView/bubble/file_types/File Type - Voice Note (Audio Recording).png";
         if (ext === "bar")                 return "asset:///images/ChatView/bubble/file_types/File Type - BAR.png";
         return "asset:///images/ChatView/bubble/file_types/File Type - Video.png";
     }

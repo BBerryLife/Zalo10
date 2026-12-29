@@ -137,7 +137,7 @@ static QString destDirFor(const QString &fileName)
     QString ext = fileName.section('.', -1).toLower();
     static const char* kVideoExt[] = { "mp4", "mov", "3gp", "mkv", 0 };
     static const char* kMusicExt[] = { "mp3", "flac", 0 };
-    static const char* kVoiceExt[] = { "m4a", 0 };
+    static const char* kVoiceExt[] = { "m4a", "aac", "amr", 0 };
     static const char* kMiscExt[]  = { "apk", "cer", "zip", "rar", "7z", "vcf", "bar", 0 };
     for (int i = 0; kVideoExt[i]; ++i) if (ext == kVideoExt[i]) return "/accounts/1000/shared/downloads/zalo10/videos";
     for (int i = 0; kMusicExt[i]; ++i) if (ext == kMusicExt[i]) return "/accounts/1000/shared/downloads/zalo10/music";

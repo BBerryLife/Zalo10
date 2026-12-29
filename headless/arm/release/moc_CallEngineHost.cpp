@@ -22,7 +22,7 @@ static const uint qt_meta_data_CallEngineHost[] = {
        6,       // revision
        0,       // classname
        0,    0, // classinfo
-      19,   14, // methods
+      20,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
@@ -41,16 +41,17 @@ static const uint qt_meta_data_CallEngineHost[] = {
      134,   15,   15,   15, 0x08,
      154,   15,   15,   15, 0x08,
      172,   15,   15,   15, 0x08,
-     185,   15,   15,   15, 0x08,
-     198,   15,   15,   15, 0x08,
-     218,   15,   15,   15, 0x08,
-     240,   15,   15,   15, 0x08,
-     259,   15,   15,   15, 0x08,
+     192,  185,   15,   15, 0x08,
+     217,   15,   15,   15, 0x08,
+     230,   15,   15,   15, 0x08,
+     250,   15,   15,   15, 0x08,
      272,   15,   15,   15, 0x08,
-     282,   15,   15,   15, 0x08,
-     300,   15,   15,   15, 0x08,
-     317,   15,   15,   15, 0x08,
-     333,   15,   15,   15, 0x08,
+     291,   15,   15,   15, 0x08,
+     304,   15,   15,   15, 0x08,
+     314,   15,   15,   15, 0x08,
+     332,   15,   15,   15, 0x08,
+     349,   15,   15,   15, 0x08,
+     365,   15,   15,   15, 0x08,
 
        0        // eod
 };
@@ -60,10 +61,11 @@ static const char qt_meta_stringdata_CallEngineHost[] = {
     "openAppRequested(QByteArray)\0"
     "connectEngine()\0onConnected()\0"
     "onDisconnected()\0onData()\0onProcessFinished()\0"
-    "onProcessOutput()\0onAccepted()\0"
-    "onDeclined()\0onHangupRequested()\0"
-    "onDialogUnavailable()\0onAcceptWatchdog()\0"
-    "onIdleQuit()\0onGuard()\0onDialogOpenApp()\0"
+    "onProcessOutput()\0onAccepted()\0action\0"
+    "onOverlayAction(QString)\0onDeclined()\0"
+    "onHangupRequested()\0onDialogUnavailable()\0"
+    "onAcceptWatchdog()\0onIdleQuit()\0"
+    "onGuard()\0onDialogOpenApp()\0"
     "onProbeStarted()\0onProbeOutput()\0"
     "onProbeDone()\0"
 };
@@ -83,16 +85,17 @@ void CallEngineHost::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _
         case 6: _t->onProcessFinished(); break;
         case 7: _t->onProcessOutput(); break;
         case 8: _t->onAccepted(); break;
-        case 9: _t->onDeclined(); break;
-        case 10: _t->onHangupRequested(); break;
-        case 11: _t->onDialogUnavailable(); break;
-        case 12: _t->onAcceptWatchdog(); break;
-        case 13: _t->onIdleQuit(); break;
-        case 14: _t->onGuard(); break;
-        case 15: _t->onDialogOpenApp(); break;
-        case 16: _t->onProbeStarted(); break;
-        case 17: _t->onProbeOutput(); break;
-        case 18: _t->onProbeDone(); break;
+        case 9: _t->onOverlayAction((*reinterpret_cast< const QString(*)>(_a[1]))); break;
+        case 10: _t->onDeclined(); break;
+        case 11: _t->onHangupRequested(); break;
+        case 12: _t->onDialogUnavailable(); break;
+        case 13: _t->onAcceptWatchdog(); break;
+        case 14: _t->onIdleQuit(); break;
+        case 15: _t->onGuard(); break;
+        case 16: _t->onDialogOpenApp(); break;
+        case 17: _t->onProbeStarted(); break;
+        case 18: _t->onProbeOutput(); break;
+        case 19: _t->onProbeDone(); break;
         default: ;
         }
     }
@@ -130,9 +133,9 @@ int CallEngineHost::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 19)
+        if (_id < 20)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 19;
+        _id -= 20;
     }
     return _id;
 }

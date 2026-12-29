@@ -29,13 +29,18 @@ Page {
     property bool   viewedPhotoKept: false
     property variant shareSheetRef: null
     property variant inviteSheetRef: null
-    property variant attachSheetRef: null
-    property variant voiceSheetRef: null
+    property bool   attachPanelOpen: false
+    property variant attachPanelRef: null
+    // Set while this page waits for the camera card / a position (both signals reach every live page).
+    property bool   cameraRequested: false
+    property bool   locationRequested: false
     property variant captureSheetRef: null
     // This page asked for a screen capture and waits for app.screenCaptured (the singleton signals every live page).
     property bool   captureRequested: false
     property string pendingAttachPath: ""
     property string pendingAttachName: ""
+    // "photo", "video", "music", "contact", "file" or "voice"
+    property string pendingAttachKind: "photo"
     property string pendingReplyMsgId:      ""
     property string pendingReplyCliMsgId:   ""
     property string pendingReplyOwnerId:    ""
@@ -106,7 +111,10 @@ Page {
     actionBarVisibility: chatViewPage.slimChat ? ChromeVisibility.Hidden : ChromeVisibility.Default
 
     onBoardItemsChanged: { chatViewPage.syncPinboard(); }
-    onIsDarkChanged: { if (chatViewPage.pinboardRef) chatViewPage.pinboardRef.isDark = chatViewPage.isDark; }
+    onIsDarkChanged: {
+        if (chatViewPage.pinboardRef) chatViewPage.pinboardRef.isDark = chatViewPage.isDark;
+        if (chatViewPage.attachPanelRef) chatViewPage.attachPanelRef.isDark = chatViewPage.isDark;
+    }
     // The pinboard is only built while it is enabled and has something to show.
     function syncPinboard() {
         var bar = chatViewPage.pinboardRef;
@@ -775,6 +783,7 @@ Page {
             ChatReplyPreviewBar {}
 
             Container {
+                id: inputBar
                 horizontalAlignment: HorizontalAlignment.Fill
                 background: chatViewPage.isDark ? Color.create("#272727") : Color.create("#FFFFFF")
                 topPadding:    ui.du(1.2)
@@ -789,7 +798,7 @@ Page {
                     rightMargin: ui.du(0.8)
                     defaultImageSource: chatViewPage.isDark ? "asset:///images/ChatView/attach_icon.png" : "asset:///images/ChatView/ic_attach.png"
                     pressedImageSource: chatViewPage.isDark ? "asset:///images/ChatView/attach_icon.png" : "asset:///images/ChatView/ic_attach.png"
-                    onClicked: { chatViewPage.getAttachSheet().open() }
+                    onClicked: { chatViewPage.setAttachPanel(true); }
                 }
 
                 TextField {
@@ -809,7 +818,9 @@ Page {
                     }
                     gestureHandlers: [
                         TapHandler {
-                            onTapped: { if (chatViewPage.emojiPanelOpen) chatViewPage.setEmojiPanel(false); }
+                            onTapped: {
+                                if (chatViewPage.emojiPanelOpen) chatViewPage.setEmojiPanel(false);
+                            }
                         }
                     ]
                     eventHandlers: [
@@ -868,6 +879,12 @@ Page {
             // Takes the place of the keyboard: below the input bar, which is pushed up while it is open.
             Container {
                 id: emojiPanelSlot
+                horizontalAlignment: HorizontalAlignment.Fill
+                visible: false
+            }
+
+            Container {
+                id: attachPanelSlot
                 horizontalAlignment: HorizontalAlignment.Fill
                 visible: false
             }
@@ -940,9 +957,6 @@ Page {
         }
     ]
 
-    // Shared by filePicker/audioPicker/voiceNoteSheet/contact-vcf: builds a local echo bubble
-    // (msgType=3, "local_file_" prefix) then calls sendFile(). path must be a real system path
-    // WITHOUT "file://".
     // Most overflow actions are added from script because some exist in one kind of chat only (an ActionItem
     // cannot be hidden). Group: Mute, Group board, Create today's event, Capture Screen, Clear history, Leave group.
     // Personal chat: Mute, Block user, Clear history, Create today's event, Capture Screen. Mute stays in actions.
@@ -1019,7 +1033,8 @@ Page {
     function extractJsonField(content, key) { return chatSending.extractJsonField(content, key); }
     function extractPhotoCaption(content) { return chatSending.extractPhotoCaption(content); }
     function attachCapturedImage(path) { return chatSending.attachCapturedImage(path); }
-    function stageAndSendLocalFile(path) { return chatSending.stageAndSendLocalFile(path); }
+    function stageAttachment(path, kind) { return chatSending.stageAttachment(path, kind); }
+    function setAttachPanel(open) { return chatSession.setAttachPanel(open); }
     function isTextPlaceholderId(id) { return chatSending.isTextPlaceholderId(id); }
     function adoptTextPlaceholder(msg) { return chatSending.adoptTextPlaceholder(msg); }
     function markSendFailed() { return chatSending.markSendFailed(); }
@@ -1079,22 +1094,6 @@ Page {
         }
         chatViewPage.inviteSheetRef.isDark = chatViewPage.isDark;
         return chatViewPage.inviteSheetRef;
-    }
-    function getAttachSheet() {
-        if (!chatViewPage.attachSheetRef) {
-            var at = attachSheetDef.createObject();
-            attachSheetCon.target = at;
-            chatViewPage.attachSheetRef = at;
-        }
-        return chatViewPage.attachSheetRef;
-    }
-    function getVoiceSheet() {
-        if (!chatViewPage.voiceSheetRef) {
-            var vn = voiceSheetDef.createObject();
-            voiceSheetCon.target = vn;
-            chatViewPage.voiceSheetRef = vn;
-        }
-        return chatViewPage.voiceSheetRef;
     }
     function getCaptureSheet() {
         if (!chatViewPage.captureSheetRef) {
@@ -1323,29 +1322,72 @@ Page {
         ChatMessageFlowConnections {},
         ChatThreadEventConnections {},
 
-        ComponentDefinition { id: attachSheetDef; source: "AttachPickerSheet.qml" },
+        ComponentDefinition { id: attachPanelDef; source: "asset:///chat/ChatAttachPanel.qml" },
         Connections {
-            id: attachSheetCon
+            id: attachPanelCon
             target: null
-            onPictureSelected:  { imagePicker.open(); }
-            onVideoSelected:    { videoPicker.open(); }
-            onFileSelected:     { filePicker.open(); }
-            onAudioSelected:    { audioPicker.open(); }
-            onVoiceNoteSelected: { chatViewPage.getVoiceSheet().open(); }
-            onContactSelected:  { zService.pickContact(chatViewPage.threadId); }
-        },
-
-        ComponentDefinition { id: voiceSheetDef; source: "VoiceNoteSheet.qml" },
-        Connections {
-            id: voiceSheetCon
-            target: null
-            onVoiceNoteReady: {
-                chatViewPage.stageAndSendLocalFile(path);
+            onKeyboardRequested: {
+                chatViewPage.setAttachPanel(false);
+                inputField.requestFocus();
             }
-            onVoiceNoteError: {
-                errorToast.body = message;
+            onCameraRequested: {
+                chatViewPage.cameraRequested = true;
+                app.captureCameraPhoto();
+            }
+            onLocationRequested: {
+                if (chatViewPage.locationRequested) return;
+                chatViewPage.locationRequested = true;
+                locationToast.body = qsTr("Getting your location...");
+                locationToast.show();
+                app.requestLocation();
+            }
+            onItemPicked: {
+                chatViewPage.cameraRequested = false;
+                if (key === "contact") {
+                    chatViewPage.setAttachPanel(false);
+                    zService.pickContact(chatViewPage.threadId);
+                    return;
+                }
+                chatViewPage.setAttachPanel(false);
+                if (key === "picture")    imagePicker.open();
+                else if (key === "video") videoPicker.open();
+                else if (key === "music") audioPicker.open();
+                else                      filePicker.open();
+            }
+            // The note waits in the blue bar until Send. Slim chat has its Send button on the input bar, so it
+            // needs that bar back.
+            onVoiceRecorded: {
+                chatViewPage.stageAttachment(path, "voice");
+                if (chatViewPage.slimChat) chatViewPage.setAttachPanel(false);
+            }
+        },
+        Connections {
+            target: app
+            onCameraPhotoCaptured: {
+                if (!chatViewPage.cameraRequested) return;
+                chatViewPage.cameraRequested = false;
+                chatViewPage.stageAttachment(path, "photo");
+            }
+            // The position goes into the input bar as a map link, sent with Send like any text.
+            onLocationReady: {
+                if (!chatViewPage.locationRequested) return;
+                chatViewPage.locationRequested = false;
+                chatViewPage.setAttachPanel(false);
+                var link = "https://maps.google.com/?q=" + latitude.toFixed(6) + "," + longitude.toFixed(6);
+                var typed = inputField.text.trim();
+                inputField.text = typed.length > 0 ? (typed + " " + link) : link;
+                sendAction.enabled = true;
+            }
+            onLocationFailed: {
+                if (!chatViewPage.locationRequested) return;
+                chatViewPage.locationRequested = false;
+                errorToast.body = qsTr("Could not get your location. Check Location Services.");
                 errorToast.show();
             }
+        },
+        SystemToast {
+            id: locationToast
+            position: SystemUiPosition.MiddleCenter
         },
 
         // Group Board is pushed via groupBoardRequested (flip-a-bool, like qmRequested). Added to the page by
@@ -1429,7 +1471,7 @@ Page {
             mode: FilePickerMode.Picker
             title: qsTr("Select File")
             onFileSelected: {
-                chatViewPage.stageAndSendLocalFile(selectedFiles[0]);
+                chatViewPage.stageAttachment(selectedFiles[0], "file");
             }
         },
 
@@ -1439,7 +1481,7 @@ Page {
             mode: FilePickerMode.Picker
             title: qsTr("Select Audio")
             onFileSelected: {
-                chatViewPage.stageAndSendLocalFile(selectedFiles[0]);
+                chatViewPage.stageAttachment(selectedFiles[0], "music");
             }
         },
 

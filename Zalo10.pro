@@ -13,6 +13,8 @@ LIBS += -lbbcascades -lbbsystem -lbb -lbbplatform -lbbdevice -lbbpim
 LIBS += -lbps
 # -lbbmultimedia: MediaPlayer plays res_hub/ringback.wav while an outgoing call rings (VoiceCallBridge).
 LIBS += -lbbmultimedia
+# -lQtLocationSubset: one position fix for "send location" in the attach panel.
+LIBS += -lQtLocationSubset
 # -lunifieddatasourcec is the real UDS library name ("uds" fails with "cannot find -luds").
 LIBS += -lunifieddatasourcec
 # -lbbcascadespickers: ContactPicker needs the real header and an explicit link.
@@ -62,6 +64,7 @@ HEADERS += \
     src/core/voice/VoiceDeviceProfile.hpp \
     src/core/voice/VideoCallMedia.hpp \
     src/core/voice/CallAlertDialog.hpp \
+    src/core/voice/LockCallOverlay.hpp \
     src/core/voice/RingtonePlayer.hpp
 
 SOURCES += \
@@ -71,6 +74,7 @@ SOURCES += \
     src/core/voice/VoiceCallBridge_Video.cpp \
     src/core/voice/VideoCallMedia.cpp \
     src/core/voice/CallAlertDialog.cpp \
+    src/core/voice/LockCallOverlay.cpp \
     src/core/voice/RingtonePlayer.cpp \
     src/app/ApplicationUI.cpp \
     src/app/ApplicationUI_Settings.cpp \

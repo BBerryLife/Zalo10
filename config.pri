@@ -34,7 +34,6 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/AboutSheet.qml) \
         $$quote($$BASEDIR/assets/ActiveFrameCover.qml) \
         $$quote($$BASEDIR/assets/AddContactSheet.qml) \
-        $$quote($$BASEDIR/assets/AttachPickerSheet.qml) \
         $$quote($$BASEDIR/assets/CallScreen.qml) \
         $$quote($$BASEDIR/assets/CaptureDot.qml) \
         $$quote($$BASEDIR/assets/CaptureTextBox.qml) \
@@ -83,7 +82,6 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/SettingsSheet.qml) \
         $$quote($$BASEDIR/assets/SharePickerSheet.qml) \
         $$quote($$BASEDIR/assets/ShareSheet.qml) \
-        $$quote($$BASEDIR/assets/VoiceNoteSheet.qml) \
         $$quote($$BASEDIR/assets/board/BoardListItem.qml) \
         $$quote($$BASEDIR/assets/board/BoardTitleBar.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleActionsAdmin.qml) \
@@ -98,7 +96,10 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/chat/BubblePhoto.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleSticker.qml) \
         $$quote($$BASEDIR/assets/chat/BubbleVideo.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatAttachCell.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatAttachPanel.qml) \
         $$quote($$BASEDIR/assets/chat/ChatAttachPreviewBar.qml) \
+        $$quote($$BASEDIR/assets/chat/ChatAttachTab.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBoardConnections.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItem.qml) \
         $$quote($$BASEDIR/assets/chat/ChatBubbleItemPhoto.qml) \
@@ -154,6 +155,32 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/action_icon_search.png) \
         $$quote($$BASEDIR/assets/images/ChatView/add.png) \
         $$quote($$BASEDIR/assets/images/ChatView/attach_icon.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/camera_black.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/camera_blue.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/camera_white.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_generic.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_location.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_music.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_pic.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_vcf.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/grid_video.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/keyboard_black.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/keyboard_blue.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/keyboard_white.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/location.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/location_black.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/location_blue.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/location_white.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/mic_black.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/mic_blue.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/mic_white.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/plus_black.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/plus_blue.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/plus_white.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/rec_button.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/rec_off.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/rec_on.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/attach_panel/rec_rings.png) \
         $$quote($$BASEDIR/assets/images/ChatView/brightness_bar.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/Dotted_grey.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright/incoming/bottom.png) \
@@ -191,6 +218,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/cal_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/doc_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/generic_160x160.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/location_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/music_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/pdf_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/pic_160x160.png) \
@@ -528,6 +556,9 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/ChatView/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/attach_panel/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/attach_panel/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/attach_panel/*.qs) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/*.qs) \

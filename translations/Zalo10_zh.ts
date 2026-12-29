@@ -484,6 +484,14 @@ No NodeJS, no browser required.</source>
 <context>
     <name>ChatView</name>
     <message>
+        <source>Getting your location...</source>
+        <translation>正在获取位置...</translation>
+    </message>
+    <message>
+        <source>Could not get your location. Check Location Services.</source>
+        <translation>无法获取位置，请检查定位服务。</translation>
+    </message>
+    <message>
         <source>Loading older messages...</source>
         <translation>正在加载更早的消息...</translation>
     </message>
@@ -2675,6 +2683,67 @@ Check your connection and tap Refresh.</source>
     <message>
         <source>Tap to continue</source>
         <translation>点击继续</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPanel</name>
+    <message>
+        <source>Picture</source>
+        <translation>图片</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>视频</translation>
+    </message>
+    <message>
+        <source>Contact</source>
+        <translation>联系人</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>音乐</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>Record a voice note</source>
+        <translation>录制语音</translation>
+    </message>
+    <message>
+        <source>Recording. Slide to cancel</source>
+        <translation>录音中，滑开取消</translation>
+    </message>
+    <message>
+        <source>Release to delete</source>
+        <translation>松开删除</translation>
+    </message>
+    <message>
+        <source>Touch and hold to record, release when done</source>
+        <translation>按住录音，松开结束</translation>
+    </message>
+    <message>
+        <source>Recording error</source>
+        <translation>录音出错</translation>
+    </message>
+</context>
+<context>
+    <name>ChatAttachPreviewBar</name>
+    <message>
+        <source>Voice note</source>
+        <translation>语音消息</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSending</name>
+    <message>
+        <source>Only .mp4 videos are supported</source>
+        <translation>仅支持 .mp4 视频</translation>
     </message>
 </context>
 </TS>

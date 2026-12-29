@@ -16,6 +16,13 @@ class QSslError;
 class ZaloService;
 class VoiceCallBridge;
 
+#include <QtLocationSubset/QGeoPositionInfo>
+#include <QtLocationSubset/QGeoPositionInfoSource>
+
+// Unqualified names, so moc's signature of the slot matches the signal's.
+using QtMobilitySubset::QGeoPositionInfo;
+using QtMobilitySubset::QGeoPositionInfoSource;
+
 class ApplicationUI : public QObject
 {
     Q_OBJECT
@@ -88,6 +95,8 @@ public slots:
     Q_INVOKABLE void openLocalFile(const QString &localPath);
     // Camera card (sys.camera.card): one photo; the file comes back through cameraPhotoCaptured().
     Q_INVOKABLE void captureCameraPhoto();
+    // One position fix (access_location_services); answers with locationReady() or locationFailed().
+    Q_INVOKABLE void requestLocation();
     // Screen capture (needs <permission>use_camera_desktop</permission>): reads the whole display with libscreen and
     // saves a PNG under /tmp. captureScreenRegion() crops it to a rectangle in screen pixels. The result arrives
     // through screenCaptured() or screenCaptureFailed().
@@ -101,6 +110,10 @@ public slots:
     Q_INVOKABLE void openThreadFromCard(const QString &threadId, bool isGroup);
 
     Q_INVOKABLE void createTodayEvent(const QString &subject, const QString &body, int durationMinutes);
+
+private slots:
+    void onPositionUpdated(const QGeoPositionInfo &info);
+    void onPositionTimeout();
 
 signals:
     void openThreadRequested(const QString &threadId, bool isGroup);
@@ -120,6 +133,8 @@ signals:
     void shareTargetsReady(const QVariantList &targets);
     void eventCreated(bool success, const QString &error);
     void cameraPhotoCaptured(const QString &path);
+    void locationReady(double latitude, double longitude);
+    void locationFailed();
     void screenCaptured(const QString &path, int imgWidth, int imgHeight);
     void screenCaptureFailed(const QString &reason);
 
@@ -150,6 +165,8 @@ private:
     bool                          m_exitHandled;
     QString                       m_pendingShareMimeType;
     bool                          m_waitingCameraPhoto;
+    QGeoPositionInfoSource*       m_positionSource;
+    bool                          m_waitingPosition;
     bool                          m_cardMode;
     // A Hub tap was handed to the reply card from this (main) process and the card is still open.
     bool                          m_hubTapCard;

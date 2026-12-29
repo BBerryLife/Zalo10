@@ -2,6 +2,7 @@
 #include "../HubIntegration.hpp"
 #include "../ServiceHandoff.hpp"
 #include "RingtonePlayer.hpp"
+#include <bb/multimedia/MediaKeyWatcher>
 
 #include <bb/platform/NotificationDialog>
 #include <bb/platform/Notification>
@@ -67,6 +68,7 @@ CallAlertDialog::CallAlertDialog(QObject *parent)
     , m_primary(0)
     , m_secondary(0)
     , m_ring(0)
+    , m_muteKey(0)
     , m_ringMuted(false)
     , m_ringFailed(false)
 {
@@ -149,9 +151,27 @@ void CallAlertDialog::postBanner()
     m_renotify.start();
 }
 
+void CallAlertDialog::silence()
+{
+    qDebug() << "[CallAlert] ringtone silenced";
+    muteRinging();
+    m_renotify.stop();
+}
+
+void CallAlertDialog::onMuteKey(bb::multimedia::MediaKey::Type key)
+{
+    Q_UNUSED(key);
+    if (m_ring && m_ring->isWanted()) silence();
+}
+
 void CallAlertDialog::startRinging()
 {
     if (!m_bannerRingtone || m_ringMuted) return;
+    if (!m_muteKey) {
+        m_muteKey = new bb::multimedia::MediaKeyWatcher(bb::multimedia::MediaKey::PlayPause, this);
+        connect(m_muteKey, SIGNAL(shortPress(bb::multimedia::MediaKey::Type)),
+                this, SLOT(onMuteKey(bb::multimedia::MediaKey::Type)));
+    }
     if (!m_ring) {
         m_ring = new RingtonePlayer(this);
         connect(m_ring, SIGNAL(failed()), this, SLOT(onRingtoneFailed()));

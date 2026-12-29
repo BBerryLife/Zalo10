@@ -1,6 +1,7 @@
 #include "VoiceCallBridge.hpp"
 #include "VideoCallMedia.hpp"
 #include "CallAlertDialog.hpp"
+#include "LockCallOverlay.hpp"
 #include "../HubIntegration.hpp"
 #include "../ServiceHandoff.hpp"
 #include "../ZaloService.hpp"
@@ -27,6 +28,16 @@
 
 using namespace voicebridge;
 
+// 1 = locked, 0 = unlocked, -1 = the app is not allowed to tell.
+static int deviceLockState()
+{
+    QFile f("/pps/services/navigator/state");
+    if (!f.open(QIODevice::ReadOnly)) return -1;
+    const QByteArray raw = f.readAll();
+    if (!raw.contains("isDeviceLocked::")) return -1;
+    return raw.contains("isDeviceLocked::notLocked") ? 0 : 1;
+}
+
 VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     : QObject(parent)
     , m_service(service)
@@ -48,6 +59,8 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     , m_connectedAtMs(0)
     , m_provisional(false)
     , m_suppressUi(false)
+    , m_overlay(new LockCallOverlay(this))
+    , m_overlayTried(false)
     , m_dialog(new CallAlertDialog(this))
     , m_ringback(0)
     , m_ringbackWanted(false)
@@ -71,6 +84,7 @@ VoiceCallBridge::VoiceCallBridge(ZaloService *service, QObject *parent)
     // Incoming ring = banner sound from res_hub/ringtone.wav, as in the headless service (the engine's raw PCM
     // path crackled).
     m_dialog->setBannerRingtone(true);
+    connect(m_overlay, SIGNAL(action(QString)), this, SLOT(onOverlayAction(QString)));
     connect(m_dialog, SIGNAL(accepted()),         this, SLOT(onDialogAccepted()));
     connect(m_dialog, SIGNAL(declined()),         this, SLOT(onDialogDeclined()));
     connect(m_dialog, SIGNAL(hangupRequested()),  this, SLOT(onDialogHangup()));
@@ -264,10 +278,47 @@ void VoiceCallBridge::updateCallDialog()
     if (m_state == "incoming") m_dialog->startRinging();
     else                       m_dialog->stopRinging();
 
-    if (!m_appVisible && m_state == "incoming")
+    const int lock = deviceLockState();
+    if (m_state == "idle") {
+        m_overlayTried = false;
+        m_overlay->close("ended");
+    } else if (m_state == "incoming" && !m_overlayTried && (lock == 1 || !m_appVisible)
+               && LockCallOverlay::available()) {
+        m_overlayTried = true;
+        const bool ok = m_overlay->launch(m_peerName, peerAvatar());
+        qDebug() << "[Voice] lock screen call ui, lock=" << lock << "ok=" << ok;
+    } else if (m_state == "connected") {
+        m_overlay->setConnected();
+    }
+    if (m_appVisible && lock != 1) m_overlay->close("ui_foreground");
+
+    if (!m_appVisible && m_state == "incoming" && !m_overlay->isActive())
         m_dialog->showIncoming(m_peerName, m_video);
     else
         m_dialog->close();
+}
+
+void VoiceCallBridge::onOverlayAction(const QString &action)
+{
+    qDebug() << "[Voice] lock screen:" << action;
+    if (action == "silence") {
+        m_dialog->silence();
+    } else if (action == "accept") {
+        answer();
+        m_overlay->setConnecting();
+    } else if (action == "decline" || action == "hangup") {
+        m_overlay->close("ended");
+        hangup();
+    } else if (action == "mute") {
+        m_overlay->toggleMuted();
+        setMuted(m_overlay->muted());
+    } else if (action == "speaker") {
+        m_overlay->toggleSpeaker();
+        setSpeaker(m_overlay->speaker());
+    } else if (action == "video") {   // the helper asks for the unlock itself
+        m_overlay->close("ui_foreground");
+        m_overlay->openAppWhenUnlocked();
+    }
 }
 
 void VoiceCallBridge::onDialogAccepted()
@@ -362,6 +413,11 @@ void VoiceCallBridge::startDial(const QString &peer, const QString &name, bool v
     m_pending.append(frame);
     startEngine(true);
     flushPending();
+}
+
+void VoiceCallBridge::silenceRing()
+{
+    m_dialog->silence();
 }
 
 void VoiceCallBridge::answer()

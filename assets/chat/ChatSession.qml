@@ -6,6 +6,7 @@ import QtQuick 1.0
 // Functions here are reached through the same-named forwarders on chatViewPage.
 QtObject {
     function openInviteMore() {
+        chatViewPage.cameraRequested = false;
         if (chatViewPage.isGroup) {
             chatViewPage.getInviteSheet().openInvite(chatViewPage.threadId, chatViewPage.threadName, chatViewPage.avatarUrl);
         } else {
@@ -115,7 +116,25 @@ QtObject {
 
     // Opens/closes the emoji + sticker panel below the input bar. Opening drops the keyboard, closing brings it
     // back; the layout change is animated by Cascades' implicit animations.
+    // The attach panel takes the place of the input bar; it and the emoji panel are never open together.
+    function setAttachPanel(open) {
+        if (open && chatViewPage.emojiPanelOpen) setEmojiPanel(false);
+        if (open && !chatViewPage.attachPanelRef) {
+            var ap = attachPanelDef.createObject();
+            ap.isDark = chatViewPage.isDark;
+            attachPanelSlot.add(ap);
+            attachPanelCon.target = ap;
+            chatViewPage.attachPanelRef = ap;
+        }
+        if (!open && chatViewPage.attachPanelRef) chatViewPage.attachPanelRef.reset();
+        chatViewPage.attachPanelOpen = open;
+        attachPanelSlot.visible = open;
+        inputBar.visible = !open;
+        if (open) inputField.loseFocus();
+    }
+
     function setEmojiPanel(open) {
+        if (open && chatViewPage.attachPanelOpen) setAttachPanel(false);
         if (open && !chatViewPage.emojiPanelRef) {
             var ep = emojiPanelDef.createObject();
             ep.isDark = chatViewPage.isDark;

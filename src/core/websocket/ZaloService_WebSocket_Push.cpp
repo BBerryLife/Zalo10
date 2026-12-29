@@ -136,12 +136,14 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
         if (mt == 0) mt = m["mt"].toInt();
         if (mt == 0) mt = m["msgtype"].toInt();
     }
+    if (mt == 31) mt = 3;   // voice message
     if (mt == 0) {
         QString mtStr = m["msgType"].toString().toLower();
         if (mtStr.isEmpty()) mtStr = m["msgtype"].toString().toLower();
         if (mtStr.contains("photo") || mtStr.contains("image") || mtStr.contains("chat.gif") || mtStr == "2")
             mt = 2;
-        else if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video"))
+        else if (mtStr.contains("share.file") || mtStr.contains("sharefile") || mtStr.contains("chat.video")
+                 || mtStr.contains("chat.voice"))
             mt = 3;   // a received video ("chat.video.msg") is a file bubble with a video extension
         // chat.recommended covers two bubble kinds, told apart by content.action: "recommened.calltime" /
         // "recommened.misscall" = call log (params JSON with duration/calltype/isCaller), "recommened.link" = link
@@ -231,6 +233,10 @@ void ZaloService::handleWsPushedMessage(QVariantMap m, bool isGroup)
         }
         QString fTitle = fm["title"].toString();
         QString fHref  = fm["href"].toString();
+        if (fTitle.isEmpty() && (m["msgType"].toString().contains("voice") || m["msgType"].toInt() == 31)) {
+            const QString e = fHref.section('?', 0, 0).section('.', -1).toLower();
+            fTitle = "Voice_" + msgId + "." + ((e == "aac" || e == "amr" || e == "mp3") ? e : QString("m4a"));
+        }
         // A video message has no title: give it a unique .mp4 name so downloads do not overwrite each other.
         if (fTitle.isEmpty() && !msgId.isEmpty()) fTitle = "Zalo10_" + msgId + ".mp4";
         qint64  fSize  = 0;

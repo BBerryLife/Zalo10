@@ -32,6 +32,7 @@ ServiceController::ServiceController(QObject *parent)
       m_active(false), m_sessionDead(false), m_lastUiAlive(false), m_lastCallLaunchMs(0), m_cmdServer(new QLocalServer(this)),
       m_targetsQueried(false), m_call(new CallEngineHost(this))
 {
+    m_call->setService(m_svc);
     m_svc->setAppForeground(false);
 
     connect(m_svc, SIGNAL(sessionExpired()), this, SLOT(onSessionExpired()));

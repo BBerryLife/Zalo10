@@ -16,10 +16,12 @@
 
 #include <bb/platform/NotificationResult>
 #include <bb/system/SystemUiResult>
+#include <bb/multimedia/MediaKey>
 
 class RingtonePlayer;
 
 namespace bb {
+namespace multimedia { class MediaKeyWatcher; }
 namespace platform { class NotificationDialog; class Notification; }
 namespace system   { class SystemDialog; class SystemUiButton; }
 }
@@ -52,6 +54,8 @@ public:
     void stopRinging();           // also lets the next call ring again
     void muteRinging();           // the user answered or declined: silent until stopRinging() (the call may still report "incoming")
 
+    void silence();               // ringtone off and no more banner repeats; the call keeps ringing
+
     void close();
 
 signals:
@@ -62,6 +66,7 @@ signals:
     void unavailable();         // no dialog could be shown
 
 private slots:
+    void onMuteKey(bb::multimedia::MediaKey::Type key);
     void onNotificationFinished(bb::platform::NotificationResult::Type result);
     void onRingtoneFailed();
     void onSystemFinished(bb::system::SystemUiResult::Type result);
@@ -95,6 +100,7 @@ private:
     bb::system::SystemUiButton       *m_primary;     // owned by m_notif
     bb::system::SystemUiButton       *m_secondary;   // owned by m_notif
     RingtonePlayer                   *m_ring;        // the ringing itself (media player), see RingtonePlayer
+    bb::multimedia::MediaKeyWatcher  *m_muteKey;     // the middle volume key
     bool                              m_ringMuted;
     bool                              m_ringFailed;  // the media player could not play it: the banner sound is the fallback
 };

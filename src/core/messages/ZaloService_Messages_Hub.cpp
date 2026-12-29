@@ -65,6 +65,7 @@ QString ZaloService::hubPreviewFor(int mt, const QString &content)
         }
         const QString ext = fn.section('.', -1).toLower();
         if (ext == "mp4" || ext == "mov" || ext == "3gp" || ext == "mkv") msgPreview = "[Video]";
+        else if (fn.startsWith("Voice_")) msgPreview = "[Voice]";
         else msgPreview = fn.isEmpty() ? "[File]" : ("[File] " + fn);
     } else if (mt == 4) {
         bool missed = content.contains("\"callResult\":\"missed\"");

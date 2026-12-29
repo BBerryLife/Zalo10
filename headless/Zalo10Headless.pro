@@ -56,6 +56,7 @@ HEADERS += \
     $$UI_SRC/core/ZaloService.hpp \
     $$UI_SRC/utils/ZaloServiceUtils.hpp \
     $$UI_SRC/core/HubIntegration.hpp \
+    $$UI_SRC/core/voice/LockCallOverlay.hpp \
     $$UI_SRC/core/voice/CallAlertDialog.hpp \
     $$UI_SRC/core/voice/RingtonePlayer.hpp \
     $$UI_SRC/core/voice/CallEngineHost.hpp \
@@ -84,6 +85,7 @@ SOURCES += \
     $$UI_SRC/core/HubIntegration_Init.cpp \
     $$UI_SRC/core/voice/CallAlertDialog.cpp \
     $$UI_SRC/core/voice/RingtonePlayer.cpp \
+    $$UI_SRC/core/voice/LockCallOverlay.cpp \
     $$UI_SRC/core/voice/CallEngineHost.cpp \
     $$UI_SRC/core/voice/CallEngineHost_Engine.cpp \
     $$UI_SRC/core/voice/CallEngineHost_Probe.cpp

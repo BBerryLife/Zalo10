@@ -22,7 +22,7 @@ static const uint qt_meta_data_CallAlertDialog[] = {
        6,       // revision
        0,       // classname
        0,    0, // classinfo
-       9,   14, // methods
+      10,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
@@ -37,10 +37,11 @@ static const uint qt_meta_data_CallAlertDialog[] = {
       76,   16,   16,   16, 0x05,
 
  // slots: signature, parameters, type, tag, flags
-      97,   90,   16,   16, 0x08,
-     160,   16,   16,   16, 0x08,
-     179,   90,   16,   16, 0x08,
-     230,   16,   16,   16, 0x08,
+      94,   90,   16,   16, 0x08,
+     143,  136,   16,   16, 0x08,
+     206,   16,   16,   16, 0x08,
+     225,  136,   16,   16, 0x08,
+     276,   16,   16,   16, 0x08,
 
        0        // eod
 };
@@ -48,7 +49,9 @@ static const uint qt_meta_data_CallAlertDialog[] = {
 static const char qt_meta_stringdata_CallAlertDialog[] = {
     "CallAlertDialog\0\0accepted()\0declined()\0"
     "hangupRequested()\0openAppRequested()\0"
-    "unavailable()\0result\0"
+    "unavailable()\0key\0"
+    "onMuteKey(bb::multimedia::MediaKey::Type)\0"
+    "result\0"
     "onNotificationFinished(bb::platform::NotificationResult::Type)\0"
     "onRingtoneFailed()\0"
     "onSystemFinished(bb::system::SystemUiResult::Type)\0"
@@ -66,10 +69,11 @@ void CallAlertDialog::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int 
         case 2: _t->hangupRequested(); break;
         case 3: _t->openAppRequested(); break;
         case 4: _t->unavailable(); break;
-        case 5: _t->onNotificationFinished((*reinterpret_cast< bb::platform::NotificationResult::Type(*)>(_a[1]))); break;
-        case 6: _t->onRingtoneFailed(); break;
-        case 7: _t->onSystemFinished((*reinterpret_cast< bb::system::SystemUiResult::Type(*)>(_a[1]))); break;
-        case 8: _t->onRenotify(); break;
+        case 5: _t->onMuteKey((*reinterpret_cast< bb::multimedia::MediaKey::Type(*)>(_a[1]))); break;
+        case 6: _t->onNotificationFinished((*reinterpret_cast< bb::platform::NotificationResult::Type(*)>(_a[1]))); break;
+        case 7: _t->onRingtoneFailed(); break;
+        case 8: _t->onSystemFinished((*reinterpret_cast< bb::system::SystemUiResult::Type(*)>(_a[1]))); break;
+        case 9: _t->onRenotify(); break;
         default: ;
         }
     }
@@ -107,9 +111,9 @@ int CallAlertDialog::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 9)
+        if (_id < 10)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 9;
+        _id -= 10;
     }
     return _id;
 }

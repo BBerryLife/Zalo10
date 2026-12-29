@@ -19,6 +19,7 @@ class QProcess;
 class ZaloService;
 class VideoCallMedia;
 class CallAlertDialog;
+class LockCallOverlay;
 class RingtonePlayer;
 
 class VoiceCallBridge : public QObject
@@ -76,6 +77,7 @@ public slots:
     Q_INVOKABLE void setCameraOn(bool on);
     Q_INVOKABLE void switchCamera();
     Q_INVOKABLE void answer();
+    Q_INVOKABLE void silenceRing();
     Q_INVOKABLE void hangup();
     Q_INVOKABLE void setMuted(bool muted);
     Q_INVOKABLE void setSpeaker(bool on);
@@ -117,6 +119,7 @@ private slots:
     void tryBringToFront();
     void onDialogAccepted();
     void onDialogDeclined();
+    void onOverlayAction(const QString &action);
     void onDialogHangup();
     void onDialogOpenApp();
     void onProvisionalTimeout();
@@ -142,6 +145,8 @@ private:
     bool    m_provisional;       // incoming call shown from the WS frame while the engine is still starting
     bool    m_suppressUi;        // that call ended before the engine caught up: ignore its states
     QTimer  m_provTimer;
+    LockCallOverlay *m_overlay;      // lock-screen call UI (AutoRoot)
+    bool             m_overlayTried; // one launch per call
     CallAlertDialog *m_dialog;   // system Accept/Decline prompt while the call screen is not in front
     RingtonePlayer *m_ringback;   // res_hub/ringback.wav while the other phone rings (outgoing call)
     bool    m_ringbackWanted;

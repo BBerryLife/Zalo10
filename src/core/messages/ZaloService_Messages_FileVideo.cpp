@@ -4,6 +4,16 @@
 // chunks give real progress. isFile=true routes progress to fileUploadProgress.
 void ZaloService::sendFile(const QString &threadId, const QString &localFilePath, bool isGroup)
 {
+    startFileUpload(threadId, localFilePath, isGroup, false);
+}
+
+void ZaloService::sendVoice(const QString &threadId, const QString &localFilePath, bool isGroup)
+{
+    startFileUpload(threadId, localFilePath, isGroup, true);
+}
+
+void ZaloService::startFileUpload(const QString &threadId, const QString &localFilePath, bool isGroup, bool isVoice)
+{
     if (!m_loggedIn) return;
 
     QString path = localFilePath;
@@ -38,6 +48,7 @@ void ZaloService::sendFile(const QString &threadId, const QString &localFilePath
     ctx["chunkIndex"]  = 1;
     ctx["fileData"]    = fileData;
     ctx["isFile"]      = true;
+    ctx["isVoice"]     = isVoice;
     m_pendingVideoChunkUpload[clientId] = ctx;
 
     emit fileUploadProgress(threadId, 0);
@@ -218,6 +229,7 @@ void ZaloService::onSendVideoChunkUploadDone()
     pending["fileSize"]  = ctx["fileSize"].toLongLong();
     pending["checksum"]  = ctx["checksum"].toString();
     pending["isFile"]    = isFile;
+    pending["isVoice"]   = ctx["isVoice"].toBool();
     pending["waitSince"] = QDateTime::currentMSecsSinceEpoch();
     m_pendingVideoUpload[fileId] = pending;
     m_pendingVideoChunkUpload.remove(clientId);
@@ -262,6 +274,11 @@ void ZaloService::handleFileUploadDone(const QString &fileId, const QString &fil
     QString checksum   = pending["checksum"].toString();
     bool    isFile     = pending["isFile"].toBool();
     QString ext        = fileName.section('.', -1).toLower();
+
+    if (pending["isVoice"].toBool()) {
+        postVoiceMessage(pending, fileUrl);
+        return;
+    }
 
     QVariantMap mp;
     mp["fileId"]      = fileId;
@@ -312,6 +329,62 @@ void ZaloService::handleFileUploadDone(const QString &fileId, const QString &fil
     connect(r2, SIGNAL(finished()), this, SLOT(onSendVideoMsgDone()));
 }
 
+void ZaloService::postVoiceMessage(const QVariantMap &pending, const QString &voiceUrl)
+{
+    const QString tid      = pending["threadId"].toString();
+    const bool    isGroup  = pending["isGroup"].toBool();
+    const QString clientId = pending["clientId"].toString();
+    const QString fileName = pending["fileName"].toString();
+    const qint64  fileSize = pending["fileSize"].toLongLong();
+
+    QVariantMap info;
+    info["voiceUrl"] = voiceUrl;
+    info["m4aUrl"]   = voiceUrl;
+    info["fileSize"] = fileSize;
+
+    QVariantMap p;
+    if (isGroup) {
+        p["grid"]       = tid;
+        p["visibility"] = 0;
+    } else {
+        p["toId"] = tid;
+    }
+    p["ttl"]      = 0;
+    p["zsource"]  = -1;
+    p["msgType"]  = 3;
+    p["clientId"] = clientId;
+    p["msgInfo"]  = QString::fromUtf8(mapToJson(info));
+    p["imei"]     = m_imei;
+
+    QString fileBase = m_fileServiceUrl;
+    if (fileBase.isEmpty()) {
+        fileBase = m_chatServiceUrl;
+        QRegExp rx("tt-chat\\d+-wpa");
+        fileBase.replace(rx, "tt-files-wpa");
+    }
+    const QString url = fileBase + "/api/" + (isGroup ? "group" : "message") + "/forward"
+                        + "?zpw_ver=" + QString::number(API_VERSION)
+                        + "&zpw_type=" + QString::number(API_TYPE);
+
+    QNetworkRequest req = buildRequest(url, "https://chat.zalo.me/");
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
+    const QString enc = aesEncryptBase64(m_secretKey, QString::fromUtf8(mapToJson(p)));
+
+    QString nameEsc = fileName;
+    nameEsc.replace("\\", "\\\\").replace("\"", "\\\"");
+    const QString contentJson = QString("{\"fileName\":\"%1\",\"href\":\"%2\",\"fileSize\":%3}")
+                                    .arg(nameEsc, voiceUrl, QString::number(fileSize));
+
+    // The answer has the same shape as asyncfile/msg, so it is handled there.
+    QNetworkReply *reply = m_manager->post(req, "params=" + QUrl::toPercentEncoding(enc));
+    reply->setProperty("threadId",    tid);
+    reply->setProperty("isGroup",     isGroup);
+    reply->setProperty("contentJson", contentJson);
+    reply->setProperty("clientId",    clientId);
+    reply->setProperty("isFile",      true);
+    connect(reply, SIGNAL(finished()), this, SLOT(onSendVideoMsgDone()));
+}
+
 void ZaloService::onSendVideoMsgDone()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply*>(sender());
@@ -338,6 +411,7 @@ void ZaloService::onSendVideoMsgDone()
     QString dec = aesDecryptBase64(m_secretKey, outer["data"].toString());
     QVariantMap data = jsonToMap(dec.toUtf8());
     qint64 msgIdInt = data["msgId"].toLongLong();
+    if (msgIdInt == 0) msgIdInt = data["data"].toMap().value("msgId").toLongLong();   // {error_code, data:{msgId}}
 
     if (msgIdInt == 0) {
         // msgId==0 is a failure: the server never created the message. This cleans up the local_video_/local_file_

@@ -51,7 +51,7 @@ Connections {
     // handlers must filter by threadId: zService is a singleton and every live ChatView page would send the file.
     onContactVcfReady: {
         if (threadId !== chatViewPage.threadId) return;
-        chatViewPage.stageAndSendLocalFile(path);
+        chatViewPage.stageAttachment(path, "contact");
     }
     onContactPickError: {
         if (threadId !== chatViewPage.threadId) return;

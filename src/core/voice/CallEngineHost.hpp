@@ -19,6 +19,8 @@
 class QLocalSocket;
 class QProcess;
 class CallAlertDialog;
+class LockCallOverlay;
+class ZaloService;
 
 class CallEngineHost : public QObject
 {
@@ -33,6 +35,7 @@ public:
 
     // The UI took over (or is starting): stop talking to the engine without ending the call.
     void release();
+    void setService(ZaloService *service) { m_service = service; }   // caller avatar
     // The UI went away: reconnect to a still-running engine (a call may be in progress).
     void attachIfRunning();
 
@@ -53,6 +56,7 @@ private slots:
     void onProcessFinished();
     void onProcessOutput();
     void onAccepted();
+    void onOverlayAction(const QString &action);
     void onDeclined();
     void onHangupRequested();
     void onDialogUnavailable();
@@ -104,6 +108,8 @@ private:
     QByteArray    m_acceptData;       // invoke payload that opens the app on this call
     QList<QVariantMap> m_pending;
     CallAlertDialog   *m_dialog;
+    LockCallOverlay   *m_overlay;
+    ZaloService       *m_service;
 
     QString  m_state;
     QString  m_peerName;

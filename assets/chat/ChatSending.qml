@@ -58,7 +58,16 @@ QtObject {
         inputField.text = "";
         chatViewPage.qmMatch = null;
 
-        if (hasPhoto) {
+        if (hasPhoto && chatViewPage.pendingAttachKind !== "photo") {
+            var filePath = chatViewPage.pendingAttachPath;
+            var fileKind = chatViewPage.pendingAttachKind;
+            chatViewPage.pendingAttachPath = "";
+            chatViewPage.pendingAttachName = "";
+            chatViewPage.pendingAttachKind = "photo";
+            sendLocalFile(filePath, fileKind);
+            // Files carry no caption: typed text follows as its own message.
+            if (txt.length === 0) return;
+        } else if (hasPhoto) {
             var imgPath = chatViewPage.pendingAttachPath;
             var imgName = chatViewPage.pendingAttachName;
             chatViewPage.pendingAttachPath = "";
@@ -189,16 +198,47 @@ QtObject {
         chatViewPage.pendingReplyContent    = "";
         chatViewPage.pendingReplyMsgType    = 0;
         chatViewPage.pendingReplyTs         = "";
+        chatViewPage.pendingAttachKind = "photo";
         chatViewPage.pendingAttachPath = cachedPath;
         chatViewPage.pendingAttachName = fname;
         inputField.requestFocus();
         sendAction.enabled = true;
     }
 
-    function stageAndSendLocalFile(path) {
+    // Puts a file in the blue bar above the input; nothing is uploaded until Send.
+    function stageAttachment(path, kind) {
+        var p = String(path).replace(/^file:\/\//, "");
+        if (kind === "video" && p.substring(p.lastIndexOf('.') + 1).toLowerCase() !== "mp4") {
+            errorToast.body = qsTr("Only .mp4 videos are supported");
+            errorToast.show();
+            return;
+        }
+        var name = p.substring(p.lastIndexOf('/') + 1);
+        if (kind === "photo") p = zService.cacheLocalImage(p);
+        if (chatViewPage.pendingAttachKind === "voice" && chatViewPage.pendingAttachPath.length > 0
+            && chatViewPage.pendingAttachPath !== p)
+            zService.deleteLocalFile(chatViewPage.pendingAttachPath);
+        clearPendingReply();
+        chatViewPage.pendingAttachKind = kind;
+        chatViewPage.pendingAttachName = name;
+        chatViewPage.pendingAttachPath = p;
+        sendAction.enabled = true;
+    }
+
+    function clearPendingReply() {
+        chatViewPage.pendingReplyMsgId      = "";
+        chatViewPage.pendingReplyCliMsgId   = "";
+        chatViewPage.pendingReplyOwnerId    = "";
+        chatViewPage.pendingReplySenderName = "";
+        chatViewPage.pendingReplyContent    = "";
+        chatViewPage.pendingReplyMsgType    = 0;
+        chatViewPage.pendingReplyTs         = "";
+    }
+
+    function sendLocalFile(path, kind) {
         var fname = path.substring(path.lastIndexOf('/') + 1);
         var mf = {
-            msgId:    "local_file_" + new Date().getTime(),
+            msgId:    (kind === "video" ? "local_video_" : "local_file_") + new Date().getTime(),
             content:  JSON.stringify({ fileName: fname, href: "", fileSize: 0 }),
             msgType:  3,
             isMine:   true,
@@ -211,9 +251,16 @@ QtObject {
         chatViewPage.seedRow(mf);
         msgModel.append(mf);
         chatViewPage.rebuildGroups(true, null, msgModel.size() - 1);
+        if (kind === "video") {
+            msgList.uploadVideoActive = true;
+            msgList.uploadVideoPercent = 0;
+            zService.sendVideo(chatViewPage.threadId, path, chatViewPage.isGroup);
+            return;
+        }
         msgList.uploadFileActive = true;
         msgList.uploadFilePercent = 0;
-        zService.sendFile(chatViewPage.threadId, path, chatViewPage.isGroup);
+        if (kind === "voice") zService.sendVoice(chatViewPage.threadId, path, chatViewPage.isGroup);
+        else                  zService.sendFile(chatViewPage.threadId, path, chatViewPage.isGroup);
     }
 
     function isTextPlaceholderId(id) {
