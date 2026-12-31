@@ -23,18 +23,7 @@ Zalo10 is an independent BlackBerry 10 client built with C++, Qt/QML, and the Ca
 
 ## Features
 
-- QR-code sign-in using the official Zalo app on another phone.
-- One-to-one and group conversations, contacts, friend requests, and group management.
-- Photo, video, file, GIF, emoji, and sticker support.
-- Message search, reactions, forwarding, polls, quick messages, and screen capture.
-- Phone message synchronization and BlackBerry Hub integration.
-- BBM-style chat bubbles (merged or separate), Compact Mode, Slim Chat View, and Live Active Frame.
-- Keyboard shortcuts (**T** top, **B** bottom, **S** search in lists) and message scrolling with physical keyboards.
-- Red LED alert for new messages, and an optional Speaker on Answer for calls.
-- Vietnamese, Simplified Chinese, Korean, and Japanese translations.
-- One-to-one voice and video calling. **Calling is experimental; group calls are not supported.**
-
-Feature availability may depend on the Zalo service and the BlackBerry device.
+See the full list of what Zalo10 can do, what is incomplete and what is missing: **[Features](docs/FEATURES.md)**.
 
 ## Requirements
 
@@ -73,11 +62,18 @@ Zalo10 is a legacy BlackBerry 10 native project. Building it requires the BlackB
 
 The repository also contains the **Zalo10Headless** companion service. The project build rules include this service for device configurations; keep it in the build and package flow rather than building only the UI executable.
 
-## Usage notes
+## Contributing and support
 
-- To open **Info**, **Feedback**, or **Settings**, swipe down from the top edge of the screen with one finger.
-- QR sign-in uses a session from Zalo. Treat session data as a password.
-- Voice and video calls are experimental and currently limited to one-to-one calls.
+1. [Fork the repository](https://github.com/BBerryLife/Zalo10/fork).
+2. Clone your fork: `git clone https://github.com/your-username/Zalo10.git`
+3. Create your feature branch: `git checkout -b my-new-feature`
+4. Commit your changes: `git commit -am 'Add some feature'`
+5. Push to the branch: `git push origin my-new-feature`
+6. Open a pull request :D
+
+Please test on a real BlackBerry 10 device when you can, and keep each pull request to one change.
+
+For bug reports and feature requests, please use [GitHub Issues](https://github.com/BBerryLife/Zalo10/issues). Do not include passwords, QR login sessions, private databases, or unredacted logs in reports.
 
 ## Security and privacy
 
@@ -99,6 +95,3 @@ The project is distributed under the **GNU General Public License v3.0**. See [L
 
 Third-party components and their license notices are documented in the [licenses](licenses/) directory.
 
-## Support development
-
-For bug reports and feature requests, please use [GitHub Issues](https://github.com/BBerryLife/Zalo10/issues). Do not include passwords, QR login sessions, private databases, or unredacted logs in reports.

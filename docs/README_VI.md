@@ -23,16 +23,7 @@ Zalo10 là ứng dụng nhắn tin Zalo được viết hoàn toàn bằng Casca
 
 ## Tính năng
 
-- Đăng nhập bằng mã QR từ ứng dụng Zalo chính thức trên điện thoại khác.
-- Chat 1-1 và nhóm, danh bạ, lời mời kết bạn, quản lý nhóm.
-- Gửi nhận ảnh, video, file, GIF, emoji và sticker.
-- Tìm tin nhắn, thả cảm xúc, chuyển tiếp, bình chọn, tin nhắn nhanh, chụp màn hình.
-- Đồng bộ tin nhắn từ điện thoại và tích hợp BlackBerry Hub.
-- Bong bóng chat kiểu BBM (gộp hoặc tách), Compact Mode, Slim Chat View, Live Active Frame.
-- Phím tắt (**T** lên đầu, **B** xuống cuối, **S** tìm kiếm trong danh sách) và cuộn tin nhắn bằng bàn phím vật lý.
-- Đèn LED đỏ báo tin mới, tuỳ chọn tự bật loa ngoài khi nghe máy.
-- Giao diện tiếng Việt, Trung giản thể, Hàn, Nhật.
-- Gọi thoại và video 1:1. **Tính năng gọi còn thử nghiệm; chưa hỗ trợ gọi nhóm.**
+Xem đầy đủ những gì Zalo10 làm được, phần chưa hoàn thiện và phần chưa có: **[Tính năng](FEATURES_VI.md)**.
 
 ---
 
@@ -54,11 +45,20 @@ Tải về bản mới nhất: [Zalo10-1_7_3_0.bar](https://github.com/BBerryLif
 
 ---
 
-## Ghi chú
+## Đóng góp và ủng hộ
 
-- **Đăng nhập:** Hiện dùng web API / quét mã QR từ ứng dụng Zalo chính thức trên điện thoại khác
-- **Menu:** Để mở Thông tin / Phản hồi / Cài đặt, vuốt xuống bằng **1 ngón tay từ cạnh trên màn hình**
-- Zalo10 là ứng dụng **không chính thức**, không liên kết với Zalo
+1. [Fork kho mã](https://github.com/BBerryLife/Zalo10/fork).
+2. Clone bản fork: `git clone https://github.com/your-username/Zalo10.git`
+3. Tạo nhánh tính năng: `git checkout -b my-new-feature`
+4. Commit thay đổi: `git commit -am 'Add some feature'`
+5. Push lên nhánh: `git push origin my-new-feature`
+6. Gửi pull request :D
+
+Nếu được, hãy thử trên máy BlackBerry 10 thật và mỗi pull request chỉ nên gồm một thay đổi.
+
+Nếu bạn rộng lòng, hãy quyên góp để chúng tôi có tiền mua máy thật thay vì chỉ dùng trình giả lập. Chúng tôi được trả công bằng niềm tin và hy vọng ;-;
+
+(Xem mục Giới thiệu trong ứng dụng để biết thêm chi tiết)
 
 ---
 
@@ -99,11 +99,3 @@ Zalo10 được xây dựng trên nền tảng của các dự án sau:
 | Thành phần bộ máy cuộc gọi (`voice/`): Opus, SpeexDSP, FFmpeg, một thành phần MPL-2.0 và [zalo-for-linux](https://github.com/doandat943) của doandat943 và Việt Nam Linux Family | Gọi thoại/video | Opus, SpeexDSP, FFmpeg (LGPL-2.1), MPL-2.0, BSD-3-Clause: văn bản trong `licenses/` |
 
 Cảm ơn tác giả của tất cả các dự án trên.
-
----
-
-## Ủng hộ phát triển
-
-Nếu bạn rộng lòng, hãy quyên góp để chúng tôi có tiền mua máy thật thay vì chỉ dùng trình giả lập. Chúng tôi được trả công bằng niềm tin và hy vọng ;-;
-
-(Xem mục Giới thiệu trong ứng dụng để biết thêm chi tiết)

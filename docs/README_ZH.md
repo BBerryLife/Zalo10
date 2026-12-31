@@ -23,16 +23,7 @@ Zalo10 是完全使用 Cascades（原生 C++/QML）构建的 Zalo 即时通讯�
 
 ## 功能
 
-- 使用另一部手机上的官方 Zalo 应用扫描二维码登录。
-- 单聊与群聊、联系人、好友请求、群组管理。
-- 支持照片、视频、文件、GIF、表情和贴纸。
-- 消息搜索、表情回应、转发、投票、快捷消息、屏幕截图。
-- 从手机同步消息，集成 BlackBerry Hub。
-- BBM 风格气泡（合并或分开）、Compact Mode、Slim Chat View、Live Active Frame。
-- 快捷键（**T** 顶部，**B** 底部，**S** 在列表中搜索），支持用实体键盘滚动消息。
-- 新消息红色 LED 提醒，可选接听时自动打开扬声器。
-- 支持越南语、简体中文、韩语、日语界面。
-- 单人语音和视频通话。**通话为实验功能，暂不支持群通话。**
+查看 Zalo10 已支持、尚未完善和暂不支持的完整列表：**[功能列表](FEATURES_ZH.md)**。
 
 ---
 
@@ -54,11 +45,20 @@ Zalo10 是完全使用 Cascades（原生 C++/QML）构建的 Zalo 即时通讯�
 
 ---
 
-## 说明
+## 贡献与支持
 
-- **登录：** 目前使用 Web API，通过另一部手机上的官方 Zalo 应用扫描二维码登录
-- **菜单：** 打开 信息 / 反馈 / 设置，请用**一根手指从屏幕顶部边缘向下滑动**
-- Zalo10 是**非官方**应用，与 Zalo 官方无关
+1. [Fork 本仓库](https://github.com/BBerryLife/Zalo10/fork)。
+2. 克隆你的 fork: `git clone https://github.com/your-username/Zalo10.git`
+3. 创建功能分支: `git checkout -b my-new-feature`
+4. 提交修改: `git commit -am 'Add some feature'`
+5. 推送到分支: `git push origin my-new-feature`
+6. 发起 pull request :D
+
+请尽量在 BlackBerry 10 真机上测试，每个 pull request 只包含一项改动。
+
+如果您愿意，欢迎捐助，帮助我们购买真机用于测试，而不是只依赖模拟器。我们的报酬是信任与希望 ;-;
+
+（更多详情请查看应用内的“关于”页面）
 
 ---
 
@@ -99,11 +99,3 @@ Zalo10 建立在以下项目之上：
 | 通话引擎组件（`voice/`）：Opus、SpeexDSP、FFmpeg、一个 MPL-2.0 组件，以及 doandat943 与 Việt Nam Linux Family 的 [zalo-for-linux](https://github.com/doandat943) | 语音/视频通话 | Opus、SpeexDSP、FFmpeg（LGPL-2.1）、MPL-2.0、BSD-3-Clause：全文见 `licenses/` |
 
 感谢以上所有项目的作者。
-
----
-
-## 支持开发
-
-如果您愿意，欢迎捐助，帮助我们购买真机用于测试，而不是只依赖模拟器。我们的报酬是信任与希望 ;-;
-
-（更多详情请查看应用内的“关于”页面）
