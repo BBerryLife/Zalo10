@@ -690,7 +690,7 @@ NodeJS도, 브라우저도 필요 없습니다.</translation>
         <translation>말풍선 위치를 바꿀 수 있습니다: 설정 &gt; 일반 &gt; My Messages on the Right.</translation>
     </message>
     <message>
-        <source>Latest messages</source>
+        <source>Jump to latest</source>
         <translation>최신 메시지</translation>
     </message>
 </context>

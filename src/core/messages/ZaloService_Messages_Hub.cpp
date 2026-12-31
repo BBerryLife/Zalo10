@@ -33,8 +33,18 @@ QString ZaloService::hubTitleFor(const QString &threadId, bool isGroup, const QS
 {
     const QString fallback = QString::fromLatin1("Zalo10");
     if (isGroup) {
-        const QString g = m_groupNames.value(threadId);
-        return g.isEmpty() ? fallback : g;
+        QString g = m_groupNames.value(threadId);
+        if (g.isEmpty()) {   // the service process does not fetch the group list: read the shared cache
+            g = cachedGroupInfo(threadId)["name"].toString();
+            if (!g.isEmpty()) m_groupNames[threadId] = g;
+        }
+        if (!g.isEmpty()) return g;
+        if (m_loggedIn && !m_hubNameAsked.contains(threadId)) {   // never seen: ask Zalo, the Hub item is renamed on reply
+            m_hubNameAsked.insert(threadId);
+            fetchGroupInfo(threadId);
+        }
+        const QString prev = hubThreadTitle(threadId);
+        return (prev.isEmpty() || prev == fallback) ? QString::fromLatin1("Group") : prev;
     }
     // One-to-one: the thread id is the other person's uid. The wire dName is only a last resort (it can carry our
     // own name in some echoes).

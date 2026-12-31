@@ -46,6 +46,8 @@ public:
     static bool isFeedId(const QString &id);
     void upsertFeedItem(const QString &preview, qint64 timestampMs, int addCount);
 
+    void setAccountLabel(const QString &name);
+    void retitleThread(const QString &threadId, const QString &title);
     void removeThreadItem(const QString &threadId);
 
     // Item state icon, as in the chat list: unread, read-by-them, or the state of our last message
@@ -82,6 +84,7 @@ public:
     // Absolute path of the app's installed public asset directory, shared by uds_register_client()
     // and Notification::setIconUrl() so both use the same icon.
     static QString publicAssetPath();
+    static QString publicAudioPath();   // ringtone, ringback, message sounds
     // file:// URI of ic_hub.png, as Notification::setIconUrl() requires (not asset:///).
     static QUrl hubIconUrl();
 

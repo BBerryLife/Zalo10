@@ -704,7 +704,7 @@ Không cần NodeJS, không cần trình duyệt.</translation>
         <translation>Có thể đổi bên bong bóng: Cài đặt &gt; Chung &gt; Tin của tôi ở bên phải.</translation>
     </message>
     <message>
-        <source>Latest messages</source>
+        <source>Jump to latest</source>
         <translation>Tin mới nhất</translation>
     </message>
 </context>

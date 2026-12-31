@@ -690,7 +690,7 @@ NodeJS もブラウザも不要です。</translation>
         <translation>吹き出しの左右は入れ替えられます：設定 &gt; 一般 &gt; My Messages on the Right。</translation>
     </message>
     <message>
-        <source>Latest messages</source>
+        <source>Jump to latest</source>
         <translation>最新のメッセージ</translation>
     </message>
 </context>

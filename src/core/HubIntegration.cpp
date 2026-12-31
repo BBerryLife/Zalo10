@@ -49,6 +49,12 @@ void HubIntegration::postAlert(const QString &threadId, bool isGroup, const QStr
     n->setBody(preview);
     n->setTimestamp(QDateTime::fromMSecsSinceEpoch(timestampMs));
     n->setInvokeRequest(openThreadRequest(threadId, isGroup));
+    // Settings > Notifications > Message sound. Empty = the BBM "present" tone set as the app default.
+    QSettings prefs("BerryLife", "Zalo10");
+    prefs.sync();
+    const QString sound = prefs.value("notifySound").toString();
+    if (!sound.isEmpty())
+        n->setSoundUrl(QUrl::fromLocalFile(publicAudioPath() + QString::fromLatin1("bbm_noti/") + sound + QString::fromLatin1(".m4a")));
     const int rc = (int)n->notify();
     qDebug() << "[Hub] alert for thread" << threadId << "notify rc=" << rc << "(0 = ok)";
     g_alerts.insert(threadId, n);
@@ -191,6 +197,11 @@ QString HubIntegration::publicAssetPath()
     return QString("/apps/%1/public/res_hub/").arg(appIdFromHomePath());
 }
 
+QString HubIntegration::publicAudioPath()
+{
+    return QString("/apps/%1/public/audio/").arg(appIdFromHomePath());
+}
+
 QUrl HubIntegration::hubIconUrl()
 {
     return QUrl::fromLocalFile(publicAssetPath() + QLatin1String(HUB_ICON_FILE));
@@ -291,7 +302,10 @@ void HubIntegration::setAccountUnread(bool unread)
     uds_account_data_t *account = uds_account_data_create();
     uds_account_data_set_id(account, ACCOUNT_ID);
     uds_account_data_set_name(account, "Zalo10");
-    uds_account_data_set_description(account, "");
+    QSettings labelStore("BerryLife", "Zalo10");
+    labelStore.sync();
+    const QByteArray label = labelStore.value("hubAccountLabel").toString().toUtf8();
+    uds_account_data_set_description(account, label.constData());
     uds_account_data_set_icon(account, unread ? HUB_ICON_UNREAD_FILE : HUB_ICON_FILE);
     uds_account_data_set_target_name(account, HUB_INVOKE_TARGET);   // per the setup note at the top: the invoke-target id
     uds_account_data_set_supports_compose(account, false);
@@ -458,6 +472,33 @@ bool HubIntegration::publishState(const QString &threadId, bool notify, bool all
 
     if (rc == UDS_SUCCESS) m_knownThreadIds.insert(threadId);
     return rc == UDS_SUCCESS;
+}
+
+// Second line under the "Zalo10" Hub account: who is signed in. init() and setAccountUnread() read the stored name.
+void HubIntegration::setAccountLabel(const QString &name)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.sync();
+    const QString label = name.isEmpty() ? QString() : QString::fromLatin1("@") + name;
+    if (settings.value("hubAccountLabel").toString() == label) return;
+    settings.setValue("hubAccountLabel", label);
+    settings.sync();
+    if (!m_ready) return;
+    const bool unread = m_accountUnread;   // push the account again with the new description
+    m_accountUnread = !unread;
+    setAccountUnread(unread);
+}
+
+void HubIntegration::retitleThread(const QString &threadId, const QString &title)
+{
+    if (threadId.isEmpty() || title.isEmpty()) return;
+    m_threadItemState.remove(threadId);    // reload: the other process may have changed it
+    if (!m_knownThreadIds.contains(threadId) || !ensureState(threadId)) return;
+    ThreadItemState &st = m_threadItemState[threadId];
+    if (st.title == title) return;
+    st.title = title;
+    saveState(threadId);
+    publishState(threadId, false, false);
 }
 
 void HubIntegration::removeThreadItem(const QString &threadId)

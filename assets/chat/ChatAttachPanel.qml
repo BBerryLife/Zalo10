@@ -16,6 +16,22 @@ Container {
     property int seconds: 0
     property string recordPath: ""
 
+    // Slides the panel up from the bottom edge (native Cascades transition, runs off the UI thread).
+    animations: [
+        TranslateTransition {
+            id: slideUp
+            toY: 0
+            duration: 250
+            easingCurve: StockCurve.CubicOut
+        }
+    ]
+    function slideIn() {
+        slideUp.stop();
+        panel.translationY = ui.du(50);
+        slideUp.fromY = ui.du(50);
+        slideUp.play();
+    }
+
     signal keyboardRequested()
     signal cameraRequested()
     signal locationRequested()

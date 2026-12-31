@@ -127,6 +127,7 @@ QtObject {
             chatViewPage.attachPanelRef = ap;
         }
         if (!open && chatViewPage.attachPanelRef) chatViewPage.attachPanelRef.reset();
+        if (open && !chatViewPage.attachPanelOpen) chatViewPage.attachPanelRef.slideIn();
         chatViewPage.attachPanelOpen = open;
         attachPanelSlot.visible = open;
         inputBar.visible = !open;

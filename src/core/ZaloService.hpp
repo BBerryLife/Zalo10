@@ -694,6 +694,7 @@ private:
     QString m_lastPollMsgId;
     QMap<QString, QString> m_threadLastMsgId;
     QMap<QString, QString> m_groupNames;
+    QSet<QString> m_hubNameAsked;   // groups whose name is being fetched for their Hub item
     // uid -> display name from each group's "currentMems"; the wire "dName" is unreliable for
     // incoming group messages (it sometimes carries our own name).
     QMap<QString, QString> m_memberNames;

@@ -41,6 +41,29 @@ Page {
                     }
                 }
             }
+            Container {
+                horizontalAlignment: HorizontalAlignment.Fill
+                topPadding: ui.du(2); leftPadding: ui.du(2); rightPadding: ui.du(2)
+                DropDown {
+                    id: lookDrop
+                    title: qsTr("Bubble style")
+                    property bool ready: false
+                    Option { text: qsTr("Default"); value: "default" }
+                    Option { text: qsTr("Better"); description: qsTr("Rounded bubbles with a small tail"); value: "better" }
+                    Option { text: qsTr("Old"); description: qsTr("The classic BBM speech bubbles"); value: "old" }
+                    onSelectedOptionChanged: {
+                        if (!ready || !selectedOption) return;
+                        app.setFlag("bubbleBetter", selectedOption.value === "better");
+                        app.setFlag("bubbleOld", selectedOption.value === "old");
+                    }
+                }
+            }
+            SettingsToggleRow {
+                id: blueRow
+                title: qsTr("My Bubbles in Colour")
+                description: qsTr("Give your own bubbles a light sea-blue colour.")
+                onUserToggled: { app.setFlag("blueBubbles", value); }
+            }
             SettingsToggleRow {
                 id: compactRow
                 title: qsTr("Compact Mode")
@@ -100,6 +123,9 @@ Page {
 
     onCreationCompleted: {
         compactRow.checked = app.getCompactMode();
+        blueRow.checked = app.getFlag("blueBubbles", false);
+        lookDrop.selectedIndex = app.getFlag("bubbleOld", false) ? 2 : (app.getFlag("bubbleBetter", false) ? 1 : 0);
+        lookDrop.ready = true;
         frameRow.checked = app.getFlag("activeFrameMessages", true);
         feedsRow.checked = app.getFlag("feedsEnabled", true);
         swapRow.checked = app.getFlag("swapBubbles", false);

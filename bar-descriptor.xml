@@ -7,28 +7,28 @@
        <platformArchitecture>armle-v7</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="Zalo10" path="arm/o.le-v7-g/Zalo10" entry="true" type="Qnx/Elf">Zalo10</asset>
-        <asset entryPointId="Zalo10Headless" path="headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
+        <asset entryPointId="Zalo10Headless" path="src/headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
     </configuration>
     <configuration id="com.qnx.qcc.toolChain.2137696721" name="Device-Release">
        <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
        <asset entryPointId="Zalo10" path="arm/o.le-v7/Zalo10.so" entry="true" type="Qnx/Elf">Zalo10.so</asset>
-        <asset entryPointId="Zalo10Headless" path="headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
+        <asset entryPointId="Zalo10Headless" path="src/headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
     </configuration>
     <configuration id="com.qnx.qcc.toolChain.560740241" name="Device-Profile">
        <platformArchitecture>armle-v7</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="Zalo10" path="arm-p/o.le-v7-g/Zalo10" entry="true" type="Qnx/Elf">Zalo10</asset>
-        <asset entryPointId="Zalo10Headless" path="headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
+        <asset entryPointId="Zalo10Headless" path="src/headless/arm/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
     </configuration>
     <configuration id="com.qnx.qcc.toolChain.1655019260" name="Simulator-Debug">
        <platformArchitecture>x86</platformArchitecture>
        <entryPointType>Qnx/Elf</entryPointType>
        <asset entryPointId="Zalo10" path="x86/o-g/Zalo10" entry="true" type="Qnx/Elf">Zalo10</asset>
-        <asset entryPointId="Zalo10Headless" path="headless/x86/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
+        <asset entryPointId="Zalo10Headless" path="src/headless/x86/Zalo10Headless" type="Qnx/Elf">Zalo10Headless</asset>
     </configuration>
 
-    <!-- Two entry points: the UI (Zalo10) and the headless service (headless/ project,
+    <!-- Two entry points: the UI (Zalo10) and the headless service (src/headless/ project,
          see src/core/ServiceHandoff.hpp). -->
     <entryPoint id="Zalo10">
         <name>Zalo10</name>
@@ -128,24 +128,25 @@
          folder. Don't give it a name starting with "assets": Momentics validates by name prefix
          ("assets-public" failed with "Asset folder is packaged by another asset folder") even for
          sibling folders. Must match publicAssetPath() in HubIntegration.cpp. -->
-    <!-- Voice calls: Python engine + native audio/DSP libs, run by VoiceCallBridge (see voice/). -->
-    <asset path="voice/phone_engine.py">voice/phone_engine.py</asset>
-    <asset path="voice/callcore.py">voice/callcore.py</asset>
-    <asset path="voice/relaymedia.py">voice/relaymedia.py</asset>
-    <asset path="voice/q10media.py">voice/q10media.py</asset>
-    <asset path="voice/videowire.py">voice/videowire.py</asset>
-    <asset path="voice/groupapi.py">voice/groupapi.py</asset>
-    <asset path="voice/root_alerts.py">voice/root_alerts.py</asset>
-    <asset path="voice/q10-ca.pem">voice/q10-ca.pem</asset>
-    <asset path="voice/session_probe" type="Qnx/Elf">voice/session_probe</asset>
-    <asset path="voice/lockscreen_call" type="Qnx/Elf">voice/lockscreen_call</asset>
-    <asset path="voice/lockscreen_spawn" type="Qnx/Elf">voice/lockscreen_spawn</asset>
-    <asset path="voice/libq10audio.so" type="Qnx/Elf">voice/libq10audio.so</asset>
-    <asset path="voice/libq10opus.so" type="Qnx/Elf">voice/libq10opus.so</asset>
-    <asset path="voice/libq10dsp.so" type="Qnx/Elf">voice/libq10dsp.so</asset>
-    <asset path="voice/libq10camera.so" type="Qnx/Elf">voice/libq10camera.so</asset>
-    <asset path="voice/libq10video.so" type="Qnx/Elf">voice/libq10video.so</asset>
-    <asset path="voice/libq10tls.so" type="Qnx/Elf">voice/libq10tls.so</asset>
+    <!-- Voice calls: Python engine + native audio/DSP libs, run by VoiceCallBridge (see src/third_party/voice/). -->
+    <asset path="src/third_party/voice/phone_engine.py">voice/phone_engine.py</asset>
+    <asset path="src/third_party/voice/callcore.py">voice/callcore.py</asset>
+    <asset path="src/third_party/voice/relaymedia.py">voice/relaymedia.py</asset>
+    <asset path="src/third_party/voice/q10media.py">voice/q10media.py</asset>
+    <asset path="src/third_party/voice/videowire.py">voice/videowire.py</asset>
+    <asset path="src/third_party/voice/groupapi.py">voice/groupapi.py</asset>
+    <asset path="src/third_party/voice/root_alerts.py">voice/root_alerts.py</asset>
+    <asset path="src/third_party/voice/q10-ca.pem">voice/q10-ca.pem</asset>
+    <asset path="src/third_party/voice/session_probe" type="Qnx/Elf">voice/session_probe</asset>
+    <asset path="src/third_party/voice/lockscreen_call" type="Qnx/Elf">voice/lockscreen_call</asset>
+    <asset path="src/third_party/voice/lockscreen_spawn" type="Qnx/Elf">voice/lockscreen_spawn</asset>
+    <asset path="src/third_party/voice/libq10audio.so" type="Qnx/Elf">voice/libq10audio.so</asset>
+    <asset path="src/third_party/voice/libq10opus.so" type="Qnx/Elf">voice/libq10opus.so</asset>
+    <asset path="src/third_party/voice/libq10dsp.so" type="Qnx/Elf">voice/libq10dsp.so</asset>
+    <asset path="src/third_party/voice/libq10camera.so" type="Qnx/Elf">voice/libq10camera.so</asset>
+    <asset path="src/third_party/voice/libq10video.so" type="Qnx/Elf">voice/libq10video.so</asset>
+    <asset path="src/third_party/voice/libq10tls.so" type="Qnx/Elf">voice/libq10tls.so</asset>
+    <asset path="audio" public="true">audio</asset>
     <asset path="res_hub" public="true">res_hub</asset>
     <asset path="translations" dest="qm">
         <include name="*.qm"/>

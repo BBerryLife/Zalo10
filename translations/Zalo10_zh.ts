@@ -688,7 +688,7 @@ No NodeJS, no browser required.</source>
         <translation>气泡可以换边：设置 &gt; 通用 &gt; My Messages on the Right。</translation>
     </message>
     <message>
-        <source>Latest messages</source>
+        <source>Jump to latest</source>
         <translation>最新消息</translation>
     </message>
 </context>

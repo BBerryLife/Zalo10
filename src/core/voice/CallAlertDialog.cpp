@@ -143,7 +143,7 @@ void CallAlertDialog::postBanner()
     n->setBody(m_name + pick(QString::fromUtf8(" \xE2\x80\x94 tap to accept"), QString::fromUtf8(" \xE2\x80\x94 ch\xE1\xBA\xA1m \xC4\x91\xE1\xBB\x83 nh\xE1\xBA\xADn")));
     n->setInvokeRequest(openAppRequest(m_acceptData));
     if (m_bannerRingtone && m_ringFailed)       // the media player cannot ring: the banner sound is all there is
-        n->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav")));
+        n->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAudioPath() + QString::fromLatin1("ringtone.wav")));
     const int rc = (int)n->notify();
     qDebug() << "[CallAlert] banner notify rc=" << rc << "(0 = ok)";
     m_banner = n;
@@ -178,7 +178,7 @@ void CallAlertDialog::startRinging()
     }
     if (m_ring->isWanted()) return;
     m_ringFailed = false;
-    m_ring->start(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav"), QString::fromLatin1("ringtone"));
+    m_ring->start(HubIntegration::publicAudioPath() + QString::fromLatin1("ringtone.wav"), QString::fromLatin1("ringtone"));
 }
 
 void CallAlertDialog::stopRinging()
@@ -198,7 +198,7 @@ void CallAlertDialog::onRingtoneFailed()
     qWarning() << "[CallAlert] the media player could not ring -> banner sound";
     m_ringFailed = true;
     if (m_kind == Incoming && m_banner) {
-        m_banner->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAssetPath() + QString::fromLatin1("ringtone.wav")));
+        m_banner->setSoundUrl(QUrl::fromLocalFile(HubIntegration::publicAudioPath() + QString::fromLatin1("ringtone.wav")));
         m_banner->notify();
     }
 }

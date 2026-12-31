@@ -1,3 +1,4 @@
+#include "core/HubIntegration.hpp"
 #include "core/contacts/ContactsCommon.hpp"
 
 // Group info page: getGroupInfo / getGroupMembersInfo / getGroupLinkDetail (zca-js).
@@ -63,6 +64,7 @@ void ZaloService::onGroupInfoDone()
     QString err;
     const bool ok = decodeGroupReply(reply, data, err);
     reply->deleteLater();
+    m_hubNameAsked.remove(gid);
     if (!ok) { emit groupInfoReady(gid, QVariantMap(), err); return; }
 
     QVariantMap gmap = data["gridInfoMap"].toMap();
@@ -139,6 +141,7 @@ void ZaloService::onGroupInfoDone()
     if (!g["name"].toString().isEmpty()) {
         m_groupNames[gid] = g["name"].toString();
         saveGroupCacheOne(gid, g["name"].toString(), av);   // so the Chats row keeps its name / picture next start
+        if (m_hub) m_hub->retitleThread(gid, g["name"].toString());
     }
     emit groupInfoReady(gid, info, QString());
 }

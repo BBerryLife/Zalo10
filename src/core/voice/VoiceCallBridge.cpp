@@ -178,7 +178,7 @@ void VoiceCallBridge::updateRingback()
     m_ringbackWanted = want;
     if (want) {
         if (!m_ringback) m_ringback = new RingtonePlayer(this);
-        m_ringback->start(HubIntegration::publicAssetPath() + QLatin1String("ringback.wav"), QLatin1String("ringback"));
+        m_ringback->start(HubIntegration::publicAudioPath() + QLatin1String("ringback.wav"), QLatin1String("ringback"));
     } else if (m_ringback) {
         m_ringback->stop();
     }

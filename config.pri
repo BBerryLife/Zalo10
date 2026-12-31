@@ -199,6 +199,22 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright/outgoing/middle.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright/outgoing/top.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright/outgoing/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/incoming/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/bright_blue/outgoing/top.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/incoming/bottom.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/incoming/bottom.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/incoming/full.png) \
@@ -215,6 +231,134 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/outgoing/middle.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/outgoing/top.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark/outgoing/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/incoming/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/bbm/dark_blue/outgoing/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_blue_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/bright_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_blue_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/better/dark_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/0/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/1/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/2/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/3/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/4/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/5/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/6/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/7/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/8/top.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/bottom.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/bottom.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/middle.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/middle.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/top.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/color/9/top.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/cal_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/doc_160x160.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/file_transfer/generic_160x160.png) \
@@ -304,6 +448,38 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/images/ChatView/bubble/message_states/sending.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/message_states/sent.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/message_states/yellow_pellet.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_blue_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/base_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_blue_swap/outgoing/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_swap/incoming/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_swap/incoming/full.png.amd) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_swap/outgoing/full.png) \
+        $$quote($$BASEDIR/assets/images/ChatView/bubble/old/light_swap/outgoing/full.png.amd) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/video_voice/ca_video_chat_inactive.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/video_voice/ca_video_chat_incoming.png) \
         $$quote($$BASEDIR/assets/images/ChatView/bubble/video_voice/ca_video_chat_missed.png) \
@@ -574,6 +750,15 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright/outgoing/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright/outgoing/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/bright_blue/outgoing/*.qs) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/*.qs) \
@@ -583,6 +768,123 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/outgoing/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/outgoing/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/bbm/dark_blue/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_blue_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/bright_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_blue_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/better/dark_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/0/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/0/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/0/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/1/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/1/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/1/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/2/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/2/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/2/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/3/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/3/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/3/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/4/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/4/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/4/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/5/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/5/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/5/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/6/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/6/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/6/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/7/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/7/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/7/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/8/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/8/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/8/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/9/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/9/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/color/9/*.qs) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/file_transfer/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/file_transfer/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/file_transfer/*.qs) \
@@ -592,6 +894,81 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/message_states/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/message_states/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/message_states/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_blue_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/base_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_blue_swap/outgoing/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/incoming/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/incoming/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/incoming/*.qs) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/outgoing/*.qml) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/outgoing/*.js) \
+        $$quote($$BASEDIR/../assets/images/ChatView/bubble/old/light_swap/outgoing/*.qs) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/video_voice/*.qml) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/video_voice/*.js) \
         $$quote($$BASEDIR/../assets/images/ChatView/bubble/video_voice/*.qs) \

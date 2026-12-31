@@ -1,3 +1,4 @@
+#include "core/HubIntegration.hpp"
 #include "core/auth/AuthCommon.hpp"
 
 void ZaloService::startQRLogin()
@@ -41,6 +42,7 @@ void ZaloService::logout()
     m_secretKey.clear();
     m_uid.clear();
     m_displayName.clear();
+    if (m_hub) m_hub->setAccountLabel(QString());
     emit loggedInChanged();
 }
 
@@ -138,6 +140,7 @@ void ZaloService::onCookieStep1Done()
     m_secretKey   = info["zpw_enk"].toString();
     m_uid         = info["uid"].toString();
     m_displayName = info["display_name"].toString();
+    if (m_hub && !m_uid.isEmpty()) m_hub->setAccountLabel(m_displayName);
 
     if (!m_externalToken.isEmpty()) {
         m_secretKey = m_externalToken;

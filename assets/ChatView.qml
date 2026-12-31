@@ -82,6 +82,9 @@ Page {
     property bool   compactMode: app.getCompactMode()
     property bool   showPinboard: app.getFlag("showPinboard", true)
     property bool   swapBubbles: app.getFlag("swapBubbles", false)
+    property bool   blueBubbles:  app.getFlag("blueBubbles", false)
+    property bool   bubbleBetter: app.getFlag("bubbleBetter", false)
+    property bool   bubbleOld:    app.getFlag("bubbleOld", false)
     property bool   slimChat: app.getFlag("slimChat", false)
     property variant pinboardRef: null
     property variant slimMenuRef: null
@@ -167,7 +170,7 @@ Page {
         if (chatViewPage.swipeGuideRef || app.getFlag("bubbleHintShown", false)) return;
         bubbleHint.visible = true;
     }
-    // "Latest messages" button: shown once at least 10 messages lie below the top of the screen.
+    // "Jump to latest" button: shown once at least 10 messages lie below the top of the screen.
     function updateJumpButton() {
         var first = msgScrollState.firstVisibleItem;
         jumpButton.visible = !msgScrollState.atEnd && !!first && first.length > 0 && msgModel.size() - 1 - first[0] >= 10;
@@ -281,7 +284,10 @@ Page {
                 property int    bubInnerB:  (bubTall ? 20 : 12) + 26
                 property int    bubThumb:   (bubSq1440 || bubTall) ? 160 : 139   // BBM picture cell size
                 property int    callIconSize: bubSq1440 ? 152 : 82               // BBM videoVoiceBubbleIconSize
-                property string bubbleDir:  isDark ? "dark/" : "bright/"
+                // Settings > General > Bubble style / My bubble colour: picks the image folder (see BubbleBg.qml).
+                property string bubbleDir:  (chatViewPage.bubbleOld ? (isDark ? "old/base" : "old/light") : (chatViewPage.bubbleBetter ? "better/" : "bbm/") + (isDark ? "dark" : "bright"))
+                                            + (chatViewPage.blueBubbles ? "_blue" : "")
+                                            + ((chatViewPage.bubbleOld || chatViewPage.bubbleBetter) && swapSides ? "_swap" : "") + "/"
                 property real   bubbleFrameW: widthHint > (bubPadInL + bubPadInR) ? (widthHint - bubPadInL - bubPadInR) : ui.du(40)
                 property bool   showRecalledMessages: chatViewPage.showRecalledMessages
                 property bool   isAdminOrOwner: chatViewPage.isCurrentUserAdminOrOwner
@@ -732,29 +738,13 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Center
                 verticalAlignment: VerticalAlignment.Bottom
                 bottomPadding: ui.du(1.5)
-                Container {
-                    layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-                    background: Color.create("#2575fc")
-                    topPadding: ui.du(1.2); bottomPadding: ui.du(1.2)
-                    leftPadding: ui.du(2.5); rightPadding: ui.du(2.5)
-                    gestureHandlers: TapHandler {
-                        onTapped: {
-                            jumpButton.visible = false;
-                            msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default);
-                        }
-                    }
-                    ImageView {
-                        imageSource: "asset:///images/Guide/arrow_up.png"
-                        rotationZ: 180
-                        preferredWidth: ui.du(2.5); preferredHeight: ui.du(3.5)
-                        scalingMethod: ScalingMethod.AspectFit
-                        verticalAlignment: VerticalAlignment.Center
-                        rightMargin: ui.du(1)
-                    }
-                    Label {
-                        text: qsTr("Latest messages")
-                        verticalAlignment: VerticalAlignment.Center
-                        textStyle { color: Color.White; fontSize: FontSize.Small; fontWeight: FontWeight.Bold }
+                Button {
+                    text: qsTr("Jump to latest")
+                    preferredWidth: ui.du(32)
+                    color: Color.create("#2575fc")
+                    onClicked: {
+                        jumpButton.visible = false;
+                        msgList.scrollToPosition(ScrollPosition.End, ScrollAnimation.Default);
                     }
                 }
             }
@@ -1304,6 +1294,10 @@ Page {
             }
             onFlagChanged: {
                 if (key === "swapBubbles") chatViewPage.swapBubbles = value;
+                else if (key === "blueBubbles" || key === "bubbleBetter" || key === "bubbleOld") {
+                    chatViewPage[key] = value;
+                    chatViewPage.rebuildGroups(false);
+                }
                 else if (key === "slimChat") chatViewPage.slimChat = value;
                 else if (key === "showPinboard") {
                     chatViewPage.showPinboard = value;

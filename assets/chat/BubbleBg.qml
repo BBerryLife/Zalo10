@@ -8,7 +8,7 @@ Container {
     id: bg
     property bool   mine: false
     property string pos: "full"
-    property string dir: "bright/"
+    property string dir: "bbm/bright/"
     property bool   shown: true
     horizontalAlignment: HorizontalAlignment.Fill
     verticalAlignment:   VerticalAlignment.Fill
@@ -16,14 +16,14 @@ Container {
 
     ImageView {
         visible: bg.shown && !bg.mine
-        imageSource: "asset:///images/ChatView/bubble/bbm/" + bg.dir + "incoming/full.png.amd"
+        imageSource: "asset:///images/ChatView/bubble/" + bg.dir + "incoming/full.png.amd"
         horizontalAlignment: HorizontalAlignment.Fill
         verticalAlignment:   VerticalAlignment.Fill
     }
 
     ImageView {
         visible: bg.shown && bg.mine
-        imageSource: "asset:///images/ChatView/bubble/bbm/" + bg.dir + "outgoing/full.png.amd"
+        imageSource: "asset:///images/ChatView/bubble/" + bg.dir + "outgoing/full.png.amd"
         horizontalAlignment: HorizontalAlignment.Fill
         verticalAlignment:   VerticalAlignment.Fill
     }

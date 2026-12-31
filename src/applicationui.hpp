@@ -62,6 +62,8 @@ public slots:
     // Chat bubble style: "merged" (default: consecutive messages share one bubble) or "separate" (one bubble each).
     Q_INVOKABLE void setBubbleStyle(const QString &style);
     Q_INVOKABLE QString getBubbleStyle();
+    Q_INVOKABLE void setNotifySound(const QString &name);   // "" = BBM present
+    Q_INVOKABLE QString getNotifySound();
     // Compact chat: no message bubbles at all (text, pictures, files, links), tighter spacing.
     Q_INVOKABLE void setCompactMode(bool compact);
     Q_INVOKABLE bool getCompactMode();

@@ -111,7 +111,10 @@ bool HubIntegration::init()
     uds_account_data_t *account = uds_account_data_create();
     uds_account_data_set_id(account, ACCOUNT_ID);
     uds_account_data_set_name(account, "Zalo10");
-    uds_account_data_set_description(account, "");
+    QSettings labelStore("BerryLife", "Zalo10");
+    labelStore.sync();
+    const QByteArray label = labelStore.value("hubAccountLabel").toString().toUtf8();
+    uds_account_data_set_description(account, label.constData());
     uds_account_data_set_icon(account, HUB_ICON_FILE);
     uds_account_data_set_target_name(account, HUB_INVOKE_TARGET);   // per the setup note at the top: the invoke-target id
     uds_account_data_set_supports_compose(account, false);

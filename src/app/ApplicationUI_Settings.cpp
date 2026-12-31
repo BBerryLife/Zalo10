@@ -124,6 +124,19 @@ QString ApplicationUI::getBubbleStyle()
     return settings.value("bubbleStyle", "merged").toString() == "separate" ? "separate" : "merged";
 }
 
+void ApplicationUI::setNotifySound(const QString &name)
+{
+    QSettings settings("BerryLife", "Zalo10");
+    settings.setValue("notifySound", name);
+    settings.sync();
+}
+
+QString ApplicationUI::getNotifySound()
+{
+    QSettings settings("BerryLife", "Zalo10");
+    return settings.value("notifySound").toString();
+}
+
 void ApplicationUI::setCompactMode(bool compact)
 {
     QSettings settings("BerryLife", "Zalo10");

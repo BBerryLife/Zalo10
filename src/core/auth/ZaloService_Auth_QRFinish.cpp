@@ -1,3 +1,4 @@
+#include "core/HubIntegration.hpp"
 #include "core/auth/AuthCommon.hpp"
 
 void ZaloService::step8_getZaloLoginInfo()
@@ -105,6 +106,7 @@ void ZaloService::onStep8Done()
     m_secretKey   = info.property("zpw_enk").toString();
     m_uid         = info.property("uid").toString();
     m_displayName = info.property("display_name").toString();
+    if (m_hub && !m_uid.isEmpty()) m_hub->setAccountLabel(m_displayName);
 
     if (m_secretKey.isEmpty() || m_uid.isEmpty()) {
         qWarning() << "[Auth] login: missing session key or uid";

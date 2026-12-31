@@ -226,7 +226,7 @@ Page {
             property int    callIconSize: bubSq1440 ? 152 : 82
             property bool   compactMode: false
             property bool   swapSides:   false
-            property string bubbleDir:  isDark ? "dark/" : "bright/"
+            property string bubbleDir:  isDark ? "bbm/dark/" : "bbm/bright/"
             property real   bubbleFrameW: widthHint > (bubPadInL + bubPadInR) ? (widthHint - bubPadInL - bubPadInR) : ui.du(40)
             property bool   showRecalledMessages: app.getShowRecalledMessages()
             property bool   isAdminOrOwner: false
